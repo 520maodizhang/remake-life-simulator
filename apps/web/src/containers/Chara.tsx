@@ -87,7 +87,8 @@ function Character({ id, selected, picker }: CharacterProps) {
 
 export function Chara() {
     const u = useUnique()
-    const [{ unique, characters }, puller] = useCharaPuller()
+    const [pulled, puller] = useCharaPuller()
+    const { unique, characters } = pulled
     const [picked, picker] = useCharaPicker()
     const submit = useCharaSubmit()
     const handleSubmit = () => {

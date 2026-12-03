@@ -3,7 +3,6 @@ import { characters, talents } from '@remake/data'
 import {
     type RNG,
     type WeightItem,
-    pick,
     pickWeight,
     shuffle,
 } from '@remake/vitex'

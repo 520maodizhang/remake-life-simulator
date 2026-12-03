@@ -16,6 +16,7 @@ export enum Step {
     Play = 'play',
     Summary = 'summary',
     Achv = 'achv',
+    Codex = 'codex',
     Thanks = 'thanks',
 }
 
@@ -201,6 +202,11 @@ export const useGoHome = () => {
 export const useGoThanks = () => {
     const setStep = useSetAtom(stepAtom)
     return useCallback(() => setStep(Step.Thanks), [setStep])
+}
+
+export const useGoCodex = () => {
+    const setStep = useSetAtom(stepAtom)
+    return useCallback(() => setStep(Step.Codex), [setStep])
 }
 
 export const useFeatures = () => {

@@ -13,24 +13,28 @@
             text-align: center;
             min-width: 4rem;
             user-select: none;
+            border: 0.0625rem solid var(--grade-color);
+            border-radius: 0.7rem;
+            overflow: hidden;
+            box-shadow: 0 0.125rem 0.5rem var(--grade-glow);
             span {
                 display: flex;
                 flex-direction: row;
                 justify-content: center;
                 align-items: center;
                 font-weight: bold;
-                border: 0.0625rem solid var(--grade-color);
                 box-sizing: border-box;
                 height: 2rem;
+                background: var(--surface-color);
                 color: var(--grade-color);
                 &:not(:first-child) {
-                    border-top: none;
+                    border-top: 0.0625rem solid var(--grade-color);
                 }
             }
-            .level { 
+            .level {
                 font-size: 0.95rem;
-                background-color: var(--grade-color);
-                color: var(--base-background-color);
+                background-color: var(--grade-color) !important;
+                color: light-dark(#ffffff, #101114);
             }
         }
     }

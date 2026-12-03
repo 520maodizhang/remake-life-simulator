@@ -1,4 +1,4 @@
-import { useRemake, useFeatures, useGoAchv, useGoThanks, useSeed } from '@remake/hooks'
+import { useRemake, useFeatures, useGoAchv, useGoCodex, useGoThanks, useSeed } from '@remake/hooks'
 import { TextSvg } from '@/components/TextSvg'
 import ThemeToggle from '@/components/ThemeToggle'
 import Github from '@/components/Github'
@@ -8,6 +8,7 @@ export default function Home() {
     const remake = useRemake()
     const features = useFeatures()
     const goAchv = useGoAchv()
+    const goCodex = useGoCodex()
     const goThanks = useGoThanks()
     const seed = useSeed()
     return (
@@ -31,6 +32,9 @@ export default function Home() {
                     <div>
                         <button className="secondary" onClick={goAchv}>
                             成就
+                        </button>
+                        <button className="secondary" onClick={goCodex}>
+                            图鉴
                         </button>
                         <button className="secondary" onClick={goThanks}>
                             感谢

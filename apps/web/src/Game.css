@@ -26,10 +26,14 @@
             width: 100%;
             height: calc(2rem * var(--ratio));
             color: var(--base-text-color);
-            border: 0.0625rem solid var(--base-text-color);
+            background: var(--surface-soft);
+            border: 0.0625rem solid var(--surface-border);
             border-bottom: 0.1875rem solid var(--color-primary);
+            border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
             box-sizing: border-box;
             user-select: none;
+            letter-spacing: 0.06em;
+            box-shadow: 0 0.125rem 0.5rem var(--base-shadow);
         }
     }
     > .controls {

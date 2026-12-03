@@ -4,7 +4,6 @@ import { useConfig, useProfile, useSetStep, Step } from '.'
 import { useRng } from './seed'
 import { pull, exclude, pick, type PickResult } from '@remake/core'
 import type { Talent } from '@remake/data'
-import type { RNG } from '@remake/vitex'
 
 export const pickedAtom = atom(new Set<Talent['id']>())
 export const replacedAtom = atom<PickResult | null>(null)

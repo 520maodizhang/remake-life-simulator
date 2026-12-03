@@ -40,6 +40,9 @@ jobs:
       - name: 🔍 Lint
         run: bun lint
 
+      - name: 🔎 Typecheck
+        run: bun typecheck
+
       - name: 🏗️ Build web
         run: bun build:web
 

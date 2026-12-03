@@ -34,6 +34,7 @@
     "fix:hooks": "pnpm --filter @remake/hooks lint --fix",
     "test": "pnpm run test:all",
     "test:all": "bun test packages/condition packages/core packages/vitex packages/data packages/hooks && pnpm --filter @remake/web test",
+    "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
     "test:console": "pnpm --filter @syaroio/remake test",
     "test:web": "pnpm --filter @remake/web test",
     "test:core": "pnpm --filter @remake/core test",
