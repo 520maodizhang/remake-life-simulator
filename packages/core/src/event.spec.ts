@@ -1,7 +1,7 @@
 import { expect, test, describe } from 'bun:test'
 import { createState } from './state'
-import { trigger } from './event'
-import { enableMapSet } from 'immer'
+import { trigger, check } from './event'
+import { enableMapSet, produce } from 'immer'
 enableMapSet()
 
 describe('Event', () => {
@@ -35,5 +35,74 @@ describe('Event', () => {
         expect(result.state.life).toBe(0)
         expect(result.state.events).toEqual(new Set([10003, 10000]))
         expect(result.triggers).toEqual([10003, 10000])
+    })
+})
+
+describe('属性判定分支（社区扩展 50020）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (
+        intelligence: number,
+        money: number,
+        strength: number,
+    ) =>
+        createState(
+            {
+                charm: 0,
+                intelligence,
+                strength,
+                money,
+                spirit: 5,
+            },
+            [],
+        )
+
+    test('高智力 -> 升学线 50021', () => {
+        const result = trigger(50020, stateWith(10, 0, 0), profile)
+        expect(result.triggers).toEqual([50020, 50021])
+        expect(result.state.props.current.intelligence).toBe(12)
+    })
+
+    test('低智力 / 高家境 -> 留学线 50022', () => {
+        const result = trigger(50020, stateWith(0, 10, 0), profile)
+        expect(result.triggers).toEqual([50020, 50022])
+        expect(result.state.props.current.money).toBe(8)
+    })
+
+    test('低智力 / 低家境 / 高体质 -> 体育线 50023', () => {
+        const result = trigger(50020, stateWith(0, 0, 10), profile)
+        expect(result.triggers).toEqual([50020, 50023])
+        expect(result.state.props.current.strength).toBe(12)
+    })
+
+    test('三项都低 -> 普通线 50024', () => {
+        const result = trigger(50020, stateWith(0, 0, 0), profile)
+        expect(result.triggers).toEqual([50020, 50024])
+    })
+
+    test('branch 按声明顺序命中，多项达标时取第一条', () => {
+        const result = trigger(50020, stateWith(10, 10, 10), profile)
+        expect(result.triggers).toEqual([50020, 50021])
+    })
+
+    test('子事件 NoRandom，不会被随机池抽到', () => {
+        const state = stateWith(10, 10, 10)
+        expect(check(50021, state, profile)).toBe(false)
+        expect(check(50022, state, profile)).toBe(false)
+        expect(check(50023, state, profile)).toBe(false)
+        expect(check(50024, state, profile)).toBe(false)
+    })
+
+    test('父事件 include 限定年龄：0 岁不可抽到，18 岁可抽到', () => {
+        const state = stateWith(10, 10, 10)
+        expect(check(50020, state, profile)).toBe(false)
+        const aged = produce(state, draft => {
+            draft.props.current.age = 18
+        })
+        expect(check(50020, aged, profile)).toBe(true)
     })
 })

@@ -5,6 +5,7 @@ import ages from '../dist/age'
 import characters from '../dist/character'
 import events from '../dist/event'
 import talents from '../dist/talent'
+import { extendedTalents, extendedEvents } from './extensions'
 
 // 与 packages/core/src/state.ts 的 FlatState 键保持一致
 const SUPPORTED_KEYS = new Set([
@@ -60,6 +61,50 @@ describe('data 完整性', () => {
         for (const [id, a] of achievements) {
             check(a.condition, `achievement ${id}`)
         }
+        if (issues.length) console.warn(issues.slice(0, 20).join('\n'))
+        expect(issues.length).toBe(0)
+    })
+
+    test('扩展词条：条件合法、ID 独立且唯一、分支目标存在', () => {
+        // 注意：全量测试时 core 会先 import @remake/data，触发 index.ts 顶层
+        // 合并，events/talents 可能已是合并后的 Map。因此此处不依赖 dist Map
+        // 的纯原版状态，只校验扩展包自身的约束与 ID 段。
+        const issues: string[] = []
+        const talentIds = new Set<number>()
+        const eventIds = new Set<number>()
+
+        for (const t of extendedTalents) {
+            if (t.id < 9001)
+                issues.push(`扩展天赋 ${t.id} 不在 9001+ 独立 ID 段`)
+            if (talentIds.has(t.id))
+                issues.push(`扩展天赋 ${t.id} 重复`)
+            talentIds.add(t.id)
+            if (!t.condition) continue
+            for (const issue of validateCondition(t.condition, SUPPORTED_KEYS))
+                issues.push(`扩展天赋 ${t.id}: ${issue.reason}`)
+        }
+        for (const e of extendedEvents) {
+            if (e.id < 50000)
+                issues.push(`扩展事件 ${e.id} 不在 50000+ 独立 ID 段`)
+            if (eventIds.has(e.id))
+                issues.push(`扩展事件 ${e.id} 重复`)
+            eventIds.add(e.id)
+            for (const c of [e.include, e.exclude]) {
+                if (!c) continue
+                for (const issue of validateCondition(c, SUPPORTED_KEYS))
+                    issues.push(`扩展事件 ${e.id}: ${issue.reason} [${c}]`)
+            }
+            for (const b of e.branch ?? []) {
+                for (const issue of validateCondition(b.condition, SUPPORTED_KEYS))
+                    issues.push(`扩展事件 ${e.id} 分支: ${issue.reason} [${b.condition}]`)
+                if (!eventIds.has(b.event) && !events.has(b.event))
+                    issues.push(`扩展事件 ${e.id} 分支指向不存在的 ${b.event}`)
+            }
+        }
+        expect(extendedTalents.length).toBeGreaterThan(0)
+        expect(extendedEvents.length).toBeGreaterThan(0)
+        expect(talentIds.size).toBe(extendedTalents.length)
+        expect(eventIds.size).toBe(extendedEvents.length)
         if (issues.length) console.warn(issues.slice(0, 20).join('\n'))
         expect(issues.length).toBe(0)
     })

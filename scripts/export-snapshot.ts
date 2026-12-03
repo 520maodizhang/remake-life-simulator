@@ -35,4 +35,19 @@ await writeFile(
     JSON.stringify(st.default, null, 2) + '\n',
 )
 console.log(`  specialthanks.json (${(st.default as unknown[]).length} 条)`)
+
+// 手写扩展词条不在 dist（xlsx 构建产物）里，单独导出一份，
+// 保证改 extensions.ts 时同样能在 PR 里逐行 diff。
+const ext = await import('../packages/data/src/extensions.ts')
+await writeFile(
+    resolve(outDir, 'extensions.json'),
+    JSON.stringify(
+        { talents: ext.extendedTalents, events: ext.extendedEvents },
+        null,
+        2,
+    ) + '\n',
+)
+console.log(
+    `  extensions.json (${ext.extendedTalents.length} 天赋 / ${ext.extendedEvents.length} 事件)`,
+)
 console.log(`快照导出完成，共 ${total} 条记录 -> snapshots/`)

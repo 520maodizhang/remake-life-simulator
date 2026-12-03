@@ -69,4 +69,32 @@ export const extendedEvents: Event[] = [
     { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, effect: { MNY: -5, SPR: 5 } },
     { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, effect: { SPR: 4, MNY: -2 } },
     { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, effect: { MNY: -8, SPR: 6 } },
+
+    /* -------------------------------------------------------------- *
+     * 属性判定分叉事件（最小验证组，对应 DEVELOPMENT_PLAN.md 2.2）
+     *
+     * 设计约束（不可动摇的原则）：
+     *  - 分支完全由属性条件自动判定，玩家不做任何选择、不中断推进
+     *  - 子事件设 NoRandom: true，避免被随机池单独抽到
+     *    （core/event.ts 的 check() 会过滤 NoRandom 事件）
+     *  - 父事件用 include 限定年龄段，避免在婴幼儿期出现
+     *  - 子事件不再带 branch，保持单层，防止递归链复杂化
+     *  - branch 按顺序命中即返回，等价于优先级
+     * -------------------------------------------------------------- */
+    {
+        id: 50020,
+        event: '高考结束，志愿表摊在桌上。',
+        grade: 0,
+        include: 'AGE>15&AGE<25',
+        branch: [
+            { condition: 'INT>=8', event: 50021 },
+            { condition: 'MNY>=8', event: 50022 },
+            { condition: 'STR>=8', event: 50023 },
+            { condition: 'INT<8&MNY<8&STR<8', event: 50024 },
+        ],
+    },
+    { id: 50021, event: '你考进了心仪的大学，书桌前第一次觉得未来是自己的。', grade: 1, NoRandom: true, effect: { INT: 2, SPR: 2 } },
+    { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -2, INT: 1, CHR: 1 } },
+    { id: 50023, event: '你被体育特招录取，从此跑道成了你的青春。', grade: 1, NoRandom: true, effect: { STR: 2, SPR: 2 } },
+    { id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
 ]
