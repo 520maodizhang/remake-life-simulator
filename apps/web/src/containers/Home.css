@@ -31,4 +31,12 @@
             > button { flex: 1 0; }
         }
     }
+    > .seed-tag {
+        font-size: 0.8rem;
+        opacity: 0.75;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid var(--border, currentColor);
+        border-radius: 1rem;
+        margin-bottom: 0.5rem;
+    }
 }

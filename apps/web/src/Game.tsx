@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useInit, useWatcher } from '@/hooks/storage'
-import { useStep, Step } from '@remake/hooks'
+import { useStep, Step, useSetSeed } from '@remake/hooks'
+import { Seed } from '@/config'
 import ToastContainer from '@/toast'
 import Home from '@/containers/Home'
 import Mode from '@/containers/Mode'
@@ -39,7 +40,11 @@ const Saving = ({ active }: { active: boolean }) => (
 export function Game() {
     const [inited, init] = useInit()
     const saving = useWatcher()
-    useEffect(() => { if (!inited) init() }, [inited, init])
+    const setSeed = useSetSeed()
+    useEffect(() => {
+        if (!inited) init()
+        if (Seed) setSeed(Seed)
+    }, [inited, init, setSeed])
     if (!inited) return <Loading />
     return <><Container /><ToastContainer /><Saving active={saving} /></>
 }

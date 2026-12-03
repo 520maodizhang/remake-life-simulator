@@ -27,7 +27,19 @@ jobs:
 
       - name: 🏗️ Build data
         run: bun build:data
-      
+
+      - name: 🧪 Test
+        run: |
+          bun test packages/condition
+          bun test packages/core
+          bun test packages/vitex
+          bun test packages/data
+          bun test packages/hooks
+          bunx --bun vitest run --root apps/web
+
+      - name: 🔍 Lint
+        run: bun lint
+
       - name: 🏗️ Build web
         run: bun build:web
 

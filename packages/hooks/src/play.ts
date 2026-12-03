@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { atom, useSetAtom, useAtomValue, useAtom } from 'jotai'
 import { useConfig, useProfile, useReplaced, useAlloc } from '.'
 import { useTalentReset, useAllocReset } from '.'
+import { useRng, useResetRng } from './seed'
 import { start, next, summary, end } from '@remake/core'
 import type { GameState, Properties, NextResult } from '@remake/core'
 import type { Talent } from '@remake/data'
@@ -68,10 +69,12 @@ export const useRemake = () => {
     const [{ times }] = useProfile()
     const setStep = useSetAtom(stepAtom)
     const reset = useGameReset()
+    const resetRng = useResetRng()
     return useCallback(() => {
+        resetRng()
         reset()
         setStep(times < mode ? Step.Pick : Step.Mode)
-    }, [mode, times, setStep, reset])
+    }, [mode, times, setStep, reset, resetRng])
 }
 
 export const useModeChoose = () => {
@@ -111,13 +114,14 @@ export const useNext = () => {
     const [profile] = useProfile()
     const [state, setState] = useAtom(gameStateAtom)
     const [logs, setLogs] = useAtom(logsAtom)
+    const rng = useRng()
     const endRef = useRef(false)
     const [ended, setEnded] = useState(false)
     if (!state) throw new Error('Game state is not available.')
     const nexter = useCallback(() => {
         if (!state) throw new Error('Game state is not available.')
         if (endRef.current) throw new Error('Game state is already ended.')
-        const { state: s, ...result } = next(state, profile)
+        const { state: s, ...result } = next(state, profile, rng)
         setState(s)
         const { age, ...props } = s.props.current
         const log = { ...result, props }
@@ -127,7 +131,7 @@ export const useNext = () => {
             setEnded(true)
         }
         return result.achievements
-    }, [state, profile, setState, setLogs])
+    }, [state, profile, rng, setState, setLogs])
     return [{ logs, ended }, nexter] as const
 }
 

@@ -114,6 +114,12 @@ export function Chara() {
                     />
                 ))}
             </ul>
+            <div className="chara-progress" title="已抽次数与已收集角色数；抽满切线后未收集角色的权重会被抬升">
+                <span>已抽 {pulled.times} 次</span>
+                <span className="divider">·</span>
+                <span>已收集 {pulled.collected}/{pulled.total}</span>
+                {pulled.pity && <span className="pity">保底已触发</span>}
+            </div>
             <div className="controls">
                 <button className="secondary" onClick={puller}>
                     都不是

@@ -3,7 +3,94 @@ export interface ConditionTree extends Array<ConditionNode> {}
 
 export type PropertyContainer = Record<string, any>
 
+export interface ValidationIssue {
+    condition: string
+    reason: string
+}
+
+const OPERATORS = ['>=', '<=', '!=', '>', '<', '=', '?', '!'] as const
+const ATOM_RE = /^([A-Za-z_]\w*)(>=|<=|!=|>|<|=|\?|!)(.+)$/
+
+/**
+ * 静态校验一条条件串：语法结构 + 原子属性名 / 操作符 / 右值。
+ * 供 build:data 阶段扫描数据表使用，把错误拦在运行之前。
+ */
+export function validate(
+    condition: string,
+    allowedKeys?: ReadonlySet<string>,
+): ValidationIssue[] {
+    const issues: ValidationIssue[] = []
+    if (typeof condition !== 'string' || condition.trim() === '') {
+        issues.push({ condition, reason: '条件串为空' })
+        return issues
+    }
+    // 括号必须成对且正确嵌套
+    let depth = 0
+    for (const ch of condition) {
+        if (ch === '(') depth++
+        else if (ch === ')') {
+            depth--
+            if (depth < 0) {
+                issues.push({ condition, reason: '括号不匹配' })
+                return issues
+            }
+        }
+    }
+    if (depth !== 0) {
+        issues.push({ condition, reason: '括号未闭合' })
+        return issues
+    }
+    const tree = parse(condition)
+    const visit = (node: ConditionNode): void => {
+        if (Array.isArray(node)) {
+            node.forEach(visit)
+            return
+        }
+        // 逻辑操作符本身也是树节点，跳过
+        if (node === '&' || node === '|') return
+        const m = ATOM_RE.exec(node)
+        if (!m) {
+            issues.push({ condition, reason: `无法解析原子表达式: ${node}` })
+            return
+        }
+        const [, prop, op, rawValue] = m
+        if (allowedKeys && !allowedKeys.has(prop!)) {
+            issues.push({ condition, reason: `未知属性: ${prop}` })
+        }
+        if (!OPERATORS.includes(op as (typeof OPERATORS)[number])) {
+            issues.push({ condition, reason: `未知操作符: ${op}` })
+        }
+        if (rawValue!.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(rawValue!)
+                if (!Array.isArray(parsed))
+                    issues.push({
+                        condition,
+                        reason: `数组右值非法: ${rawValue}`,
+                    })
+            } catch {
+                issues.push({
+                    condition,
+                    reason: `数组右值 JSON 解析失败: ${rawValue}`,
+                })
+            }
+        } else if (Number.isNaN(Number(rawValue))) {
+            issues.push({
+                condition,
+                reason: `数值右值非法: ${rawValue}`,
+            })
+        }
+    }
+    visit(tree)
+    return issues
+}
+
+/** 条件串是不可变配置，解析一次即可复用；避免每回合重复构建语法树 */
+const parseCache = new Map<string, ConditionTree>()
+
 export function parse(condition: string): ConditionTree {
+    const cached = parseCache.get(condition)
+    if (cached) return cached
     const conditions: ConditionTree = []
     const length = condition.length
     const stack: ConditionTree[] = []
@@ -47,6 +134,7 @@ export function parse(condition: string): ConditionTree {
     }
 
     catchString(length)
+    parseCache.set(condition, conditions)
     return conditions
 }
 
@@ -111,8 +199,16 @@ function checkProp(property: PropertyContainer, condition: string): boolean {
     const d = condition.substring(i, length)
 
     const propData = property[prop]
-    const conditionData: number | any[] =
-        d[0] === '[' ? JSON.parse(d) : Number(d)
+    // 数据表的条件串是人工编写的，可能写坏括号或数组。
+    // 解析失败时判为 false 而不是抛错，避免一局游戏整体崩溃。
+    let conditionData: number | any[]
+    try {
+        conditionData = d[0] === '[' ? JSON.parse(d) : Number(d)
+    } catch {
+        return false
+    }
+    if (typeof conditionData === 'number' && Number.isNaN(conditionData))
+        return false
 
     switch (symbol) {
         case '>':

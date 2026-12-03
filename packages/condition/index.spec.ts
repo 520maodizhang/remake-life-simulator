@@ -1,5 +1,35 @@
 import { expect, test, describe } from 'bun:test'
-import { check } from '.'
+import { check, validate, parse } from '.'
+
+describe('condition validate', () => {
+    const keys = new Set(['AGE', 'CHR', 'MNY'])
+    test('合法条件串无问题', () => {
+        expect(validate('AGE>10&CHR<5', keys)).toEqual([])
+        expect(validate('(AGE>10|CHR<5)&MNY=2', keys)).toEqual([])
+    })
+    test('捕获未知属性', () => {
+        const issues = validate('FOO>10', keys)
+        expect(issues.some(i => i.reason.includes('未知属性'))).toBe(true)
+    })
+    test('捕获括号不匹配', () => {
+        expect(validate('AGE>10)', keys)[0]!.reason).toBe('括号不匹配')
+        expect(validate('(AGE>10', keys)[0]!.reason).toBe('括号未闭合')
+    })
+    test('捕获非法右值', () => {
+        expect(
+            validate('AGE>[1,2', keys).some(i => i.reason.includes('JSON')),
+        ).toBe(true)
+        expect(
+            validate('AGE>abc', keys).some(i => i.reason.includes('数值')),
+        ).toBe(true)
+    })
+    test('check 遇到坏 JSON 不抛错', () => {
+        expect(check({ AGE: 10 }, 'AGE>[1,2')).toBe(false)
+    })
+    test('parse 缓存返回同一对象', () => {
+        expect(parse('AGE>10')).toBe(parse('AGE>10'))
+    })
+})
 
 // 定义属性 mock 字典的类型契约
 interface MockProperties {

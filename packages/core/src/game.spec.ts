@@ -48,6 +48,17 @@ describe('Achievement', () => {
         expect(result.state.events).toContain(10588) // 无事发生
     })
 
+    test('next 年龄越界不再抛错，走寿终兜底（复活 Bug 回归）', () => {
+        // 模拟复活天赋把年龄推到 500 岁以上；原实现会 throw 中断整局
+        const state = produce(createState(allocation, [1001]), draft => {
+            draft.props = propsEffect(draft.props, { age: 501 })
+        })
+        const result = next(state, profile)
+        expect(result.end).toBe(true)
+        expect(result.state.life).toBe(0)
+        expect(result.events).toContain(10346) // 寿元终兜底事件
+    })
+
     test('summary', () => {
         const state = produce(
             createState(allocation, [1001, 1111, 1130]),

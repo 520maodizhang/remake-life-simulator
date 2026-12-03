@@ -88,4 +88,17 @@
             }
         }
     }
+}.chara-progress {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.85rem;
+    opacity: 0.85;
+    padding: 0.35rem 0;
+    .divider { opacity: 0.5; }
+    .pity {
+        color: var(--status-success, #4caf50);
+        font-weight: 500;
+    }
 }

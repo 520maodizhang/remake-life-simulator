@@ -10,14 +10,47 @@ export function pick<T>(items: T[], rng?: RNG) {
 }
 export type WeightItem<T> = readonly [T, number]
 export function pickWeight<T>(items: WeightItem<T>[], rng?: RNG) {
-    if (items.length === 0) return null
-    const totalWeight = items.reduce((sum, [, weight]) => sum + weight, 0)
+    // 非正权重不参与抽取：它们原本也永远选不中，却会污染 totalWeight
+    // 导致概率偏移；全部无效时返回 null 而不是产生随机区间反转。
+    const valid = items.filter(([, weight]) => weight > 0)
+    if (valid.length === 0) return null
+    const totalWeight = valid.reduce((sum, [, weight]) => sum + weight, 0)
     let mark = random(totalWeight - 1, 0, rng)
-    for (const [item, weight] of items) {
+    for (const [item, weight] of valid) {
         if (mark < weight) return item
         mark -= weight
     }
     return null
+}
+
+/** 把字符串散列为 32 位无符号整数 */
+export function hashSeed(seed: string | number): number {
+    if (typeof seed === 'number') return seed >>> 0
+    let h = 2166136261
+    for (let i = 0; i < seed.length; i++) {
+        h ^= seed.charCodeAt(i)
+        h = Math.imul(h, 16777619)
+    }
+    return h >>> 0
+}
+
+/**
+ * 可复现的随机数发生器（mulberry32），签名与 RNG 一致。
+ * 同一种子必然得到同一序列，用于种子回放与回归测试。
+ */
+export function seedRandom(seed: string | number): RNG {
+    let s = hashSeed(seed)
+    const next = () => {
+        s = (s + 0x6d2b79f5) >>> 0
+        let t = s
+        t = Math.imul(t ^ (t >>> 15), t | 1)
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+    return (max: number = 1, min: number = 0) => {
+        if (max < min) [max, min] = [min, max]
+        return Math.floor(next() * (max - min + 1)) + min
+    }
 }
 
 export function sum(arr: number[]) {

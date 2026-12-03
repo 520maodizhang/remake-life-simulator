@@ -1,4 +1,4 @@
-import { useRemake, useFeatures, useGoAchv, useGoThanks } from '@remake/hooks'
+import { useRemake, useFeatures, useGoAchv, useGoThanks, useSeed } from '@remake/hooks'
 import { TextSvg } from '@/components/TextSvg'
 import ThemeToggle from '@/components/ThemeToggle'
 import Github from '@/components/Github'
@@ -9,12 +9,18 @@ export default function Home() {
     const features = useFeatures()
     const goAchv = useGoAchv()
     const goThanks = useGoThanks()
+    const seed = useSeed()
     return (
         <div className="screen home">
             <div className="title">
                 <TextSvg text="人生重开模拟器" className="main" />
                 <TextSvg text="这垃圾人生一秒也不想待了" className="sub" />
             </div>
+            {seed && (
+                <div className="seed-tag" title="同一种子 + 相同操作可复现同一人生">
+                    种子回放模式 · {seed}
+                </div>
+            )}
             <div className="controls">
                 <div>
                     <button className="primary focus" onClick={remake}>

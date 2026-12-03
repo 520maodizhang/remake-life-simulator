@@ -34,6 +34,9 @@ export const CharacterPullCount = dev.chara ?? 3
 export const CharacterWeightKnife = dev.knife ?? 10
 // 唯一角色生成抽卡次数限制
 export const UniqueLimit = dev.unique ?? 10
+// 种子回放：URL ?seed=xxx 固定随机序列，同一种子可复现同一人生
+export const Seed =
+    new URLSearchParams(window.location.search).get('seed') || null
 
 // 天赋抽取基础概率
 export const PullRateBase: Config['pull']['rate']['base'] = new Map([

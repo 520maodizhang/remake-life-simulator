@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { useConfig, useProfile, useSetStep, Step } from '.'
+import { useRng } from './seed'
 import { pull, exclude, pick, type PickResult } from '@remake/core'
 import type { Talent } from '@remake/data'
 import type { RNG } from '@remake/vitex'
@@ -31,10 +32,11 @@ export const useReplaced = () => {
 export const useTalentPuller = () => {
     const { pull: p } = useConfig()
     const [profile] = useProfile()
+    const rng = useRng()
     const [pulled, setPulled] = useState<Talent['id'][] | null>(null)
     const puller = useCallback(
-        (rng?: RNG) => setPulled(pull(p, profile, rng)),
-        [p, profile, setPulled],
+        () => setPulled(pull(p, profile, rng)),
+        [p, profile, rng, setPulled],
     )
     return [pulled, puller] as const
 }
@@ -83,12 +85,13 @@ export const useTalentSubmit = () => {
     const setReplaced = useSetAtom(replacedAtom)
     const { enabled } = useSubmitIsEnable()
     const setStep = useSetStep()
+    const rng = useRng()
     return useCallback(
-        (rng?: RNG) => {
+        () => {
             if (!enabled) throw new Error('Not enough talents picked')
             setReplaced(pick(picked, rng))
             setStep(Step.Alloc)
         },
-        [enabled, picked, setReplaced, setStep],
+        [enabled, picked, rng, setReplaced, setStep],
     )
 }

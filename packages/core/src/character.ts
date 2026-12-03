@@ -1,6 +1,12 @@
 import type { Character, CharacterProperty, Talent } from '@remake/data'
 import { characters, talents } from '@remake/data'
-import { type RNG, type WeightItem, pick, pickWeight } from '@remake/vitex'
+import {
+    type RNG,
+    type WeightItem,
+    pick,
+    pickWeight,
+    shuffle,
+} from '@remake/vitex'
 import type { Allocation } from './state'
 
 export type BaseChara = Omit<Character, 'id' | 'name'>
@@ -14,17 +20,14 @@ export function uniqueGenerate(config: UniqueGenCfg, rng?: RNG) {
     const INT = pickWeight(config.prop, rng) ?? 0
     const STR = pickWeight(config.prop, rng) ?? 0
     const MNY = pickWeight(config.prop, rng) ?? 0
-    let count = pickWeight(config.talent, rng) ?? 0
+    const count = pickWeight(config.talent, rng) ?? 0
     const property = { CHR, INT, STR, MNY }
-    const ids = Array.from(talents.keys())
-    const picked = new Set<Talent['id']>()
-    while (count > 0) {
-        const t = pick(ids, rng)!
-        if (picked.has(t)) continue
-        if (talents.get(t)!.exclusive) continue
-        picked.add(t)
-        count--
-    }
+    // 只从「非专属且可用」的天赋池里洗牌取前 count 个。
+    // 原实现用 while+continue 重试，当 count 超过可用池大小时会死循环。
+    const pool = Array.from(talents.keys()).filter(
+        id => !talents.get(id)!.exclusive,
+    )
+    const picked = new Set<Talent['id']>(shuffle(pool, rng).slice(0, count))
     return { property, talent: Array.from(picked) } satisfies BaseChara
 }
 

@@ -48,6 +48,9 @@ export interface NextResult {
     end: boolean
 }
 
+/** 无事件可选时的兜底事件：寿元终。见 packages/data/BUGS.md 复活 Bug */
+const EXHAUSTED_EVENT: Event['id'] = 10346
+
 export function next(
     state: GameState,
     profile: ProfileState,
@@ -58,7 +61,8 @@ export function next(
     })
     const age = s.props.current.age
     const tr = ttr(s, profile, rng)
-    const events = ages.get(age)!.event
+    const ageEvents = ages.get(age)
+    const events = ageEvents?.event ?? []
     let event: Event['id'] | null = null
     for (const level of events) {
         const filtered = level.filter(([e]) => ec(e, tr.state, profile))
@@ -66,9 +70,24 @@ export function next(
         event = pickWeight(filtered, rng)
         break
     }
-    if (event === null)
-        throw new Error('No event could be picked for age ' + age)
+    // 年龄越界（如复活后超过 500 岁）或该年龄所有事件都被条件过滤掉时，
+    // 不再抛错中断整局，而是生成寿终事件并让生命归零，走正常结算流程。
+    if (event === null) event = EXHAUSTED_EVENT
     const er = etr(event, tr.state, profile)
+    if (event === EXHAUSTED_EVENT) {
+        const dead = produce(er.state, draft => {
+            draft.life = 0
+        })
+        const ar = atr(Ao.Trajectory, dead, profile)
+        return {
+            state: ar.state,
+            age,
+            achievements: ar.triggers,
+            events: er.triggers,
+            talents: tr.triggers,
+            end: true,
+        }
+    }
     const ar = atr(Ao.Trajectory, er.state, profile)
     const end = ar.state.life < 1
     return {

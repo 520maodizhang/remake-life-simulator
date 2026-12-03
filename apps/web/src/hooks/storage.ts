@@ -3,6 +3,7 @@ import { atom, useAtom } from 'jotai'
 import { useConfigInject, useProfileInject, useRawProfile } from '@remake/hooks'
 import { useUniqueInject, useUnique } from '@remake/hooks'
 import { init, get, set } from '@/storage'
+import { safeParse } from '@/storage/local'
 import { config } from '@/config'
 
 const initedAtom = atom(false)
@@ -17,16 +18,30 @@ export const useInit = () => {
         configInject(config)
         await init()
         const profile = await get('profile')
-        const parsed = profile ? JSON.parse(profile) || {} : {}
+        // 存档可能被手动改坏或来自旧版本：安全解析并回退到空档案，
+        // 避免 JSON.parse 抛错让整个应用卡在载入中。
+        const parsed = safeParse<Record<string, any>>(profile, {})
         profileInject({
             ...parsed,
-            times: parsed.times || 0,
-            achievements: new Set(parsed.achievements || []),
-            events: new Set(parsed.events || []),
-            talents: new Set(parsed.talents || []),
+            times: Number(parsed.times) || 0,
+            achievements: new Set(
+                Array.isArray(parsed.achievements) ? parsed.achievements : [],
+            ),
+            events: new Set(
+                Array.isArray(parsed.events) ? parsed.events : [],
+            ),
+            talents: new Set(
+                Array.isArray(parsed.talents) ? parsed.talents : [],
+            ),
         })
         const unique = await get('unique')
-        if (unique) uniqueInject(JSON.parse(unique))
+        if (unique) {
+            const parsedUnique = safeParse<Parameters<typeof uniqueInject>[0]>(
+                unique,
+                null as any,
+            )
+            if (parsedUnique) uniqueInject(parsedUnique)
+        }
         setInited(true)
     }, [inited, configInject, profileInject, uniqueInject, setInited])
     return [inited, loader] as const
