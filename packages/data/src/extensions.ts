@@ -55,20 +55,20 @@ export const extendedTalents: Talent[] = [
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
 export const extendedEvents: Event[] = [
-    { id: 50001, event: '你参加了社区的天赋设计大赛，居然拿了奖。', grade: 1, effect: { SPR: 2, MNY: 1 } },
-    { id: 50002, event: '你在深夜刷到人生重开模拟器，陷入沉思。', grade: 0, effect: { SPR: -1, INT: 1 } },
-    { id: 50003, event: '你决定不再内卷，选择躺平。', grade: 0, effect: { SPR: 3, MNY: -1 } },
-    { id: 50004, event: '你坚持每天写日记，记录了这一生。', grade: 0, effect: { INT: 1, SPR: 1 } },
-    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, effect: { MNY: -3, SPR: -2 } },
-    { id: 50006, event: '你收养了一只流浪猫，生活多了几分温暖。', grade: 1, effect: { SPR: 3 } },
-    { id: 50007, event: '你学会了做饭，从此告别外卖。', grade: 0, effect: { STR: 1, SPR: 1, MNY: 1 } },
-    { id: 50008, event: '你参加马拉松并跑完了全程。', grade: 1, effect: { STR: 3, SPR: 2 } },
-    { id: 50009, event: '你的代码被开源社区 star 了。', grade: 1, effect: { INT: 2, SPR: 2 } },
-    { id: 50010, event: '你在雨天 forgot 带伞，淋成了落汤鸡。', grade: 0, effect: { STR: -1, SPR: -1 } },
-    { id: 50011, event: '你遇到了一位改变你人生轨迹的导师。', grade: 2, effect: { INT: 4, SPR: 3 } },
-    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, effect: { MNY: -5, SPR: 5 } },
-    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, effect: { SPR: 4, MNY: -2 } },
-    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, effect: { MNY: -8, SPR: 6 } },
+    { id: 50001, event: '你参加了社区的天赋设计大赛，居然拿了奖。', grade: 1, include: 'AGE>=6&AGE<19', exclude: 'EVT?[50001]', effect: { SPR: 2, MNY: 1 } },
+    { id: 50002, event: '你在深夜刷到人生重开模拟器，陷入沉思。', grade: 0, include: 'AGE>=12&AGE<45', exclude: 'EVT?[50002]', effect: { SPR: -1, INT: 1 } },
+    { id: 50003, event: '你决定不再内卷，选择躺平。', grade: 0, include: 'AGE>=18&AGE<45', exclude: 'EVT?[50003]', effect: { SPR: 3, MNY: -1 } },
+    { id: 50004, event: '你坚持每天写日记，记录了这一生。', grade: 0, include: 'AGE>=10&AGE<75', exclude: 'EVT?[50004]', effect: { INT: 1, SPR: 1 } },
+    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -3, SPR: -2 } },
+    { id: 50006, event: '你收养了一只流浪猫，生活多了几分温暖。', grade: 1, include: 'AGE>=18&AGE<75', exclude: 'EVT?[50006]', effect: { SPR: 3 } },
+    { id: 50007, event: '你学会了做饭，从此告别外卖。', grade: 0, include: 'AGE>=14&AGE<65', exclude: 'EVT?[50007]', effect: { STR: 1, SPR: 1, MNY: 1 } },
+    { id: 50008, event: '你参加马拉松并跑完了全程。', grade: 1, include: 'AGE>=16&AGE<60', exclude: 'EVT?[50008]', effect: { STR: 3, SPR: 2 } },
+    { id: 50009, event: '你的代码被开源社区 star 了。', grade: 1, include: 'AGE>=16&AGE<50', exclude: 'EVT?[50009]', effect: { INT: 2, SPR: 2 } },
+    { id: 50010, event: '你在雨天忘了带伞，淋成了落汤鸡。', grade: 0, include: 'AGE>=6&AGE<70', exclude: 'EVT?[50010]', effect: { STR: -1, SPR: -1 } },
+    { id: 50011, event: '你遇到了一位改变你人生轨迹的导师。', grade: 2, include: 'AGE>=12&AGE<40', exclude: 'EVT?[50011]', effect: { INT: 4, SPR: 3 } },
+    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -5, SPR: 5 } },
+    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -2 } },
+    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95', exclude: 'EVT?[50014]', effect: { MNY: -8, SPR: 6 } },
 
     /* -------------------------------------------------------------- *
      * 属性判定分叉事件（最小验证组，对应 DEVELOPMENT_PLAN.md 2.2）
@@ -98,3 +98,28 @@ export const extendedEvents: Event[] = [
     { id: 50023, event: '你被体育特招录取，从此跑道成了你的青春。', grade: 1, NoRandom: true, effect: { STR: 2, SPR: 2 } },
     { id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
 ]
+
+/**
+ * 扩展事件的抽取权重，未列出的默认 1。
+ * 原版事件池单条约 100，但一年只有一条事件被抽中，
+ * 实测权重 1 时整组词条几乎看不见，调到 4 才能保证
+ * 每两三条命就碰到一条扩展词条。
+ * 人生节点（如高考）给到 25，让六成左右的人生经历一次。
+ */
+export const extendedEventWeights: Map<number, number> = new Map([
+    [50001, 4],
+    [50002, 4],
+    [50003, 4],
+    [50004, 4],
+    [50005, 4],
+    [50006, 4],
+    [50007, 4],
+    [50008, 4],
+    [50009, 4],
+    [50010, 4],
+    [50011, 4],
+    [50012, 4],
+    [50013, 4],
+    [50014, 4],
+    [50020, 25],
+])

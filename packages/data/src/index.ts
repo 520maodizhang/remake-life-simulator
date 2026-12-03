@@ -18,7 +18,7 @@ export * from '../dist/talent'
  * 必须在模块顶层完成：core 在 import 时即构建 GradeMap 等索引，
  * 只有此处先合并，扩展天赋/事件才会进入抽取池与图鉴。
  * ------------------------------------------------------------------ */
-import { extendedTalents, extendedEvents } from './extensions'
+import { extendedTalents, extendedEvents, extendedEventWeights } from './extensions'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -28,10 +28,14 @@ for (const event of extendedEvents) {
     if (!eventMap.has(event.id)) eventMap.set(event.id, event)
 }
 
-// 将扩展事件以低权重加入各年龄的最低优先级池，使其偶尔可见。
-// 权重 1（相对原版常见的 100）保证不干扰原有事件节奏。
+// 将扩展事件以低权重加入各年龄的事件池，使其偶尔可见。
+// 具体年龄范围由事件自身的 include 条件控制（否则婴幼儿期就会出现
+// "买房""跑马拉松"这类词条），这里只负责把它们挂进每一年的池子。
 if (extendedEvents.length) {
-    const pool: [number, number][] = extendedEvents.map(e => [e.id, 1])
+    const pool: [number, number][] = extendedEvents.map(e => [
+        e.id,
+        extendedEventWeights.get(e.id) ?? 1,
+    ])
     for (const age of ageMap.values()) {
         const layers = age.event
         if (layers.length === 0) {

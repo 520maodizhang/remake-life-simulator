@@ -16,6 +16,7 @@
     "build:web": "pnpm --filter @remake/web build",
     "build:bili": "pnpm --filter @remake/web build:bili",
     "build:data": "pnpm --filter @remake/data build && bun scripts/optimize-age.ts && bun scripts/export-snapshot.ts",
+    "sim": "bun scripts/simulate.ts",
     "preview": "pnpm --filter @remake/web preview",
     "start": "pnpm --filter @syaroio/remake start",
     "lint": "bunx --bun eslint",
