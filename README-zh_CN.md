@@ -1,7 +1,5 @@
 # 人生重开模拟器（复刻版）
 
-<a href="https://discord.gg/U3qrf49NMQ"><img src="https://img.shields.io/discord/883382868427014255?color=%23FEE75C&label=Discord&logo=discord&logoColor=white&style=for-the-badge" /></a>
-
 [English](./README.md) | 简体中文
 
 本仓库是 [VickScarlet/remake](https://github.com/VickScarlet/remake) 的复刻与改进版，

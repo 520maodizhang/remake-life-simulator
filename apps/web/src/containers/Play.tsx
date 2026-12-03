@@ -9,81 +9,71 @@ import { format } from '@remake/vitex'
 import { toastAchvs } from '@/toast/Achv'
 import './Play.css'
 
-function LogTalent({ id }: { id: number }) {
-    const { name, description, grade } = talents.get(id)!
-    return (
-        <li className={`grade-${grade}`}>
-            <span className="tag font-mono">[天赋]</span>
-            <span className="name">{name}</span>
-            <span className="description">{description}</span>
-        </li>
-    )
-}
-
-function LogTalents({ items }: { items: number[] }) {
-    if (items.length === 0) return null
-    const els = items.map(id => <LogTalent key={id} id={id} />)
-    return <ul className="log-inner log-talents">{els}</ul>
-}
-
 const year = new Date().getFullYear()
-interface LogEventProps {
-    id: number
-    post: boolean
-    index: number
+
+/** 拍平后的一行日志：天赋触发、事件、成就都是平级的一行 */
+interface LogLine {
+    grade: number
+    tag?: string
+    name?: string
+    description?: string
+    text?: string
 }
-function LogEvent({ id, post, index }: LogEventProps) {
-    let { event, postEvent, grade, format: f } = events.get(id)!
-    if (f) {
-        const g = (key: string) => ({ CurrentYear: year + index })[key]
-        event = format(event, g)
-        if (post && postEvent) postEvent = format(postEvent, g)
+
+function buildLines(log: Log, index: number): LogLine[] {
+    const lines: LogLine[] = []
+    for (const id of log.talents) {
+        const t = talents.get(id)!
+        lines.push({
+            grade: t.grade,
+            tag: '天赋',
+            name: t.name,
+            description: t.description,
+        })
     }
-    return (
-        <>
-            <li className={`grade-${grade}`}>{event}</li>
-            {post && postEvent && (
-                <li className={`grade-${grade}`}>{postEvent}</li>
-            )}
-        </>
-    )
-}
-
-function LogEvents({ items, index }: { items: number[]; index: number }) {
-    const last = items.length - 1
-    const els = items.map((id, i) => (
-        <LogEvent key={id} id={id} post={i == last} index={index} />
-    ))
-    return <ul className="log-inner log-events">{els}</ul>
-}
-
-function LogAchievement({ id }: { id: number }) {
-    const { name, description, grade } = achievements.get(id)!
-    return (
-        <li className={`grade-${grade}`}>
-            <span className="tag font-mono">[成就]</span>
-            <span className="name">{name}</span>
-            <span className="description">{description}</span>
-        </li>
-    )
-}
-
-function LogAchievements({ items }: { items: number[] }) {
-    if (items.length === 0) return null
-    const els = items.map(id => <LogAchievement key={id} id={id} />)
-    return <ul className="log-inner log-achievements">{els}</ul>
+    const last = log.events.length - 1
+    log.events.forEach((id, i) => {
+        let { event, postEvent, grade, format: f } = events.get(id)!
+        if (f) {
+            const g = (key: string) => ({ CurrentYear: year + index })[key]
+            event = format(event, g)
+            if (i === last && postEvent) postEvent = format(postEvent, g)
+        }
+        lines.push({ grade, text: event })
+        if (i === last && postEvent) lines.push({ grade, text: postEvent })
+    })
+    for (const id of log.achievements) {
+        const a = achievements.get(id)!
+        lines.push({
+            grade: a.grade,
+            tag: '成就',
+            name: a.name,
+            description: a.description,
+        })
+    }
+    return lines
 }
 
 function Log({ log, index }: { log: Log; index: number }) {
+    const lines = buildLines(log, index)
     return (
-        <li className="log">
-            <span className="age font-mono">{log.age}岁</span>
-            <div className="content">
-                <LogTalents items={log.talents} />
-                <LogEvents items={log.events} index={index} />
-                <LogAchievements items={log.achievements} />
-            </div>
-        </li>
+        <>
+            {lines.map((line, i) => (
+                <li className={`log grade-${line.grade}`} key={`${index}-${i}`}>
+                    <span className="age font-mono">
+                        {i === 0 ? `${log.age}岁` : ''}
+                    </span>
+                    <span className="line-content">
+                        {line.tag && <span className="tag">{line.tag}</span>}
+                        {line.name && <span className="name">{line.name}</span>}
+                        {line.description && (
+                            <span className="description">{line.description}</span>
+                        )}
+                        {line.text && <span className="text">{line.text}</span>}
+                    </span>
+                </li>
+            ))}
+        </>
     )
 }
 
