@@ -10,7 +10,10 @@ if (import.meta.env.MODE === 'development') {
         })
 }
 //
-export const Features = dev.features ?? 1
+// 首页的「成就 / 图鉴 / 感谢」与 GitHub 图标：原作按重开次数解锁
+// （useFeatures 是 times >= features），换域名、清缓存都会把 times 归零，
+// 于是入口看起来"没了"。这里默认 0，打开就在。
+export const Features = dev.features ?? 0
 // 自动模式自动点击间隔
 export const AutoInterval = dev.interval ?? 500
 // 可锁定的天赋数量

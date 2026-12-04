@@ -2,6 +2,9 @@
     gap: 4.5rem;
     position: relative;
     isolation: isolate;
+    /* 右下角的 GitHub / 主题图标是 fixed 定位，窗口一矮就压到「感谢」上。
+     * 底部留出图标那一行的位置，内容整体上移。 */
+    padding-bottom: 4.4rem;
 
     /* 标题背后的柔光装饰 */
     &::before {
