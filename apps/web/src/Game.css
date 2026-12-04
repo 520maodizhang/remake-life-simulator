@@ -66,3 +66,29 @@
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
+
+/* 崩溃兜底卡片：至少能读、能点、能退 */
+.screen.crash {
+    gap: 0.6rem;
+    padding: 1.5rem 0;
+    text-align: center;
+    > h2 { margin: 0; color: var(--color-error); }
+    .crash-msg {
+        margin: 0;
+        padding: 0.5rem 0.7rem;
+        border-radius: 0.5rem;
+        background: var(--surface-soft);
+        border: 0.0625rem solid var(--surface-border);
+        font-family: ui-monospace, monospace;
+        font-size: 0.82rem;
+        color: var(--base-text-color);
+        overflow-wrap: anywhere;
+    }
+    .crash-tip {
+        margin: 0;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        color: var(--base-text-muted);
+    }
+    .controls { margin-top: 0.3rem; }
+}

@@ -1,11 +1,12 @@
-import { useTalentPuller, useTalentPicker } from '@remake/hooks'
+import { useTalentPuller, useTalentPicker, useConfig } from '@remake/hooks'
 import { useTalentSubmit, useSubmitIsEnable } from '@remake/hooks'
-import { PullCount, dev } from '@/config'
+import { dev } from '@/config'
 import { toastMsg } from '@/toast'
 import Talent from '@/components/Talent'
 import './Pick.css'
 
 export function Pick() {
+    const { pull } = useConfig()
     const [pulled, puller] = useTalentPuller()
     const [talents, picker] = useTalentPicker()
     const { enabled, min, max } = useSubmitIsEnable()
@@ -24,7 +25,7 @@ export function Pick() {
                     className="primary font-mono focus"
                     onClick={() => puller()}
                 >
-                    {PullCount} 连抽!
+                    {pull.count} 连抽!
                 </button>
             </div>
         )

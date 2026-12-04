@@ -1,5 +1,5 @@
 import type { Config } from '@remake/hooks'
-import { loadOverrides } from './devConfig'
+import { loadOverrides, LIMITS } from './devConfig'
 export const dev = {} as Record<string, any>
 if (import.meta.env.MODE === 'development') {
     new URLSearchParams(window.location.search)
@@ -140,7 +140,7 @@ export const config: Config = {
     lock: over.lock ?? LockLimit,
     mode: over.mode ?? ModeLimit,
     max: over.max ?? PickMax,
-    min: over.min ?? PickMin,
+    min: Math.min(over.min ?? PickMin, over.max ?? PickMax),
     points: over.points ?? BasePoints,
     allocate: over.allocate ?? AllocLimit,
     spirit: over.spirit ?? DefaultSpirit,
@@ -162,6 +162,12 @@ export const config: Config = {
             talent: UniqueTalentWeight,
         },
     },
+}
+
+// 属性点必须能被 4 个属性按单项上限分完，否则「随机分配」永远留一手点数，
+// 「开始新人生」也点不动（原版限制就是单项上限 × 4 项）。
+if (config.allocate < Math.ceil(config.points / 4)) {
+    config.allocate = Math.min(Math.ceil(config.points / 4), LIMITS.allocate[1])
 }
 
 export default config
