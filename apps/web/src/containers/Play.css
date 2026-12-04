@@ -65,6 +65,11 @@
             display: flex;
             flex-direction: row;
             align-items: flex-start;
+            /* 日志区是 flex 纵向排版 + overflow-y: auto。子项默认 flex-shrink: 1，
+             * 一旦日志总高超过容器，每条都会被压到 min-height 2rem —— 折成两行
+             * 的那条实际需要约 3.4rem，多出来的字就压在下一行上。
+             * 不许收缩，高度完全由内容决定。 */
+            flex: 0 0 auto;
             min-height: 2rem;
             gap: 0.5rem;
             width: 100%;
@@ -81,7 +86,11 @@
             }
             > .age {
                 flex-shrink: 0;
-                width: 3rem;
+                /* 3rem 装不下「16岁 ·」：等宽字下约 58px，::after 的中点被挤到
+                 * 第二行，这一行就从 32px 涨到 56px —— 日志一多、被 flex 压扁时
+                 * 那个孤零零的中点就压到下一行上。加宽并禁止折行。 */
+                width: 3.75rem;
+                white-space: nowrap;
                 text-align: right;
                 color: var(--color-primary);
                 font-weight: bold;
