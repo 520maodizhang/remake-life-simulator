@@ -1,7 +1,7 @@
 import { expect, test, describe } from 'bun:test'
-import type { ProfileState } from './state'
+import type { GameState, ProfileState } from './state'
 import type { PullOptions } from './talent'
-import { pull, exclude, additionalPoints, replacement } from './talent'
+import { pull, exclude, additionalPoints, replacement, trigger } from './talent'
 import { talents } from '@remake/data'
 import { produce } from 'immer'
 import { enableMapSet } from 'immer'
@@ -88,5 +88,51 @@ describe('Talent', () => {
         const source = talents.get(talent)!.replacement!.grade!
         const replaced = result.chains.get(talent)!.at(0)!
         expect(talents.get(replaced)?.grade).toBe(source)
+    })
+})
+
+describe('天赋效果应用', () => {
+    const mk = (
+        ids: number[],
+        props: Partial<Record<'strength' | 'intelligence' | 'charm' | 'money' | 'spirit', number>> = {},
+    ) => {
+        const p = { charm: 5, intelligence: 5, strength: 5, money: 5, spirit: 5, ...props }
+        return {
+            props: {
+                current: { ...p, age: 20 },
+                highest: { ...p, age: 20 },
+                lowest: { ...p, age: 0 },
+            },
+            life: 70,
+            talents: new Set(ids),
+            events: new Set<number>(),
+            achievements: new Set<number>(),
+            talentTriggers: new Map(),
+        } as unknown as GameState
+    }
+    const empty = {
+        times: 0,
+        talents: new Set(),
+        events: new Set(),
+        achievements: new Set(),
+    } as unknown as ProfileState
+
+    test('9109 长命百岁：体质达 8 才给寿命 +1', () => {
+        expect(trigger(mk([9109], { strength: 7 }), empty).state.life).toBe(70)
+        expect(trigger(mk([9109], { strength: 8 }), empty).state.life).toBe(71)
+        expect(trigger(mk([9109], { strength: 12 }), empty).state.life).toBe(71)
+    })
+
+    test('9101 过目不忘：智力达 10 才触发', () => {
+        expect(trigger(mk([9101], { intelligence: 9 }), empty).triggers).toEqual([])
+        const high = trigger(mk([9101], { intelligence: 10 }), empty)
+        expect(high.triggers).toEqual([9101])
+        expect(high.state.props.current.intelligence).toBe(13)
+    })
+
+    test('9108 学霸基因：无条件下智力 +1', () => {
+        const res = trigger(mk([9108], { intelligence: 2 }), empty)
+        expect(res.triggers).toEqual([9108])
+        expect(res.state.props.current.intelligence).toBe(3)
     })
 })

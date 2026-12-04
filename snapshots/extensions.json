@@ -88,7 +88,7 @@
     {
       "id": 9101,
       "name": "过目不忘",
-      "description": "智力属性翻倍时额外+3",
+      "description": "智力够高时额外+3",
       "grade": 1,
       "max": 2,
       "condition": "(INT?[10,999])",
@@ -163,12 +163,11 @@
     {
       "id": 9108,
       "name": "学霸基因",
-      "description": "智力高时额外+5，低时+1",
+      "description": "智力+1，起步就比同龄人快一点",
       "grade": 1,
       "max": 2,
-      "condition": "(INT?[8,999])",
       "effect": {
-        "INT": 5
+        "INT": 1
       }
     },
     {
@@ -179,7 +178,7 @@
       "max": 2,
       "condition": "(STR?[8,999])",
       "effect": {
-        "SPR": 1
+        "LIF": 1
       }
     },
     {

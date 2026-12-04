@@ -15,25 +15,25 @@ import type { Event } from './event.types'
 /** 扩展天赋：ID 从 9001 开始 */
 export const extendedTalents: Talent[] = [
     // ——— 普通 ———
-    { id: 9001, name: '早起鸟儿', description: '每天精神饱满，快乐+1', grade: 0, max: 3, condition: '(AGE?[1,100])', effect: { SPR: 1 } },
-    { id: 9002, name: '夜猫子', description: '夜里灵感迸发，智力+1', grade: 0, max: 3, condition: '(INT?[0,999])', effect: { INT: 1 } },
+    { id: 9001, name: '早起鸟儿', description: '每天精神饱满，快乐+1', grade: 0, max: 3, condition: '(AGE>=1)', effect: { SPR: 1 } },
+    { id: 9002, name: '夜猫子', description: '夜里灵感迸发，智力+1', grade: 0, max: 3, condition: '(INT>=0)', effect: { INT: 1 } },
     { id: 9003, name: '运动细胞', description: '身体倍儿棒，体质+2', grade: 0, max: 3, effect: { STR: 2 } },
     { id: 9004, name: '精打细算', description: '钱袋子捂得紧，家境+2', grade: 0, max: 3, effect: { MNY: 2 } },
     { id: 9005, name: '天生乐观', description: '笑对人生，快乐+2', grade: 0, max: 3, effect: { SPR: 2 } },
     { id: 9006, name: '好奇心重', description: '爱问为什么，智力+1 快乐+1', grade: 0, max: 3, effect: { INT: 1, SPR: 1 } },
     { id: 9007, name: '社交牛人', description: '朋友遍天下，颜值+1 快乐+1', grade: 0, max: 3, effect: { CHR: 1, SPR: 1 } },
-    { id: 9008, name: '书虫', description: '手不释卷，智力+2', grade: 0, max: 3, condition: '(INT?[5,999])', effect: { INT: 2 } },
+    { id: 9008, name: '书虫', description: '手不释卷，智力+2', grade: 0, max: 3, condition: '(INT>=5)', effect: { INT: 2 } },
 
     // ——— 稀有 ———
-    { id: 9101, name: '过目不忘', description: '智力属性翻倍时额外+3', grade: 1, max: 2, condition: '(INT?[10,999])', effect: { INT: 3 } },
+    { id: 9101, name: '过目不忘', description: '智力够高时额外+3', grade: 1, max: 2, condition: '(INT>=10)', effect: { INT: 3 } },
     { id: 9102, name: '天生丽质', description: '颜值+4，走到哪都是焦点', grade: 1, max: 2, effect: { CHR: 4 } },
     { id: 9103, name: '钢铁意志', description: '体质+4，风雨不动安如山', grade: 1, max: 2, effect: { STR: 4 } },
     { id: 9104, name: '财运亨通', description: '家境+5，财神爷眷顾', grade: 1, max: 2, effect: { MNY: 5 } },
     { id: 9105, name: '乐天派', description: '快乐+5，烦恼自动远离', grade: 1, max: 2, effect: { SPR: 5 } },
     { id: 9106, name: '全能选手', description: '全属性+1，样样通样样松', grade: 1, max: 2, effect: { MNY: 1, STR: 1, INT: 1, CHR: 1, SPR: 1 } },
     { id: 9107, name: '招财猫', description: '随机属性+4', grade: 1, max: 2, effect: { RND: 4 } },
-    { id: 9108, name: '学霸基因', description: '智力高时额外+5，低时+1', grade: 1, max: 2, condition: '(INT?[8,999])', effect: { INT: 5 } },
-    { id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR?[8,999])', effect: { SPR: 1 } },
+    { id: 9108, name: '学霸基因', description: '智力+1，起步就比同龄人快一点', grade: 1, max: 2, effect: { INT: 1 } },
+    { id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR>=8)', effect: { LIF: 1 } },
 
     // ——— 史诗 ———
     { id: 9201, name: '天才少年', description: '智力+8，智商碾压众生', grade: 2, max: 1, effect: { INT: 8 }, exclude: [9202] },

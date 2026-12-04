@@ -20,6 +20,8 @@ export type TalentEffect = {
     readonly SPR?: number
     /** 额外随机属性 */
     readonly RND?: number
+    /** 额外寿命 */
+    readonly LIF?: number
 }
 
 /** 权重天赋 */

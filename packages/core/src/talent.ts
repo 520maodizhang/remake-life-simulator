@@ -213,6 +213,8 @@ export function trigger(
                 pe[key] = (pe[key] ?? 0) || effect.RND
             }
             draft.props = propsEffect(draft.props, pe)
+            // 寿命不挂在属性上，单独加到 life（与事件 effect 的处理一致）
+            if (effect.LIF) draft.life += effect.LIF
         }
     })
     return { state: newState, triggers }

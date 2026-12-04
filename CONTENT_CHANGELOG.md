@@ -1,0 +1,269 @@
+# 词条更新清单
+
+> 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
+
+## 写这条清单的规则
+
+1. **什么时候写**：只要动了词条——新增、删除、改文案、改效果、改条件、改权重、挪年龄位置——就必须写，没有例外。纯代码重构、修 UI、改文档不算，但要是一并动了词条，就得写。
+2. **写什么**：时间（北京时间，精确到分钟）、改了哪个文件、干了什么，然后把**改动前后的原文一字不改地贴进去**（`event` / `description` / `effect` / `condition` / `include` / `exclude` / `branch` / 权重，全都照抄，不要"意思差不多"的转述）。
+3. **写在哪**：本文件顶部，`##` 标题格式为 `## YYYY-MM-DD HH:mm · 一句话说明`。
+4. **同步**：写完跟代码一起提交推送。清单和代码不同步，清单就不算数。
+
+改动落点只有两处：`packages/data/src/extensions.ts`（手写增量，ID 段 天赋 9001+ / 事件 50000+）与 `packages/data/src/*.xlsx`（原版数据，改完必须 `pnpm build:data`）。
+
+---
+
+## 2026-12-04 14:52 · 修复 9101 / 9108 / 9109 三条天赋的文案与实现对不上，并修正 5 条天赋的条件写错
+
+改动文件：`packages/data/src/extensions.ts`、`packages/data/src/talent.types.ts`、`packages/core/src/talent.ts`、`packages/core/src/talent.spec.ts`（新增）
+
+### 顺手查出的真 bug：`?` 不是区间，是「属于集合」
+
+条件里 `?` 的语义是**成员判定**（`STR?[8,999]` = 体质等于 8 或 999），不是区间。我当初照着自己的误解写了 5 条，等于给天赋埋了半死状态：
+
+```ts
+// 改动前（全部写错，只有恰好等于第一个值时才触发）
+{ id: 9001, name: '早起鸟儿', description: '每天精神饱满，快乐+1', grade: 0, max: 3, condition: '(AGE?[1,100])', effect: { SPR: 1 } },
+{ id: 9002, name: '夜猫子', description: '夜里灵感迸发，智力+1', grade: 0, max: 3, condition: '(INT?[0,999])', effect: { INT: 1 } },
+{ id: 9008, name: '书虫', description: '手不释卷，智力+2', grade: 0, max: 3, condition: '(INT?[5,999])', effect: { INT: 2 } },
+{ id: 9101, name: '过目不忘', description: '智力属性翻倍时额外+3', grade: 1, max: 2, condition: '(INT?[10,999])', effect: { INT: 3 } },
+{ id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR?[8,999])', effect: { SPR: 1 } },
+
+// 改动后（改成比较符；文案与效果见下面各小节）
+{ id: 9001, name: '早起鸟儿', description: '每天精神饱满，快乐+1', grade: 0, max: 3, condition: '(AGE>=1)', effect: { SPR: 1 } },
+{ id: 9002, name: '夜猫子', description: '夜里灵感迸发，智力+1', grade: 0, max: 3, condition: '(INT>=0)', effect: { INT: 1 } },
+{ id: 9008, name: '书虫', description: '手不释卷，智力+2', grade: 0, max: 3, condition: '(INT>=5)', effect: { INT: 2 } },
+{ id: 9101, name: '过目不忘', description: '智力够高时额外+3', grade: 1, max: 2, condition: '(INT>=10)', effect: { INT: 3 } },
+{ id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR>=8)', effect: { LIF: 1 } },
+```
+
+实测：改前 `9109` 只有体质**正好 8** 才触发（9、10、12 全不触发）；改后 8 及以上都触发。
+
+### 9101 过目不忘 —— 只改文案
+
+原因：文案写「智力属性翻倍时额外+3」，但引擎里根本没有「属性翻倍」这种机制，实现向文案靠等于新造一套结算规则，不做。文案改回描述真实行为（`INT>=10` 时触发，平加 3 点）。
+
+```ts
+// 改动前
+{ id: 9101, name: '过目不忘', description: '智力属性翻倍时额外+3', grade: 1, max: 2, condition: '(INT?[10,999])', effect: { INT: 3 } },
+// 改动后（条件改为 INT>=10，效果未动）
+{ id: 9101, name: '过目不忘', description: '智力够高时额外+3', grade: 1, max: 2, condition: '(INT>=10)', effect: { INT: 3 } },
+```
+
+### 9108 学霸基因 —— 去掉条件，效果改为保底 +1
+
+原因：文案写「智力高时额外+5，低时+1」，但条件是 `INT>=8`，低智力角色**抽都抽不到**，后半句是空话。按「去掉条件、改成 +1 保底」处理，让低智力角色也能拿到，文案同步改成描述真实效果。
+
+```ts
+// 改动前
+{ id: 9108, name: '学霸基因', description: '智力高时额外+5，低时+1', grade: 1, max: 2, condition: '(INT?[8,999])', effect: { INT: 5 } },
+// 改动后
+{ id: 9108, name: '学霸基因', description: '智力+1，起步就比同龄人快一点', grade: 1, max: 2, effect: { INT: 1 } },
+```
+
+> 这一条会让 9108 明显变弱（g1 档只有 +1，最多触发 2 次合计 +2）。如果觉得亏，可以回头把 `max` 改大或效果改回 +3，但那是另一次改动，要单开一条记录。
+
+### 9109 长命百岁 —— 效果由 SPR+1 换成 LIF+1
+
+原因：文案写「寿命+1」，实际加的是快乐。天赋效果原本不支持寿命（`TalentEffect` 只有 MNY/STR/INT/CHR/SPR/RND），所以这次动了两处引擎代码，让「寿命」成为天赋可用的效果：
+
+```ts
+// packages/data/src/talent.types.ts —— TalentEffect 新增一个字段
+    /** 额外寿命 */
+    readonly LIF?: number
+
+// packages/core/src/talent.ts —— trigger() 里，属性结算之后单独处理寿命
+            draft.props = propsEffect(draft.props, pe)
+            // 寿命不挂在属性上，单独加到 life（与事件 effect 的处理一致）
+            if (effect.LIF) draft.life += effect.LIF
+```
+
+词条本体：
+
+```ts
+// 改动前
+{ id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR?[8,999])', effect: { SPR: 1 } },
+// 改动后（文案未动，条件见上文修正，效果换成寿命）
+{ id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR>=8)', effect: { LIF: 1 } },
+```
+
+> 这是本项目**第一次让引擎支持新的词条字段**。写这条是为了留个记号：以后如果再出现「文案能写、引擎做不到」的情况，要么改文案（首选，不动引擎），要么像这次一样明确记录下来并补测试。`packages/core/src/talent.spec.ts` 里追加了 3 条用例锁住行为（体质 7 不加寿命、8 加；智力 9 不触发 9101、10 触发；9108 无条件下 +1）。
+
+---
+
+## 2026-12-03 20:51 · 复活 5 条永远触发不到的事件
+
+改动文件：`packages/data/src/age.xlsx`（第 17~19 列，并补了表头 `event[]` 声明）
+
+这 5 条在事件表里存在，但不在任何年龄池、也不是任何分支的目标，实际上永远不可能出现。按各自的邻居事件写回对应年龄组：
+
+| id | 文案 | 写回年龄 | 权重 | 判断依据 |
+|---|---|---|---|---|
+| 10028 | 你很调皮，喜欢在家到处乱跑。 | 3 / 5 / 6 / 7 / 9 岁 | 100 | 与 10052 同 `include` 且互相 `exclude`，属同组替代 |
+| 10378 | 准备渡劫。 | 400~499 岁 | 1000 | 紧跟 10377「突破到渡劫期」，条件要求 `EVT?[10377]` |
+| 10427 | 清华北大合并为清北大学。 | 21~98 岁 | 100 | 与 10430 / 10431 同属时代新闻组 |
+| 10428 | 南京大学和同济大学合并为南同大学。 | 21~98 岁 | 100 | 与 10429 互斥 |
+| 10429 | 南京大学和东南大学合并为京东大学。 | 21~98 岁 | 100 | 与 10428 互斥 |
+
+事件原文（未改动，仅位置变动）：
+
+```ts
+{ id: 10028, event: '你很调皮，喜欢在家到处乱跑。' }
+{ id: 10378, event: '准备渡劫。' }
+{ id: 10427, event: '清华北大合并为清北大学。' }
+{ id: 10428, event: '南京大学和同济大学合并为南同大学。' }
+{ id: 10429, event: '南京大学和东南大学合并为京东大学。' }
+```
+
+踩过的坑：`age.xlsx` 原本 15 个 `event[]` 列已写满，我先把新条目写进第 17 列但没补表头，`pnpm build:data` **静默无变化**。表头没声明的列 `v-transform` 直接忽略。
+
+结果：可达事件 1580 → 1585，死数据归零。`snapshots/age.json` 的 diff 为纯新增 1356 行、零删除。
+
+---
+
+## 2026-12-03 15:48 · 14 条日常事件补年龄段与一次性语义，权重改可调
+
+改动文件：`packages/data/src/extensions.ts`
+
+原因：这 14 条在 09:37 那版里没有任何年龄限制，被塞进每一年的事件池后，「买房」「跑马拉松」「捐毕生积蓄」会在婴幼儿期出现，而且一生重复五六次。
+
+处理：每条补 `include` 年龄段 + `exclude: 'EVT?[自己]'`（一生只出现一次）。另修 50010 台词里误留的英文单词。
+
+```ts
+// 50010 文案修正
+// 改动前
+{ id: 50010, event: '你在雨天 forgot 带伞，淋成了落汤鸡。', grade: 0, effect: { STR: -1, SPR: -1 } },
+// 改动后
+{ id: 50010, event: '你在雨天忘了带伞，淋成了落汤鸡。', grade: 0, include: 'AGE>=6&AGE<70', exclude: 'EVT?[50010]', effect: { STR: -1, SPR: -1 } },
+```
+
+14 条改后的完整原文（文案、稀有度、效果均未变，只加了 `include` / `exclude`）：
+
+```ts
+{ id: 50001, event: '你参加了社区的天赋设计大赛，居然拿了奖。', grade: 1, include: 'AGE>=6&AGE<19', exclude: 'EVT?[50001]', effect: { SPR: 2, MNY: 1 } },
+{ id: 50002, event: '你在深夜刷到人生重开模拟器，陷入沉思。', grade: 0, include: 'AGE>=12&AGE<45', exclude: 'EVT?[50002]', effect: { SPR: -1, INT: 1 } },
+{ id: 50003, event: '你决定不再内卷，选择躺平。', grade: 0, include: 'AGE>=18&AGE<45', exclude: 'EVT?[50003]', effect: { SPR: 3, MNY: -1 } },
+{ id: 50004, event: '你坚持每天写日记，记录了这一生。', grade: 0, include: 'AGE>=10&AGE<75', exclude: 'EVT?[50004]', effect: { INT: 1, SPR: 1 } },
+{ id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -3, SPR: -2 } },
+{ id: 50006, event: '你收养了一只流浪猫，生活多了几分温暖。', grade: 1, include: 'AGE>=18&AGE<75', exclude: 'EVT?[50006]', effect: { SPR: 3 } },
+{ id: 50007, event: '你学会了做饭，从此告别外卖。', grade: 0, include: 'AGE>=14&AGE<65', exclude: 'EVT?[50007]', effect: { STR: 1, SPR: 1, MNY: 1 } },
+{ id: 50008, event: '你参加马拉松并跑完了全程。', grade: 1, include: 'AGE>=16&AGE<60', exclude: 'EVT?[50008]', effect: { STR: 3, SPR: 2 } },
+{ id: 50009, event: '你的代码被开源社区 star 了。', grade: 1, include: 'AGE>=16&AGE<50', exclude: 'EVT?[50009]', effect: { INT: 2, SPR: 2 } },
+{ id: 50010, event: '你在雨天忘了带伞，淋成了落汤鸡。', grade: 0, include: 'AGE>=6&AGE<70', exclude: 'EVT?[50010]', effect: { STR: -1, SPR: -1 } },
+{ id: 50011, event: '你遇到了一位改变你人生轨迹的导师。', grade: 2, include: 'AGE>=12&AGE<40', exclude: 'EVT?[50011]', effect: { INT: 4, SPR: 3 } },
+{ id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -5, SPR: 5 } },
+{ id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -2 } },
+{ id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95', exclude: 'EVT?[50014]', effect: { MNY: -8, SPR: 6 } },
+```
+
+抽取权重从写死 1 改成可调表（原版单条事件权重约 100，权重 1 时整组词条几乎看不见）：
+
+```ts
+export const extendedEventWeights: Map<number, number> = new Map([
+    [50001, 4], [50002, 4], [50003, 4], [50004, 4], [50005, 4], [50006, 4], [50007, 4],
+    [50008, 4], [50009, 4], [50010, 4], [50011, 4], [50012, 4], [50013, 4], [50014, 4],
+    [50020, 25],
+])
+```
+
+排除语义的坑（写在这里防止以后再踩）：`exclude` 是「命中就屏蔽该事件」，所以一次性必须写 `EVT?[id]`（已触发过）。写成 `EVT![id]`（从未触发）等于永远屏蔽，事件一条都出不来。
+
+---
+
+## 2026-12-03 13:18 · 新增属性判定分支组 50020–50024（高考）
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`（9 条回归测试）
+
+设计约束：分支**完全由属性自动判定**，玩家不做任何选择、不中断推进；子事件 `NoRandom: true`，不进随机池；子事件不再带 `branch`，保持单层；`branch` 按顺序命中即返回，等价于优先级。
+
+```ts
+{
+    id: 50020,
+    event: '高考结束，志愿表摊在桌上。',
+    grade: 0,
+    include: 'AGE>15&AGE<25',
+    branch: [
+        { condition: 'INT>=8', event: 50021 },
+        { condition: 'MNY>=8', event: 50022 },
+        { condition: 'STR>=8', event: 50023 },
+        { condition: 'INT<8&MNY<8&STR<8', event: 50024 },
+    ],
+},
+{ id: 50021, event: '你考进了心仪的大学，书桌前第一次觉得未来是自己的。', grade: 1, NoRandom: true, effect: { INT: 2, SPR: 2 } },
+{ id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -2, INT: 1, CHR: 1 } },
+{ id: 50023, event: '你被体育特招录取，从此跑道成了你的青春。', grade: 1, NoRandom: true, effect: { STR: 2, SPR: 2 } },
+{ id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
+```
+
+---
+
+## 2026-12-03 09:37 · 初次注入：30 个天赋 + 14 条事件
+
+改动文件：`packages/data/src/extensions.ts`（新建）、`packages/data/src/index.ts`（合并进 dist Map）
+
+天赋用 ID 段 9001–9305，事件用 50000+，避开原版（天赋 1001–2036 / 事件 10000–40084）。
+
+### 天赋 30 条
+
+```ts
+// ——— 普通 g0 ———
+{ id: 9001, name: '早起鸟儿', description: '每天精神饱满，快乐+1', grade: 0, max: 3, condition: '(AGE?[1,100])', effect: { SPR: 1 } },
+{ id: 9002, name: '夜猫子', description: '夜里灵感迸发，智力+1', grade: 0, max: 3, condition: '(INT?[0,999])', effect: { INT: 1 } },
+{ id: 9003, name: '运动细胞', description: '身体倍儿棒，体质+2', grade: 0, max: 3, effect: { STR: 2 } },
+{ id: 9004, name: '精打细算', description: '钱袋子捂得紧，家境+2', grade: 0, max: 3, effect: { MNY: 2 } },
+{ id: 9005, name: '天生乐观', description: '笑对人生，快乐+2', grade: 0, max: 3, effect: { SPR: 2 } },
+{ id: 9006, name: '好奇心重', description: '爱问为什么，智力+1 快乐+1', grade: 0, max: 3, effect: { INT: 1, SPR: 1 } },
+{ id: 9007, name: '社交牛人', description: '朋友遍天下，颜值+1 快乐+1', grade: 0, max: 3, effect: { CHR: 1, SPR: 1 } },
+{ id: 9008, name: '书虫', description: '手不释卷，智力+2', grade: 0, max: 3, condition: '(INT?[5,999])', effect: { INT: 2 } },
+
+// ——— 稀有 g1 ———
+{ id: 9101, name: '过目不忘', description: '智力属性翻倍时额外+3', grade: 1, max: 2, condition: '(INT?[10,999])', effect: { INT: 3 } },
+{ id: 9102, name: '天生丽质', description: '颜值+4，走到哪都是焦点', grade: 1, max: 2, effect: { CHR: 4 } },
+{ id: 9103, name: '钢铁意志', description: '体质+4，风雨不动安如山', grade: 1, max: 2, effect: { STR: 4 } },
+{ id: 9104, name: '财运亨通', description: '家境+5，财神爷眷顾', grade: 1, max: 2, effect: { MNY: 5 } },
+{ id: 9105, name: '乐天派', description: '快乐+5，烦恼自动远离', grade: 1, max: 2, effect: { SPR: 5 } },
+{ id: 9106, name: '全能选手', description: '全属性+1，样样通样样松', grade: 1, max: 2, effect: { MNY: 1, STR: 1, INT: 1, CHR: 1, SPR: 1 } },
+{ id: 9107, name: '招财猫', description: '随机属性+4', grade: 1, max: 2, effect: { RND: 4 } },
+{ id: 9108, name: '学霸基因', description: '智力高时额外+5，低时+1', grade: 1, max: 2, condition: '(INT?[8,999])', effect: { INT: 5 } },
+{ id: 9109, name: '长命百岁', description: '体质高时寿命+1', grade: 1, max: 2, condition: '(STR?[8,999])', effect: { SPR: 1 } },
+
+// ——— 史诗 g2 ———
+{ id: 9201, name: '天才少年', description: '智力+8，智商碾压众生', grade: 2, max: 1, effect: { INT: 8 }, exclude: [9202] },
+{ id: 9202, name: '运动健将', description: '体质+8，身体素质拉满', grade: 2, max: 1, effect: { STR: 8 }, exclude: [9201] },
+{ id: 9203, name: '绝世容颜', description: '颜值+8，回头率百分百', grade: 2, max: 1, effect: { CHR: 8 } },
+{ id: 9204, name: '豪门嫡子', description: '家境+10，含着金汤匙出生', grade: 2, max: 1, effect: { MNY: 10 } },
+{ id: 9205, name: '永远快乐', description: '快乐+10，这是个没有悲伤的世界', grade: 2, max: 1, effect: { SPR: 10 } },
+{ id: 9206, name: '六边形战士', description: '全属性+4，没有短板', grade: 2, max: 1, effect: { MNY: 4, STR: 4, INT: 4, CHR: 4, SPR: 4 } },
+{ id: 9207, name: '幸运女神', description: '随机属性+8，命运偏爱', grade: 2, max: 1, effect: { RND: 8 } },
+{ id: 9208, name: '盲盒大师', description: '开局额外获得一个随机天赋', grade: 2, max: 1, replacement: { grade: 1 } },
+
+// ——— 传说 g3 ———
+{ id: 9301, name: '天选之人', description: '全属性+8，主角光环加身', grade: 3, max: 1, effect: { MNY: 8, STR: 8, INT: 8, CHR: 8, SPR: 8 }, exclude: [9302] },
+{ id: 9302, name: '人间清醒', description: '智力+15 快乐+5，看透一切', grade: 3, max: 1, effect: { INT: 15, SPR: 5 }, exclude: [9301] },
+{ id: 9303, name: '富可敌国', description: '家境+20，钱已经不是问题', grade: 3, max: 1, effect: { MNY: 20 } },
+{ id: 9304, name: '不老传说', description: '体质+15 快乐+5，岁月不败', grade: 3, max: 1, effect: { STR: 15, SPR: 5 } },
+{ id: 9305, name: '传奇盲盒', description: '开局额外获得两个随机天赋', grade: 3, max: 1, replacement: { grade: 2 } },
+```
+
+> 其中 9101 / 9108 / 9109 三条已于 2026-12-04 修订，差异见本文件顶部条目。
+
+### 事件 14 条（50001–50014）
+
+```ts
+{ id: 50001, event: '你参加了社区的天赋设计大赛，居然拿了奖。', grade: 1, effect: { SPR: 2, MNY: 1 } },
+{ id: 50002, event: '你在深夜刷到人生重开模拟器，陷入沉思。', grade: 0, effect: { SPR: -1, INT: 1 } },
+{ id: 50003, event: '你决定不再内卷，选择躺平。', grade: 0, effect: { SPR: 3, MNY: -1 } },
+{ id: 50004, event: '你坚持每天写日记，记录了这一生。', grade: 0, effect: { INT: 1, SPR: 1 } },
+{ id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, effect: { MNY: -3, SPR: -2 } },
+{ id: 50006, event: '你收养了一只流浪猫，生活多了几分温暖。', grade: 1, effect: { SPR: 3 } },
+{ id: 50007, event: '你学会了做饭，从此告别外卖。', grade: 0, effect: { STR: 1, SPR: 1, MNY: 1 } },
+{ id: 50008, event: '你参加马拉松并跑完了全程。', grade: 1, effect: { STR: 3, SPR: 2 } },
+{ id: 50009, event: '你的代码被开源社区 star 了。', grade: 1, effect: { INT: 2, SPR: 2 } },
+{ id: 50010, event: '你在雨天 forgot 带伞，淋成了落汤鸡。', grade: 0, effect: { STR: -1, SPR: -1 } },
+{ id: 50011, event: '你遇到了一位改变你人生轨迹的导师。', grade: 2, effect: { INT: 4, SPR: 3 } },
+{ id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, effect: { MNY: -5, SPR: 5 } },
+{ id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, effect: { SPR: 4, MNY: -2 } },
+{ id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, effect: { MNY: -8, SPR: 6 } },
+```
+
+> 50010 的台词错误、以及这 14 条缺年龄段的问题，均在 2026-12-03 15:48 修掉，见上一条。
