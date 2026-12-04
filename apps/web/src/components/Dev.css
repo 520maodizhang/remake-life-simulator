@@ -265,7 +265,8 @@
         margin: 0.45rem 0 0;
         padding: 0;
         list-style: none;
-        max-height: 11.5rem;
+        /* 200 多条全列出来，列表给够高度（面板本身可滚，确定/取消吸底） */
+        max-height: min(22rem, 46dvh);
         overflow-y: auto;
         border: 0.0625rem solid var(--surface-border);
         border-radius: 0.55rem;

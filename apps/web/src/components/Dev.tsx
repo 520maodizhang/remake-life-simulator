@@ -157,7 +157,8 @@ function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps
             : all
         return hit.sort((a, b) => b.grade - a.grade || a.id - b.id)
     }, [search])
-    const shown = useMemo(() => hits.slice(0, 80), [hits])
+    /* 排序后的完整命中集：天赋池共 200 多条，列表自身可滚动，
+     * 不再截断——截断会让人以为冷门词条不存在 */
 
     return (
         <section>
@@ -188,7 +189,7 @@ function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps
                 onChange={e => setSearch(e.target.value)}
             />
             <ul className="dev-list">
-                {shown.map(t => {
+                {hits.map(t => {
                     const on = ids.includes(t.id)
                     return (
                         <li
@@ -203,13 +204,13 @@ function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps
                         </li>
                     )
                 })}
-                {shown.length === 0 && (
+                {hits.length === 0 && (
                     <li className="empty">没有匹配的天赋，换个词试试</li>
                 )}
             </ul>
             <p className="dev-tip">
                 {tip}
-                {hits.length > shown.length ? `；共 ${hits.length} 条命中，只显示前 ${shown.length} 条` : ''}
+                {search.trim() ? `；共 ${hits.length} 条命中` : `；共 ${hits.length} 条`}
             </p>
         </section>
     )
