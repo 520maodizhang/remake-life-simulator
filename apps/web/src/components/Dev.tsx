@@ -47,6 +47,11 @@ const GEAR_PATH =
 const PROP_KEYS = ['charm', 'intelligence', 'strength', 'money', 'spirit'] as const
 type PropKey = (typeof PROP_KEYS)[number]
 
+const GRADES = [0, 1, 2, 3] as const
+const GRADE_NAME: Record<number, string> = { 0: '灰', 1: '绿', 2: '紫', 3: '金' }
+/** 面板里按百分比编辑，落盘时放大成 0.01% 精度的整数权重 */
+const PCT_SCALE = 100
+
 const STEP_LABEL: Record<Step, string> = {
     [Step.Idle]: '主界面',
     [Step.Mode]: '模式选择',
@@ -66,6 +71,8 @@ interface NumProps {
     onCommit: (value: number) => void
     min?: number
     max?: number
+    /** 小数位，天赋概率这种要用 1 位 */
+    precision?: number
     hint?: string
 }
 
@@ -82,13 +89,14 @@ interface NumProps {
  *
  * draft === null 表示「没在编辑」，显示外部值；这样不需要用 effect 同步。
  */
-function Num({ label, value, onCommit, min = 0, max = 9999, hint }: NumProps) {
+function Num({ label, value, onCommit, min = 0, max = 9999, precision = 0, hint }: NumProps) {
     const [draft, setDraft] = useState<string | null>(null)
+    const scale = 10 ** precision
 
     const normalize = (raw: string) => {
         const n = Number(raw)
         if (raw.trim() === '' || !Number.isFinite(n)) return value
-        return Math.min(max, Math.max(min, Math.round(n)))
+        return Math.min(max, Math.max(min, Math.round(n * scale) / scale))
     }
 
     return (
@@ -204,11 +212,16 @@ export function Dev() {
         [config, patch],
     )
 
-    const patchRate = useCallback(
-        (grade: number, value: number) => {
+    /** 百分比写入：先归一，再放大成整数权重，避免浮点累积误差 */
+    const writeRates = useCallback(
+        (pcts: number[]) => {
             if (!config) return
-            const base = new Map(config.pull.rate.base)
-            base.set(grade, value)
+            const sum = pcts.reduce((s, v) => s + Math.max(0, v), 0)
+            if (sum <= 0) return
+            const base = new Map<number, number>()
+            GRADES.forEach((g, i) => {
+                base.set(g, Math.max(0, Math.round(((pcts[i] ?? 0) / sum) * 100 * PCT_SCALE)))
+            })
             commitConfig({
                 ...config,
                 pull: { ...config.pull, rate: { ...config.pull.rate, base } },
@@ -217,14 +230,42 @@ export function Dev() {
         [config, commitConfig],
     )
 
+    const patchRate = useCallback(
+        (grade: number, pct: number) => {
+            if (!config) return
+            const base = config.pull.rate.base as Map<number, number>
+            const cur = GRADES.map(g => base.get(g) ?? 0)
+            const others = GRADES.reduce<number>(
+                (s, g) => (g === grade ? s : s + (base.get(g) ?? 0)),
+                0,
+            )
+            const target = Math.min(100, Math.max(0, pct))
+            const rest = Math.max(0, 100 - target)
+            writeRates(
+                GRADES.map((g, i) => {
+                    if (g === grade) return target
+                    const w = cur[i] ?? 0
+                    return others > 0
+                        ? (w / others) * rest
+                        : rest / (GRADES.length - 1)
+                }),
+            )
+        },
+        [config, writeRates],
+    )
+
     const rates = useMemo(() => {
         if (!config) return []
-        const base = config.pull.rate.base
-        const grades = [0, 1, 2, 3]
-        const total = grades.reduce((s, g) => s + (base.get(g) ?? 0), 0)
-        return grades.map(g => {
-            const w = base.get(g) ?? 0
-            return { grade: g, weight: w, pct: total > 0 ? (w / total) * 100 : 0 }
+        const base = config.pull.rate.base as Map<number, number>
+        const total = GRADES.reduce<number>((s, g) => s + (base.get(g) ?? 0), 0)
+        return GRADES.map(g => {
+            const weight = base.get(g) ?? 0
+            return {
+                grade: g,
+                weight,
+                /* 显示到 0.1%：不四舍五入的话会露出 72.07000000000001 这种尾巴 */
+                pct: total > 0 ? Math.round((weight / total) * 1000) / 10 : 0,
+            }
         })
     }, [config])
 
@@ -288,27 +329,22 @@ export function Dev() {
         [setState],
     )
 
-    const addTalent = useCallback(() => {
-        const q = search.trim()
-        if (!q) return
-        const byId = /^\d+$/.test(q) ? talents.get(Number(q) as Talent['id']) : undefined
-        const hit =
-            byId ??
-            Array.from(talents.values()).find(t => t.name === q) ??
-            Array.from(talents.values()).find(t => t.name.includes(q))
-        if (!hit) {
-            setError(`没找到天赋「${q}」`)
-            return
-        }
-        setError('')
-        setSearch('')
-        setState(s => {
-            if (!s) return s
-            const next = new Set(s.talents)
-            next.add(hit.id)
-            return { ...s, talents: next }
-        })
-    }, [search, setState])
+    /** 天赋选择列表：只按名称/ID/描述过滤，点条目直接加入或移出（不再要人背 ID） */
+    const talentHits = useMemo(() => {
+        const q = search.trim().toLowerCase()
+        const all = Array.from(talents.values())
+        const hit = q
+            ? all.filter(
+                  t =>
+                      String(t.id).includes(q) ||
+                      t.name.toLowerCase().includes(q) ||
+                      (t.description ?? '').toLowerCase().includes(q),
+              )
+            : all
+        return hit.sort((a, b) => b.grade - a.grade || a.id - b.id)
+    }, [search])
+
+    const talentShown = useMemo(() => talentHits.slice(0, 80), [talentHits])
 
     /** 面板救急：本局原子全部清空并回到首页，任何卡死都能退出来 */
     const gotoHome = useCallback(() => {
@@ -374,22 +410,38 @@ export function Dev() {
                         </div>
 
                         <section>
-                            <h4>天赋抽取概率（权重，按比例归一）</h4>
+                            <h4>天赋抽取概率（直接填百分比）</h4>
                             <div className="dev-rates">
                                 {rates.map(r => (
                                     <Num
                                         key={r.grade}
-                                        label={`g${r.grade}`}
-                                        value={r.weight}
-                                        max={LIMITS.grade[1]}
+                                        label={`g${r.grade} ${GRADE_NAME[r.grade]}`}
+                                        value={r.pct}
+                                        precision={1}
+                                        max={100}
                                         onCommit={v => patchRate(r.grade, v)}
-                                        hint={`${r.pct.toFixed(1)}%`}
+                                        hint={`权重 ${r.weight}`}
                                     />
                                 ))}
                             </div>
+                            <div className="dev-row">
+                                <button className="dev-btn ghost" onClick={() => writeRates([88.9, 10, 1, 0.1])}>
+                                    原版分布
+                                </button>
+                                <button className="dev-btn ghost" onClick={() => writeRates([25, 25, 25, 25])}>
+                                    四色均分
+                                </button>
+                                <button className="dev-btn ghost" onClick={() => writeRates([40, 35, 20, 5])}>
+                                    少灰一点
+                                </button>
+                                <button className="dev-btn ghost" onClick={() => writeRates([0, 0, 0, 100])}>
+                                    只出金
+                                </button>
+                            </div>
                             <p className="dev-tip">
-                                默认权重：0 级 889 / 1 级 100 / 2 级 10 / 3 级 1，即 88.9% 抽到灰色。
-                                输入框改完按回车或点空白处生效。
+                                四个框就是十连里各稀有度出现的百分比，合计按 100% 计。
+                                改一项，其余三项按原比例补足剩下的百分比——想把灰压下去，
+                                直接把 g0 填成 20 或点「四色均分」即可，不用自己换算权重。
                             </p>
                         </section>
 
@@ -459,7 +511,7 @@ export function Dev() {
                                 </section>
 
                                 <section>
-                                    <h4>本局天赋池（{state.talents.size} 个）</h4>
+                                    <h4>本局天赋池（{state.talents.size} 个，点下方列表即可增删）</h4>
                                     <div className="dev-chips">
                                         {Array.from(state.talents).map(id => {
                                             const t = talents.get(id)
@@ -474,19 +526,43 @@ export function Dev() {
                                                 </button>
                                             )
                                         })}
+                                        {state.talents.size === 0 && (
+                                            <span className="dev-empty">还没有天赋，从下面挑</span>
+                                        )}
                                     </div>
-                                    <div className="dev-row">
-                                        <input
-                                            className="dev-search"
-                                            value={search}
-                                            placeholder="ID 或名称，如 1048 / 神秘的小盒子"
-                                            onChange={e => setSearch(e.target.value)}
-                                            onKeyDown={e => {
-                                                if (e.key === 'Enter') addTalent()
-                                            }}
-                                        />
-                                        <button className="dev-btn" onClick={addTalent}>加天赋</button>
-                                    </div>
+                                    <input
+                                        className="dev-search"
+                                        value={search}
+                                        placeholder="筛选：天赋名称 / ID / 描述，例如 修仙、神秘、1048"
+                                        onChange={e => setSearch(e.target.value)}
+                                    />
+                                    <ul className="dev-list">
+                                        {talentShown.map(t => {
+                                            const on = state.talents.has(t.id)
+                                            return (
+                                                <li
+                                                    key={t.id}
+                                                    className={`grade-${t.grade}${on ? ' on' : ''}`}
+                                                    onClick={() => toggleTalent(t.id)}
+                                                    title={on ? '点击移出本局天赋池' : '点击加入本局天赋池'}
+                                                >
+                                                    <span className="name">{t.name}</span>
+                                                    <span className="desc">{t.description}</span>
+                                                    <span className="mark">{on ? '已加入' : `#${t.id}`}</span>
+                                                </li>
+                                            )
+                                        })}
+                                        {talentShown.length === 0 && (
+                                            <li className="empty">没有匹配的天赋，换个词试试</li>
+                                        )}
+                                    </ul>
+                                    <p className="dev-tip">
+                                        共 {talentHits.length} 条命中
+                                        {talentHits.length > talentShown.length
+                                            ? `，只显示前 ${talentShown.length} 条`
+                                            : ''}
+                                        ；点一下加进本局，再点一下移出。
+                                    </p>
                                 </section>
                             </>
                         ) : (

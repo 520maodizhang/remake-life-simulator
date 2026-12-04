@@ -4,7 +4,10 @@ import plugin from '@typescript-eslint/eslint-plugin'
 
 export default defineConfig([
     {
-        ignores: ['dist/**', 'node_modules/**'],
+        // 全局忽略：只带 ignores、不带 files 的对象才是「完全不扫描」
+        ignores: ['dist/**', 'dist-single/**', 'node_modules/**'],
+    },
+    {
         files: ['**/*.{js,jsx,ts,tsx}'],
     },
     {

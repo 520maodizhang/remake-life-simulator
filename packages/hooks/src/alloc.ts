@@ -94,17 +94,50 @@ export const usePointRandomizer = () => {
     const setAlloc = useSetAtom(allocAtom)
     return useCallback(
         (rng?: RNG) => {
-            const suffled = shuffle(keys(init), rng)
-            let left = total
+            const keys0 = keys(init)
+            /* 负点数（自由分配扣过头的天赋）仍走原版算法：那时 limit 为负，
+             * 「逐点落子」没有意义（容量为负），乱改会算出更离谱的值。 */
+            if (total <= 0 || limit <= 0) {
+                const suffled = shuffle(keys0, rng)
+                let left = total
+                const alloc = { ...init }
+                while (suffled.length) {
+                    const key = suffled.pop()!
+                    const n = suffled.length
+                    const max = zoneFit(limit, [0, left])
+                    const min = zoneFit(left - n * limit, [0, limit])
+                    const value = random(max, min, rng)
+                    alloc[key] = value
+                    left -= value
+                }
+                setAlloc(alloc)
+                return
+            }
+            /* 随机分配的旧实现是「洗牌后逐项取随机值」，常常给出 10/0/7/3
+             * 这种两极分化的结果。这里改成「先均分、再随机搬几趟」：
+             * 每项先拿到 floor(总点/项数)，余数随机落到还有容量的项上，
+             * 最后做几趟「从多的项搬 1 点到少的项」的随机交换。
+             * 总量、单项上限与原来完全一致，但结果落在均值附近（20 点约 3~7），
+             * 既不会冒出 0，也不会一上来就顶到上限。 */
+            const n = keys0.length
+            const base = Math.floor(total / n)
+            const rem = total - base * n
             const alloc = { ...init }
-            while (suffled.length) {
-                const key = suffled.pop()!
-                const n = suffled.length
-                const max = zoneFit(limit, [0, left])
-                const min = zoneFit(left - n * limit, [0, limit])
-                const value = random(max, min, rng)
-                alloc[key] = value
-                left -= value
+            const order = shuffle(keys0, rng)
+            for (const key of order) alloc[key] = Math.min(base, limit)
+            const spare = order.filter(key => alloc[key] < limit)
+            for (let i = 0; i < rem && spare.length; i++) {
+                const idx = random(spare.length - 1, 0, rng)
+                const key = spare[idx]!
+                alloc[key] += 1
+                if (alloc[key] >= limit) spare.splice(idx, 1)
+            }
+            for (let i = 0; i < n * 2; i++) {
+                const from = order[random(n - 1, 0, rng)]!
+                const to = order[random(n - 1, 0, rng)]!
+                if (from === to || alloc[from] <= 0 || alloc[to] >= limit) continue
+                alloc[from] -= 1
+                alloc[to] += 1
             }
             setAlloc(alloc)
         },

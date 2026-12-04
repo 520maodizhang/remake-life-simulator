@@ -247,7 +247,9 @@
 
     .dev-search {
         flex: 1 0 12rem;
+        width: 100%;
         height: 2rem;
+        margin-top: 0.5rem;
         padding: 0 0.6rem;
         border: 0.0625rem solid var(--surface-border);
         border-radius: 0.5rem;
@@ -256,6 +258,66 @@
         text-align: left;
         font-size: 0.82rem;
         &:focus { border-color: var(--color-primary); }
+    }
+
+    /* 天赋选择列表：不用输 ID，直接点 */
+    .dev-list {
+        margin: 0.45rem 0 0;
+        padding: 0;
+        list-style: none;
+        max-height: 11.5rem;
+        overflow-y: auto;
+        border: 0.0625rem solid var(--surface-border);
+        border-radius: 0.55rem;
+        background: var(--base-background-color);
+        scrollbar-width: thin;
+
+        > li {
+            display: flex;
+            align-items: baseline;
+            gap: 0.45rem;
+            padding: 0.28rem 0.55rem;
+            font-size: 0.78rem;
+            color: var(--grade-color);
+            cursor: pointer;
+            border-bottom: 0.0625rem solid var(--surface-border);
+            &:last-child { border-bottom: 0; }
+            @media (hover: hover) {
+                &:hover { background: var(--surface-soft); }
+            }
+            &.on { background: var(--grade-glow); }
+            &.empty {
+                justify-content: center;
+                color: var(--base-text-muted);
+                cursor: default;
+                font-size: 0.76rem;
+            }
+
+            .name {
+                font-weight: bold;
+                white-space: nowrap;
+                flex: 0 0 auto;
+            }
+            .desc {
+                flex: 1 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                color: var(--base-text-muted);
+            }
+            .mark {
+                flex: 0 0 auto;
+                font-size: 0.7rem;
+                opacity: 0.75;
+                font-family: ui-monospace, monospace;
+            }
+        }
+    }
+
+    .dev-empty {
+        font-size: 0.76rem;
+        color: var(--base-text-muted);
     }
 
     .dev-tip {
