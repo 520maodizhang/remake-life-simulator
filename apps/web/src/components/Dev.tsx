@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useAtomValue, useSetAtom } from 'jotai'
 import {
     configAtom,
@@ -7,6 +8,10 @@ import {
     useSetGameState,
     useStep,
     useSetStep,
+    usePulledTalents,
+    useSetPulledTalents,
+    useSetPickedTalents,
+    useTalentPuller,
     Step,
 } from '@remake/hooks'
 import type { Config } from '@remake/hooks'
@@ -19,6 +24,7 @@ import {
     clearOverrides,
     LIMITS,
 } from '@/devConfig'
+import { toastMsg } from '@/toast'
 import './Dev.css'
 
 /**
@@ -26,17 +32,18 @@ import './Dev.css'
  *
  * 原版只在 `pnpm dev` 下读 URL 参数（?points=30&pull=20…），构建产物里
  * `dev` 是空对象，所以打包后的游戏没有任何调试入口。这里补一个运行时的：
- * 左上角齿轮 → 密码 → 面板，直接改 configAtom（抽取概率、属性点、门槛）
- * 和 gameStateAtom（当前数值、天赋池）。
+ * 左上角齿轮 → 密码 → 面板。
  *
- * 因为改的是运行时 atom 而不是 import.meta.env，单文件产物里同样可用。
+ * 改的东西分两类，规则不一样，面板底部写清楚了：
+ * - **配置类**（概率、属性点、开局参数）：先改草稿，点「确定」才写进
+ *   configAtom 并落盘。「取消」/关闭直接丢掉，改坏了不会污染存档。
+ * - **本局类**（当前属性、生命、天赋池、抽取列表）：立即生效。它们改的是
+ *   正在进行的这一局，看不到效果就没法调。
  *
  * 三条纪律：
- * 1. 数字输入只在失焦/回车时提交。边输边提交会把清空瞬间的 0 写进配置，
- *    属性点、可选天赋一旦被写成 0，界面就再也走不动了。
- * 2. 属性点与单项上限联动：4 项分不完点数时自动抬上限，否则「随机分配」
- *    点几次都卡在「还有剩余点数未分配」。
- * 3. 面板永远留一个「返回」：卡片滚动时表头吸顶，Esc 与齿轮本身也能关。
+ * 1. 数字输入每敲一个合法字符就提交到草稿；清空瞬间的空串不落盘。
+ * 2. 属性点与单项上限联动：4 项分不完点数时自动抬上限。
+ * 3. 面板永远有出口：表头「关闭」、底部「取消」、Esc、点遮罩都能退。
  */
 const PASSWORD = '11408love'
 const STORAGE_KEY = 'remake-dev-unlocked'
@@ -78,16 +85,10 @@ interface NumProps {
 
 /**
  * 受控但有本地草稿的数字输入。
- * 输入过程中只改草稿，失焦或回车才写回配置；清空输入框不会变成 0。
- */
-/**
- * 数字输入。
  *
- * 每敲一个合法数字就提交（而不是等失焦）——面板里点「返回」会直接卸载卡片，
- * 指望 blur 提交会把刚改的数一起带走。空串、负号这种打了一半的状态只留在
- * 草稿里，不写进配置；失焦时草稿作废，重新跟随配置里的真实值。
- *
- * draft === null 表示「没在编辑」，显示外部值；这样不需要用 effect 同步。
+ * 每敲一个合法数字就提交（而不是等失焦）——面板里点「确定/关闭」会直接
+ * 卸载卡片，指望 blur 提交会把刚改的数一起带走。空串、负号这种打了一半的
+ * 状态只留在草稿里，不写出去；失焦后草稿作废，重新跟随真实值。
  */
 function Num({ label, value, onCommit, min = 0, max = 9999, precision = 0, hint }: NumProps) {
     const [draft, setDraft] = useState<string | null>(null)
@@ -130,6 +131,90 @@ function Num({ label, value, onCommit, min = 0, max = 9999, precision = 0, hint 
     )
 }
 
+interface BoardProps {
+    ids: Talent['id'][]
+    onToggle: (id: Talent['id']) => void
+    title: string
+    emptyText: string
+    tip: string
+    extra?: ReactNode
+}
+
+/** 天赋列表：搜索 + 点选。抽取列表和本局天赋池共用，只是数据源不同。 */
+function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps) {
+    const [search, setSearch] = useState('')
+
+    const hits = useMemo(() => {
+        const q = search.trim().toLowerCase()
+        const all = Array.from(talents.values())
+        const hit = q
+            ? all.filter(
+                  t =>
+                      String(t.id).includes(q) ||
+                      t.name.toLowerCase().includes(q) ||
+                      (t.description ?? '').toLowerCase().includes(q),
+              )
+            : all
+        return hit.sort((a, b) => b.grade - a.grade || a.id - b.id)
+    }, [search])
+    const shown = useMemo(() => hits.slice(0, 80), [hits])
+
+    return (
+        <section>
+            <h4>
+                {title}（{ids.length} 个）
+            </h4>
+            <div className="dev-chips">
+                {ids.map(id => {
+                    const t = talents.get(id)
+                    return (
+                        <button
+                            key={id}
+                            className={`dev-chip grade-${t?.grade ?? 0}`}
+                            onClick={() => onToggle(id)}
+                            title="点击移除"
+                        >
+                            {t?.name ?? `#${id}`} <b>×</b>
+                        </button>
+                    )
+                })}
+                {ids.length === 0 && <span className="dev-empty">{emptyText}</span>}
+            </div>
+            {extra}
+            <input
+                className="dev-search"
+                value={search}
+                placeholder="筛选：天赋名称 / ID / 描述，例如 修仙、神秘、1048"
+                onChange={e => setSearch(e.target.value)}
+            />
+            <ul className="dev-list">
+                {shown.map(t => {
+                    const on = ids.includes(t.id)
+                    return (
+                        <li
+                            key={t.id}
+                            className={`grade-${t.grade}${on ? ' on' : ''}`}
+                            onClick={() => onToggle(t.id)}
+                            title={on ? '点击移出' : '点击加入'}
+                        >
+                            <span className="name">{t.name}</span>
+                            <span className="desc">{t.description}</span>
+                            <span className="mark">{on ? '已加入' : `#${t.id}`}</span>
+                        </li>
+                    )
+                })}
+                {shown.length === 0 && (
+                    <li className="empty">没有匹配的天赋，换个词试试</li>
+                )}
+            </ul>
+            <p className="dev-tip">
+                {tip}
+                {hits.length > shown.length ? `；共 ${hits.length} 条命中，只显示前 ${shown.length} 条` : ''}
+            </p>
+        </section>
+    )
+}
+
 function useDevUnlocked() {
     const [unlocked, setUnlocked] = useState(() => {
         try {
@@ -155,85 +240,116 @@ export function Dev() {
     const [input, setInput] = useState('')
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
-    const [search, setSearch] = useState('')
 
     const config = useAtomValue(configAtom)
     const setConfig = useSetAtom(configAtom)
+    /** 配置草稿：面板里改的都是它，点「确定」才写回 atom 与 localStorage */
+    const [draft, setDraft] = useState<Config | null>(null)
+
     const state = useGameState()
     const setState = useSetGameState()
     const step = useStep()
     const setStep = useSetStep()
     const resetGame = useGameReset()
 
-    /** 写进 atom 并落盘：不落盘的话刷新就回到默认值 */
-    const commitConfig = useCallback(
-        (next: Config) => {
-            setConfig(next)
-            saveOverrides(overridesFromConfig(next))
-        },
-        [setConfig],
-    )
+    const pulled = usePulledTalents()
+    const setPulled = useSetPulledTalents()
+    const setPicked = useSetPickedTalents()
+    const [, repull] = useTalentPuller()
 
-    const patch = useCallback(
-        (p: Partial<Config>) => {
-            if (!config) return
-            commitConfig({ ...config, ...p })
-        },
-        [config, commitConfig],
-    )
+    const atPick = step === Step.Pick
+    /** 面板显示的配置：有草稿看草稿，没有就看真实配置 */
+    const active = draft ?? config
+
+    const openPanel = useCallback(() => {
+        setDraft(config)
+        setInput('')
+        setError('')
+        setNotice('')
+        setOpen(true)
+    }, [config])
+
+    const cancel = useCallback(() => {
+        setOpen(false)
+        setDraft(null)
+        setInput('')
+        setError('')
+        setNotice('')
+    }, [])
+
+    const dirty = useMemo(() => {
+        if (!draft || !config) return false
+        return (
+            JSON.stringify(overridesFromConfig(draft)) !==
+            JSON.stringify(overridesFromConfig(config))
+        )
+    }, [draft, config])
+
+    /** 确定：草稿写进 atom 并落盘，面板关掉 */
+    const confirm = useCallback(() => {
+        if (draft && dirty) {
+            setConfig(draft)
+            saveOverrides(overridesFromConfig(draft))
+            toastMsg('开发者设置已生效', 'dev-toast')
+        }
+        setOpen(false)
+        setDraft(null)
+        setError('')
+        setNotice('')
+    }, [draft, dirty, setConfig])
+
+    /** 配置改动一律只进草稿 */
+    const patch = useCallback((p: Partial<Config>) => {
+        setDraft(d => (d ? { ...d, ...p } : d))
+    }, [])
 
     /** 属性点与单项上限联动：4 项 × 上限必须能装下全部点数 */
     const patchPoints = useCallback(
         (points: number) => {
-            if (!config) return
+            if (!active) return
             const need = Math.min(Math.ceil(points / 4), LIMITS.allocate[1])
-            const allocate = Math.max(config.allocate, need)
+            const allocate = Math.max(active.allocate, need)
             patch({ points, allocate })
-            if (allocate !== config.allocate) {
-                setNotice(
-                    `单项上限已同步到 ${allocate}，否则 4 项最多只能分 ${config.allocate * 4} 点`,
-                )
-            } else setNotice('')
+            setNotice(
+                allocate !== active.allocate
+                    ? `单项上限已同步到 ${allocate}，否则 4 项最多只能分 ${active.allocate * 4} 点`
+                    : '',
+            )
         },
-        [config, patch],
+        [active, patch],
     )
 
     const patchAllocate = useCallback(
         (allocate: number) => {
-            if (!config) return
+            if (!active) return
             patch({ allocate })
             const capacity = allocate * 4
             setNotice(
-                config.points > capacity
-                    ? `属性点 ${config.points} 超出 4 项 × ${allocate} = ${capacity}，随机分配会卡住，点下面「自动修正」`
+                active.points > capacity
+                    ? `属性点 ${active.points} 超出 4 项 × ${allocate} = ${capacity}，随机分配会卡住，点下面「自动修正」`
                     : '',
             )
         },
-        [config, patch],
+        [active, patch],
     )
 
     /** 百分比写入：先归一，再放大成整数权重，避免浮点累积误差 */
-    const writeRates = useCallback(
-        (pcts: number[]) => {
-            if (!config) return
-            const sum = pcts.reduce((s, v) => s + Math.max(0, v), 0)
-            if (sum <= 0) return
-            const base = new Map<number, number>()
-            GRADES.forEach((g, i) => {
-                base.set(g, Math.max(0, Math.round(((pcts[i] ?? 0) / sum) * 100 * PCT_SCALE)))
-            })
-            commitConfig({
-                ...config,
-                pull: { ...config.pull, rate: { ...config.pull.rate, base } },
-            })
-        },
-        [config, commitConfig],
-    )
+    const writeRates = useCallback((pcts: number[]) => {
+        const sum = pcts.reduce((s, v) => s + Math.max(0, v), 0)
+        if (sum <= 0) return
+        const base = new Map<number, number>()
+        GRADES.forEach((g, i) => {
+            base.set(g, Math.max(0, Math.round(((pcts[i] ?? 0) / sum) * 100 * PCT_SCALE)))
+        })
+        setDraft(d =>
+            d ? { ...d, pull: { ...d.pull, rate: { ...d.pull.rate, base } } } : d,
+        )
+    }, [])
 
     const patchRate = useCallback(
         (grade: number, pct: number) => {
-            if (!config) return
-            const base = config.pull.rate.base as Map<number, number>
+            if (!active) return
+            const base = active.pull.rate.base as Map<number, number>
             const cur = GRADES.map(g => base.get(g) ?? 0)
             const others = GRADES.reduce<number>(
                 (s, g) => (g === grade ? s : s + (base.get(g) ?? 0)),
@@ -251,12 +367,12 @@ export function Dev() {
                 }),
             )
         },
-        [config, writeRates],
+        [active, writeRates],
     )
 
     const rates = useMemo(() => {
-        if (!config) return []
-        const base = config.pull.rate.base as Map<number, number>
+        if (!active) return []
+        const base = active.pull.rate.base as Map<number, number>
         const total = GRADES.reduce<number>((s, g) => s + (base.get(g) ?? 0), 0)
         return GRADES.map(g => {
             const weight = base.get(g) ?? 0
@@ -267,16 +383,16 @@ export function Dev() {
                 pct: total > 0 ? Math.round((weight / total) * 1000) / 10 : 0,
             }
         })
-    }, [config])
+    }, [active])
 
-    const overflow = config ? config.points > config.allocate * 4 : false
+    const overflow = active ? active.points > active.allocate * 4 : false
 
     const fixOverflow = useCallback(() => {
-        if (!config) return
-        const allocate = Math.min(Math.ceil(config.points / 4), LIMITS.allocate[1])
+        if (!active) return
+        const allocate = Math.min(Math.ceil(active.points / 4), LIMITS.allocate[1])
         patch({ allocate })
         setNotice(`单项上限已抬到 ${allocate}，随机分配可以刚好分完`)
-    }, [config, patch])
+    }, [active, patch])
 
     const submit = useCallback(() => {
         if (input === PASSWORD) {
@@ -289,21 +405,17 @@ export function Dev() {
         setInput('')
     }, [input, unlock])
 
-    /** Esc 一律先关面板：卡片滚很长时也有退路 */
+    /** Esc 一律先关面板（等于取消）：卡片滚很长时也有退路 */
     useEffect(() => {
         if (!open) return
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpen(false)
+            if (e.key === 'Escape') cancel()
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-    }, [open])
+    }, [open, cancel])
 
-    const close = useCallback(() => {
-        setOpen(false)
-        setError('')
-        setNotice('')
-    }, [])
+    /* ---------------------------- 本局：立即生效 ---------------------------- */
 
     const patchProp = useCallback(
         (key: PropKey | 'age', value: number) => {
@@ -316,7 +428,7 @@ export function Dev() {
         [setState],
     )
 
-    const toggleTalent = useCallback(
+    const togglePool = useCallback(
         (id: Talent['id']) => {
             setState(s => {
                 if (!s) return s
@@ -329,45 +441,63 @@ export function Dev() {
         [setState],
     )
 
-    /** 天赋选择列表：只按名称/ID/描述过滤，点条目直接加入或移出（不再要人背 ID） */
-    const talentHits = useMemo(() => {
-        const q = search.trim().toLowerCase()
-        const all = Array.from(talents.values())
-        const hit = q
-            ? all.filter(
-                  t =>
-                      String(t.id).includes(q) ||
-                      t.name.toLowerCase().includes(q) ||
-                      (t.description ?? '').toLowerCase().includes(q),
-              )
-            : all
-        return hit.sort((a, b) => b.grade - a.grade || a.id - b.id)
-    }, [search])
-
-    const talentShown = useMemo(() => talentHits.slice(0, 80), [talentHits])
+    /**
+     * 抽取列表 = 抽取界面正在显示的那几个天赋。
+     * 移出一个已勾选的天赋时，也要把它从「已选中」里删掉，否则会算进数量
+     * 却找不到它，提交时判定错位。
+     */
+    const togglePulled = useCallback(
+        (id: Talent['id']) => {
+            setPulled(prev => {
+                const cur = prev ?? []
+                const has = cur.includes(id)
+                const next = has ? cur.filter(x => x !== id) : [...cur, id]
+                if (has) {
+                    setPicked(p => {
+                        if (!p.has(id)) return p
+                        const n = new Set(p)
+                        n.delete(id)
+                        return n
+                    })
+                }
+                return next
+            })
+        },
+        [setPulled, setPicked],
+    )
 
     /** 面板救急：本局原子全部清空并回到首页，任何卡死都能退出来 */
     const gotoHome = useCallback(() => {
         resetGame()
         setStep(Step.Idle)
-        close()
-    }, [resetGame, setStep, close])
+        cancel()
+    }, [resetGame, setStep, cancel])
 
     const gotoCelebrity = useCallback(() => {
+        const base = draft ?? config
+        if (!base) return
+        const next: Config = { ...base, mode: 1, features: 1 }
+        setConfig(next)
+        saveOverrides(overridesFromConfig(next))
         resetGame()
-        patch({ mode: 1, features: 1 })
         setStep(Step.Mode)
-        close()
-    }, [resetGame, patch, setStep, close])
+        setOpen(false)
+        setDraft(null)
+    }, [draft, config, setConfig, resetGame, setStep])
+
+    const resetAll = useCallback(() => {
+        clearOverrides()
+        window.location.reload()
+    }, [])
 
     return (
         <div className="dev">
             <button
                 className="dev-gear"
-                title="开发者模式（点击关闭）"
+                title="开发者模式"
                 aria-label="开发者模式"
                 aria-expanded={open}
-                onClick={() => (open ? close() : setOpen(true))}
+                onClick={() => (open ? cancel() : openPanel())}
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d={GEAR_PATH} />
@@ -375,7 +505,7 @@ export function Dev() {
             </button>
 
             {open && !unlocked && (
-                <div className="dev-mask" onClick={close}>
+                <div className="dev-mask" onClick={cancel}>
                     <div className="dev-card dev-auth" onClick={e => e.stopPropagation()}>
                         <h3>开发者模式</h3>
                         <input
@@ -386,31 +516,31 @@ export function Dev() {
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={e => {
                                 if (e.key === 'Enter') submit()
-                                if (e.key === 'Escape') close()
+                                if (e.key === 'Escape') cancel()
                             }}
                         />
                         {error && <p className="dev-error">{error}</p>}
                         <div className="dev-row">
                             <button className="dev-btn" onClick={submit}>进入</button>
-                            <button className="dev-btn ghost" onClick={close}>返回</button>
+                            <button className="dev-btn ghost" onClick={cancel}>返回</button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {open && unlocked && config && (
-                <div className="dev-mask" onClick={close}>
+            {open && unlocked && active && (
+                <div className="dev-mask" onClick={cancel}>
                     <div className="dev-card dev-panel" onClick={e => e.stopPropagation()}>
                         <div className="dev-head">
-                            <button className="dev-back" onClick={close}>
-                                ← 返回
+                            <button className="dev-back" onClick={cancel}>
+                                ← 关闭
                             </button>
                             <h3>开发者面板</h3>
                             <span className="dev-where">{STEP_LABEL[step] ?? step}</span>
                         </div>
 
                         <section>
-                            <h4>天赋抽取概率（直接填百分比）</h4>
+                            <h4>天赋抽取概率（直接填百分比，点确定生效）</h4>
                             <div className="dev-rates">
                                 {rates.map(r => (
                                     <Num
@@ -440,58 +570,86 @@ export function Dev() {
                             </div>
                             <p className="dev-tip">
                                 四个框就是十连里各稀有度出现的百分比，合计按 100% 计。
-                                改一项，其余三项按原比例补足剩下的百分比——想把灰压下去，
-                                直接把 g0 填成 20 或点「四色均分」即可，不用自己换算权重。
+                                改一项，其余三项按原比例补足剩下的百分比。
                             </p>
                         </section>
 
                         <section>
-                            <h4>开局参数</h4>
+                            <h4>开局参数（点确定生效）</h4>
                             <div className="dev-grid">
                                 <Num
                                     label="属性点"
-                                    value={config.points}
+                                    value={active.points}
                                     max={LIMITS.points[1]}
                                     onCommit={patchPoints}
                                 />
                                 <Num
                                     label="单项上限"
-                                    value={config.allocate}
+                                    value={active.allocate}
                                     min={1}
                                     max={LIMITS.allocate[1]}
                                     onCommit={patchAllocate}
                                 />
-                                <Num label="初始快乐" value={config.spirit} max={LIMITS.spirit[1]} onCommit={v => patch({ spirit: v })} />
-                                <Num label="抽取个数" value={config.pull.count} min={1} max={LIMITS.pullCount[1]} onCommit={v => patch({ pull: { ...config.pull, count: v } })} />
-                                <Num label="可选天赋" value={config.max} max={LIMITS.max[1]} onCommit={v => patch({ max: v, min: Math.min(config.min, v) })} />
-                                <Num label="最少天赋" value={config.min} max={Math.min(config.max, LIMITS.min[1])} onCommit={v => patch({ min: Math.min(v, config.max) })} />
-                                <Num label="可锁定" value={config.lock} max={LIMITS.lock[1]} onCommit={v => patch({ lock: v })} />
-                                <Num label="功能解锁重开" value={config.features} max={LIMITS.features[1]} onCommit={v => patch({ features: v })} />
-                                <Num label="名人模式门槛" value={config.mode} max={LIMITS.mode[1]} onCommit={v => patch({ mode: v })} hint="默认 10" />
+                                <Num label="初始快乐" value={active.spirit} max={LIMITS.spirit[1]} onCommit={v => patch({ spirit: v })} />
+                                <Num label="抽取个数" value={active.pull.count} min={1} max={LIMITS.pullCount[1]} onCommit={v => patch({ pull: { ...active.pull, count: v } })} />
+                                <Num label="可选天赋" value={active.max} max={LIMITS.max[1]} onCommit={v => patch({ max: v, min: Math.min(active.min, v) })} />
+                                <Num label="最少天赋" value={active.min} max={Math.min(active.max, LIMITS.min[1])} onCommit={v => patch({ min: Math.min(v, active.max) })} />
+                                <Num label="可锁定" value={active.lock} max={LIMITS.lock[1]} onCommit={v => patch({ lock: v })} />
+                                <Num label="功能解锁重开" value={active.features} max={LIMITS.features[1]} onCommit={v => patch({ features: v })} />
+                                <Num label="名人模式门槛" value={active.mode} max={LIMITS.mode[1]} onCommit={v => patch({ mode: v })} hint="默认 10" />
                             </div>
                             {overflow && (
                                 <div className="dev-alert">
-                                    属性点 {config.points} &gt; 4 项 × 单项上限 {config.allocate} ={' '}
-                                    {config.allocate * 4}，随机分配会卡在「还有剩余点数未分配」。
+                                    属性点 {active.points} &gt; 4 项 × 单项上限 {active.allocate} ={' '}
+                                    {active.allocate * 4}，随机分配会卡在「还有剩余点数未分配」。
                                     <button className="dev-btn" onClick={fixOverflow}>自动修正</button>
                                 </div>
                             )}
+                            {notice && <p className="dev-notice">{notice}</p>}
                             <div className="dev-row">
                                 <button className="dev-btn" onClick={gotoCelebrity}>
                                     跳到名人模式（历史人物）
                                 </button>
                             </div>
                             <p className="dev-tip">
-                                名人模式不是被删了，是 `times &lt; mode` 时不显示选择界面；
+                                名人模式不是被删了，是重开次数 &lt; 名人模式门槛时不显示选择界面，
                                 默认要重开满 10 次才解锁。这个按钮会把门槛设成 1 并直接跳过去。
                             </p>
-                            {notice && <p className="dev-notice">{notice}</p>}
                         </section>
 
-                        {state ? (
+                        {atPick && (
+                            <TalentBoard
+                                ids={pulled ?? []}
+                                onToggle={togglePulled}
+                                title="本局抽取列表（立即生效）"
+                                emptyText="还没抽，点下面的「抽一次」"
+                                tip="抽取界面显示的就是这几个天赋；点一下加入、再点一下移出，改完界面立刻跟着变。"
+                                extra={
+                                    <div className="dev-row">
+                                        <button className="dev-btn ghost" onClick={() => repull()}>
+                                            重新抽一次
+                                        </button>
+                                        <button
+                                            className="dev-btn ghost"
+                                            onClick={() => {
+                                                setPulled([])
+                                                setPicked(new Set())
+                                            }}
+                                        >
+                                            清空列表
+                                        </button>
+                                    </div>
+                                }
+                            />
+                        )}
+
+                        {state && (
                             <>
                                 <section>
-                                    <h4>当前属性（第 {state.props.current.age} 岁，生命 {state.life}）</h4>
+                                    <h4>
+                                        当前属性（立即生效 · 第 {state.props.current.age} 岁，生命{' '}
+                                        {state.life}）
+                                    </h4>
                                     <div className="dev-grid">
                                         {PROP_KEYS.map(key => (
                                             <Num
@@ -510,63 +668,35 @@ export function Dev() {
                                     </div>
                                 </section>
 
-                                <section>
-                                    <h4>本局天赋池（{state.talents.size} 个，点下方列表即可增删）</h4>
-                                    <div className="dev-chips">
-                                        {Array.from(state.talents).map(id => {
-                                            const t = talents.get(id)
-                                            return (
-                                                <button
-                                                    key={id}
-                                                    className={`dev-chip grade-${t?.grade ?? 0}`}
-                                                    onClick={() => toggleTalent(id)}
-                                                    title="点击移除"
-                                                >
-                                                    {t?.name ?? id} <b>×</b>
-                                                </button>
-                                            )
-                                        })}
-                                        {state.talents.size === 0 && (
-                                            <span className="dev-empty">还没有天赋，从下面挑</span>
-                                        )}
-                                    </div>
-                                    <input
-                                        className="dev-search"
-                                        value={search}
-                                        placeholder="筛选：天赋名称 / ID / 描述，例如 修仙、神秘、1048"
-                                        onChange={e => setSearch(e.target.value)}
-                                    />
-                                    <ul className="dev-list">
-                                        {talentShown.map(t => {
-                                            const on = state.talents.has(t.id)
-                                            return (
-                                                <li
-                                                    key={t.id}
-                                                    className={`grade-${t.grade}${on ? ' on' : ''}`}
-                                                    onClick={() => toggleTalent(t.id)}
-                                                    title={on ? '点击移出本局天赋池' : '点击加入本局天赋池'}
-                                                >
-                                                    <span className="name">{t.name}</span>
-                                                    <span className="desc">{t.description}</span>
-                                                    <span className="mark">{on ? '已加入' : `#${t.id}`}</span>
-                                                </li>
-                                            )
-                                        })}
-                                        {talentShown.length === 0 && (
-                                            <li className="empty">没有匹配的天赋，换个词试试</li>
-                                        )}
-                                    </ul>
-                                    <p className="dev-tip">
-                                        共 {talentHits.length} 条命中
-                                        {talentHits.length > talentShown.length
-                                            ? `，只显示前 ${talentShown.length} 条`
-                                            : ''}
-                                        ；点一下加进本局，再点一下移出。
-                                    </p>
-                                </section>
+                                <TalentBoard
+                                    ids={Array.from(state.talents)}
+                                    onToggle={togglePool}
+                                    title="本局天赋池（立即生效）"
+                                    emptyText="还没有天赋，从下面挑"
+                                    tip="这里改的是这一世的天赋；开局抽到的那批天赋在「天赋抽取」界面里改。"
+                                />
                             </>
-                        ) : (
-                            <p className="dev-tip">本局还没开始，属性与天赋池要等进入游戏后才会出现。</p>
+                        )}
+
+                        {!state && !atPick && (
+                            <section>
+                                <h4>天赋选取</h4>
+                                <p className="dev-tip">
+                                    {step === Step.Alloc
+                                        ? '属性分配页用的就是刚才抽到的那批天赋。想换的话先退回抽取界面，改完列表再「下一步」重算。'
+                                        : '本局还没开始：抽取界面能改候选列表，进入游戏后能改属性、生命与天赋池。'}
+                                </p>
+                                {step === Step.Alloc && (
+                                    <div className="dev-row">
+                                        <button
+                                            className="dev-btn"
+                                            onClick={() => setStep(Step.Pick)}
+                                        >
+                                            回到天赋抽取界面
+                                        </button>
+                                    </div>
+                                )}
+                            </section>
                         )}
 
                         <section>
@@ -575,22 +705,29 @@ export function Dev() {
                                 <button className="dev-btn" onClick={gotoHome}>
                                     回到主界面（清空本局）
                                 </button>
-                                <button
-                                    className="dev-btn ghost"
-                                    onClick={() => {
-                                        clearOverrides()
-                                        window.location.reload()
-                                    }}
-                                >
+                                <button className="dev-btn ghost" onClick={resetAll}>
                                     恢复默认并重载
                                 </button>
                             </div>
                             <p className="dev-tip">
-                                「恢复默认」会清掉这里存下的全部改动（概率、点数、门槛），刷新后回到原版数值。
+                                「恢复默认」会清掉存下的全部设置（概率、点数、门槛），刷新后回到原版数值。
                             </p>
                         </section>
 
                         {error && <p className="dev-error">{error}</p>}
+
+                        <div className="dev-foot">
+                            <span className="dev-foot-tip">
+                                {dirty ? '概率与开局参数有改动，点确定生效' : '概率与开局参数没有改动'}
+                                <em>本局数值与天赋改了立即生效</em>
+                            </span>
+                            <button className="dev-btn ghost" onClick={cancel}>
+                                取消
+                            </button>
+                            <button className="dev-btn" onClick={confirm}>
+                                确定
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

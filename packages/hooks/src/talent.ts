@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useCallback } from 'react'
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { useConfig, useProfile, useSetStep, Step } from '.'
 import { useRng } from './seed'
@@ -7,14 +7,24 @@ import type { Talent } from '@remake/data'
 
 export const pickedAtom = atom(new Set<Talent['id']>())
 export const replacedAtom = atom<PickResult | null>(null)
+/**
+ * 这一抽抽到的候选列表。
+ *
+ * 原来它是 Pick 组件的 useState，只有那个组件自己看得见——开发者面板
+ * 想「在抽取界面换掉某个天赋」时改不到它，改天赋池也不影响已抽出的列表。
+ * 放到 atom 里之后，面板和界面读写的是同一份。
+ */
+export const pulledAtom = atom<Talent['id'][] | null>(null)
 
 export const useTalentReset = () => {
     const setPicked = useSetAtom(pickedAtom)
     const setReplaced = useSetAtom(replacedAtom)
+    const setPulled = useSetAtom(pulledAtom)
     return useCallback(() => {
         setPicked(new Set())
         setReplaced(null)
-    }, [setPicked, setReplaced])
+        setPulled(null)
+    }, [setPicked, setReplaced, setPulled])
 }
 
 export const usePicked = () => {
@@ -32,13 +42,18 @@ export const useTalentPuller = () => {
     const { pull: p } = useConfig()
     const [profile] = useProfile()
     const rng = useRng()
-    const [pulled, setPulled] = useState<Talent['id'][] | null>(null)
+    const [pulled, setPulled] = useAtom(pulledAtom)
     const puller = useCallback(
         () => setPulled(pull(p, profile, rng)),
         [p, profile, rng, setPulled],
     )
     return [pulled, puller] as const
 }
+
+/** 抽取列表的只读/只写入口，给开发者面板用 */
+export const usePulledTalents = () => useAtomValue(pulledAtom)
+export const useSetPulledTalents = () => useSetAtom(pulledAtom)
+export const useSetPickedTalents = () => useSetAtom(pickedAtom)
 
 export type PickOk = { type: 'ok'; talent?: never }
 export type PickNe = { type: 'ne'; talent?: never }

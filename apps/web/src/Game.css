@@ -1,4 +1,9 @@
 .screen {
+    /* 固定宽度，不跟内容走。
+     * 原来只有 min-width 32rem + max-width 48rem，宽度是 shrink-to-fit：
+     * 日志里出现一句长话，max-content 变宽，整块界面就从 32rem 撑到 48rem，
+     * 短了又缩回去——看起来就是「界面随着长文字变大」。用视口宽度定死。 */
+    width: min(calc(100dvw - 2rem), 48rem);
     min-width: 32rem;
     max-width: min(calc(100dvw - 2rem), 48rem);
     position: relative;

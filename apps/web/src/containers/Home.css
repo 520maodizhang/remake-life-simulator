@@ -30,6 +30,9 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        /* 界面宽度已经定死成 48rem，标题不跟着放大，维持原来 32rem 的观感 */
+        max-width: 32rem;
+        margin: 0 auto;
         animation: home-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
         .main {
             font-weight: bold;
@@ -83,6 +86,8 @@
     >.controls {
         flex-direction: column;
         gap: 0.9rem;
+        max-width: 32rem;
+        margin: 0 auto;
         animation: home-rise 0.7s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
         > div {
             flex: 1 0;
