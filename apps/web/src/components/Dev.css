@@ -61,13 +61,30 @@
             letter-spacing: 0.04em;
         }
         h4 {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
             margin: 1rem 0 0.5rem;
             font-size: 0.85rem;
             font-weight: bold;
             color: var(--color-primary);
             letter-spacing: 0.05em;
+            .dev-legend {
+                margin-left: auto;
+                font-size: 0.68rem;
+                font-style: normal;
+                font-weight: normal;
+                letter-spacing: 0;
+                white-space: nowrap;
+                color: var(--base-text-muted);
+            }
         }
         section:first-of-type h4 { margin-top: 0.25rem; }
+    }
+
+    .dev-prereq {
+        color: var(--color-primary);
+        font-size: 0.9em;
     }
 
     .dev-auth {

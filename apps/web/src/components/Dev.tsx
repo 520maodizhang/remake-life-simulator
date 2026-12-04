@@ -15,7 +15,7 @@ import {
     Step,
 } from '@remake/hooks'
 import type { Config } from '@remake/hooks'
-import { talents } from '@remake/data'
+import { talents, events } from '@remake/data'
 import type { Talent } from '@remake/data'
 import { properties } from '@remake/data/etc/display'
 import {
@@ -131,6 +131,31 @@ function Num({ label, value, onCommit, min = 0, max = 9999, precision = 0, hint 
     )
 }
 
+/**
+ * 事件条件里被 TLT?[id] / ATLT?[id] 引用过的天赋 = 某条剧情的前提。
+ * 从数据自动推导而不是手写名单：新加线、改条件都会自动跟上。
+ * 只在开发者面板里标注，天赋抽取/选择界面保持原样。
+ */
+const PREREQ_TALENTS = (() => {
+    const ids = new Set<number>()
+    const scan = (value: unknown): void => {
+        if (typeof value === 'string') {
+            for (const match of value.matchAll(/A?TLT\?\[([^\]]+)\]/g)) {
+                for (const part of (match[1] ?? '').split(',')) {
+                    const id = Number(part.trim())
+                    if (Number.isFinite(id)) ids.add(id)
+                }
+            }
+        } else if (Array.isArray(value)) {
+            value.forEach(scan)
+        } else if (value && typeof value === 'object') {
+            Object.values(value).forEach(scan)
+        }
+    }
+    for (const event of events.values()) scan(event)
+    return ids
+})()
+
 interface BoardProps {
     ids: Talent['id'][]
     onToggle: (id: Talent['id']) => void
@@ -164,6 +189,7 @@ function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps
         <section>
             <h4>
                 {title}（{ids.length} 个）
+                <em className="dev-legend">* = 剧情前提</em>
             </h4>
             <div className="dev-chips">
                 {ids.map(id => {
@@ -196,9 +222,17 @@ function TalentBoard({ ids, onToggle, title, emptyText, tip, extra }: BoardProps
                             key={t.id}
                             className={`grade-${t.grade}${on ? ' on' : ''}`}
                             onClick={() => onToggle(t.id)}
-                            title={on ? '点击移出' : '点击加入'}
+                            title={
+                                (on ? '点击移出' : '点击加入') +
+                                (PREREQ_TALENTS.has(t.id) ? ' · 剧情前提天赋' : '')
+                            }
                         >
-                            <span className="name">{t.name}</span>
+                            <span className="name">
+                                {t.name}
+                                {PREREQ_TALENTS.has(t.id) && (
+                                    <b className="dev-prereq" title="某些剧情的前提天赋"> *</b>
+                                )}
+                            </span>
                             <span className="desc">{t.description}</span>
                             <span className="mark">{on ? '已加入' : `#${t.id}`}</span>
                         </li>
