@@ -18,7 +18,7 @@ export * from '../dist/talent'
  * 必须在模块顶层完成：core 在 import 时即构建 GradeMap 等索引，
  * 只有此处先合并，扩展天赋/事件才会进入抽取池与图鉴。
  * ------------------------------------------------------------------ */
-import { extendedTalents, extendedEvents, extendedEventWeights } from './extensions'
+import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements } from './extensions'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -26,6 +26,13 @@ for (const talent of extendedTalents) {
 
 for (const event of extendedEvents) {
     if (!eventMap.has(event.id)) eventMap.set(event.id, event)
+}
+
+// 成就原本没有扩展通道。core/achievement.ts 在 import 时就按
+// opportunity 分组建索引，所以合并必须发生在这里（模块顶层），
+// 晚了就进不了 OpportunityMap，扩展成就永远不会触发。
+for (const achievement of extendedAchievements) {
+    if (!achievementMap.has(achievement.id)) achievementMap.set(achievement.id, achievement)
 }
 
 // 将扩展事件以低权重加入各年龄的事件池，使其偶尔可见。

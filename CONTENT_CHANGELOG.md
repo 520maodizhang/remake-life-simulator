@@ -13,6 +13,243 @@
 
 ---
 
+## 2026-12-05 04:57 · 落地 E1 天才少年线与 E5 航天线（19 事件 / 2 天赋 / 6 成就），并按实测修正 6 处方案设定
+
+改动文件：`packages/data/src/extensions.ts`（新增词条）、`packages/data/src/index.ts`（新增成就合并通道）
+
+验证：`pnpm typecheck` / `pnpm test`（66 pass）/ `pnpm lint` / `pnpm build:web` 全部通过；400 局 `pnpm sim` 与 800 局定向诊断的结果写在各小节末尾。
+
+### 一、新增天赋（2 条，原文照抄）
+
+```ts
+{ id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 2, max: 1, effect: { INT: 10, STR: 8 } },
+{ id: 9330, name: '神童', description: '五岁就能看懂说明书，智力+5', grade: 2, max: 1, effect: { INT: 5 } },
+```
+
+`9329` 本打算写 `grade: 3`，实测否决（见第六节）。
+
+### 二、新增事件 E1 天才少年（11 条，原文照抄）
+
+```ts
+{
+    id: 52301,
+    event: '老师把你叫到办公室，让你做了一份不属于这个年级的卷子。',
+    grade: 1,
+    include: 'INT>=8&AGE>=11&AGE<16',
+    exclude: 'EVT?[52301]',
+    branch: [
+        { condition: 'INT>=11', event: 52302 },
+        { condition: 'INT>=9', event: 52303 },
+        { condition: 'INT<9', event: 52304 },
+    ],
+},
+{ id: 52302, event: '你拿了省一等奖。名字被贴在走廊最显眼的那面墙上。', grade: 2, NoRandom: true, effect: { INT: 2, SPR: 1 } },
+{ id: 52303, event: '你在市里拿了名次，奖品是一套文具。', grade: 1, NoRandom: true, effect: { INT: 1 } },
+{ id: 52304, event: '你只做出三道题。老师说没关系，让你回去了。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
+{ id: 52311, event: '你进了集训队。同龄人在谈恋爱，你在做题。', grade: 2, include: 'EVT?[52302]', exclude: 'EVT?[52311]', effect: { INT: 3, STR: -1, SPR: -2 } },
+{
+    id: 52312,
+    event: '分数出来了。你的分够上任何一所。',
+    grade: 2,
+    include: '(EVT?[52302,52303])&(AGE>=17)',
+    exclude: 'EVT?[52312]',
+    effect: { MNY: 1, SPR: 2 },
+    branch: [
+        { condition: 'INT>=12', event: 52313 },
+        { condition: 'INT<12', event: 52314 },
+    ],
+},
+{ id: 52313, event: '你去了清华。报到那天，你在校门口站了很久。', grade: 3, NoRandom: true, effect: { INT: 2, MNY: 2, SPR: 2 } },
+{ id: 52314, event: '你上了一所很好的大学，但不是那一所。', grade: 1, NoRandom: true, effect: { INT: 1, MNY: 1 } },
+{ id: 52316, event: '毕业时你有三份 offer，选了离家最远的那份。', grade: 2, include: '(EVT?[52313])&(AGE>=22)', exclude: 'EVT?[52316]', effect: { MNY: 3, SPR: 1 } },
+{ id: 52317, event: '三十岁那年你发现，除了做题，你什么都不会。', grade: 1, include: '(EVT?[52313])&(AGE>=28)', exclude: 'EVT?[52317]', effect: { SPR: -3 } },
+```
+
+实测（400 局）：52301 触发 8%、52312 出分 3%、52313 清华 1%、52316 / 52317 各 1%。
+
+### 三、新增事件 E5 航天（8 条，原文照抄）
+
+```ts
+{
+    id: 52701,
+    event: '体检的医生看了你的片子很久，说：你适合上天。',
+    grade: 1,
+    include: '((TLT?[9329])|(STR>=8&INT>=8))&(AGE>=20)&(AGE<32)',
+    exclude: 'EVT?[52701]',
+    branch: [
+        { condition: 'INT>=13&STR>=9', event: 52702 },
+        { condition: 'STR>=9', event: 52703 },
+        { condition: 'STR<9', event: 52704 },
+    ],
+},
+{ id: 52702, event: '你被选为载荷专家。名单贴在食堂门口，你的名字在最后一行。', grade: 3, NoRandom: true, effect: { INT: 3, STR: 2, SPR: 2 } },
+{ id: 52703, event: '你成了飞行员。第一次单飞，你在云上待了四十分钟。', grade: 2, NoRandom: true, effect: { STR: 2, SPR: 1 } },
+{ id: 52704, event: '离心机转到 6G，你的视野先黑了。', grade: 0, NoRandom: true, effect: { STR: -1, SPR: -1 } },
+{ id: 52711, event: '第一次进模拟舱，你在里面待了八个小时，出来时腿是软的。', grade: 2, include: 'EVT?[52702]', exclude: 'EVT?[52711]', effect: { INT: 2, SPR: 1 } },
+{ id: 52712, event: '发射那天，家里人挤在电视机前，谁都没说话。', grade: 3, include: 'EVT?[52702]', exclude: 'EVT?[52712]', effect: { SPR: 3, MNY: 1 } },
+{ id: 52713, event: '在轨的第七天，你一天里看了十六次日落。', grade: 3, include: 'EVT?[52712]', exclude: 'EVT?[52713]', effect: { SPR: 4 } },
+{ id: 52714, event: '体检报告上写着脊柱的问题。你的飞行生涯到这儿。', grade: 1, include: 'EVT?[52703]', exclude: 'EVT?[52714]', effect: { STR: -2, MNY: 1 } },
+```
+
+实测：强制带 9329 跑 120 局，52701 89% → 52702 86% → 52712/52713 86%，成就 949 / 950 各 103 次；普通局里 52701 1%，走飞行员支线 52703 1%、52714 停飞 1%。
+
+### 四、新增成就（6 条，原文照抄）
+
+```ts
+export const extendedAchievements: Achievement[] = [
+    { id: 938, name: '天才少年', description: '被叫去办公室做一份不属于这个年级的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 939, name: '保送', description: '省一等奖贴在走廊最显眼的那面墙上', grade: 2, condition: 'EVT?[52302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 940, name: '清华', description: '报到那天，在校门口站了很久', grade: 3, condition: 'EVT?[52313]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 949, name: '上天', description: '发射那天，家里人挤在电视机前，谁都没说话', grade: 3, condition: 'EVT?[52712]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 950, name: '出舱', description: '一天里看了十六次日落', grade: 3, condition: 'EVT?[52713]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 951, name: '停飞', description: '体检报告上写着脊柱的问题', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+]
+```
+
+### 五、成就合并通道（`index.ts`，改动前 / 改动后）
+
+成就原先根本没有扩展通道，`extendedAchievements` 加进去也不会被 `core/achievement.ts` 的 `OpportunityMap` 收录（那个索引在模块 import 时就构建好了），必须在这里合并。
+
+```ts
+// 改动前
+import { extendedTalents, extendedEvents, extendedEventWeights } from './extensions'
+
+for (const talent of extendedTalents) {
+    if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
+}
+
+for (const event of extendedEvents) {
+    if (!eventMap.has(event.id)) eventMap.set(event.id, event)
+}
+
+// 改动后（在上面两段之后新增）
+for (const achievement of extendedAchievements) {
+    if (!achievementMap.has(achievement.id)) achievementMap.set(achievement.id, achievement)
+}
+```
+
+### 六、权重表（新增条目，原文照抄）
+
+```ts
+    /* 剧情线权重按主池真实总量校准，不是方案里的 250 / 500。
+     * 主池每一年多打底 1.6 万~4 万权重（13 岁的 10157 一条就 20000），
+     * 20 岁以后因为修仙线有 40 万权重的节点，单年总量能到 60 万。
+     * 所以：普通年龄段的线要用几千，20 岁以后的线要上万。
+     * 这些值全部只对 include 命中的人生效，不会稀释别人。
+     */
+    [52301, 2500],
+    [52311, 4000],
+    [52312, 5000],
+    [52316, 5000],
+    [52317, 3000],
+    [52701, 15000],
+    [52711, 20000],
+    [52712, 20000],
+    [52713, 20000],
+    [52714, 15000],
+```
+
+### 七、落地时改掉的 6 处方案设定（方案原文 → 实际，及原因）
+
+方案写的是"待定稿"，落地后跑出数据，这 6 处必须改，否则就是死数据：
+
+**1. `52301` 的入口门槛：`INT>=10` → `INT>=8`**
+
+```ts
+// 方案原文
+include: 'INT>=10&AGE>=11&AGE<16',
+// 实际
+include: 'INT>=8&AGE>=11&AGE<16',
+```
+
+原因：开局属性点上限 10，800 局实测开局 INT 分布是 `2:27 3:101 4:201 5:194 6:137 7:90 8:38 9:8 10:4`，INT>=10 只占 0.5%。按 INT>=10 写，这条线的入口命中率是 2.1%，且省一分支永远打不到。
+
+**2. `52301` 的分支：`INT>=13 / INT>=11 / INT<11` → `INT>=11 / INT>=9 / INT<9`**
+
+```ts
+// 方案原文
+branch: [
+    { condition: 'INT>=13', event: 52302 },
+    { condition: 'INT>=11', event: 52303 },
+    { condition: 'INT<11', event: 52304 },
+],
+// 实际
+branch: [
+    { condition: 'INT>=11', event: 52302 },
+    { condition: 'INT>=9', event: 52303 },
+    { condition: 'INT<9', event: 52304 },
+],
+```
+
+原因同上：开局 INT>=13 的局在 800 局里是 **0 次**，省一等奖挂在一条谁都到不了的分支上。
+
+**3. `52312` 的分支：三档减成两档，删掉 `52315`**
+
+```ts
+// 方案原文（含 52315）
+branch: [
+    { condition: 'INT>=14', event: 52313 },
+    { condition: 'INT>=11', event: 52314 },
+    { condition: 'INT<11', event: 52315 },
+],
+// 实际
+branch: [
+    { condition: 'INT>=12', event: 52313 },
+    { condition: 'INT<12', event: 52314 },
+],
+```
+
+```ts
+// 删除的事件（方案原文）
+{ id: 52315, event: '你上了本地一所学校，离家两站公交。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
+```
+
+原因：`52312` 的 include 是 `(EVT?[52302,52303])&(AGE>=17)`，能到这里的人一定走过省一或市名次，即 INT 一定 >=9，所以 `INT<11` 的兜底分支**永远不可能成立**。留着就是一条零命中的死分支，直接把兜底挪给 `52314`（"上了一所很好的大学，但不是那一所"），清华的门槛同步从 14 调到 12。
+
+**4. `52316` 加年龄：无年龄限制 → `AGE>=22`**
+
+```ts
+// 方案原文
+{ id: 52316, event: '毕业时你有三份 offer，选了离家最远的那份。', grade: 2, include: 'EVT?[52313]', exclude: 'EVT?[52316]', effect: { MNY: 3, SPR: 1 } },
+// 实际
+{ id: 52316, event: '毕业时你有三份 offer，选了离家最远的那份。', grade: 2, include: '(EVT?[52313])&(AGE>=22)', exclude: 'EVT?[52316]', effect: { MNY: 3, SPR: 1 } },
+```
+
+原因：`52313` 最早 17 岁触发，不加年龄会出现"十七岁毕业、三份 offer"。
+
+**5. `52317` 的条件：`SPR<6` → `AGE>=28`**
+
+```ts
+// 方案原文
+{ id: 52317, event: '三十岁那年你发现，除了做题，你什么都不会。', grade: 1, include: '(EVT?[52313])&(SPR<6)', exclude: 'EVT?[52317]', effect: { SPR: -3 } },
+// 实际
+{ id: 52317, event: '三十岁那年你发现，除了做题，你什么都不会。', grade: 1, include: '(EVT?[52313])&(AGE>=28)', exclude: 'EVT?[52317]', effect: { SPR: -3 } },
+```
+
+原因有两个：一是不加年龄会在二十岁出头就说"三十岁那年"；二是 `SPR<6` 在 800 局里触发 **0 次**——这条线自己就在加 SPR（52302 +1、52312 +2、52313 +2 共 +5，而开局快乐固定 5），写死在 6 以下等于永远不成立。
+
+**6. `9329` 稀有度 `grade: 3` → `grade: 2`，`52701` 改双入口、权重 30000 → 15000**
+
+```ts
+// 方案原文（天赋）
+{ id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 3, max: 1, effect: { INT: 10, STR: 8 } },
+// 实际
+{ id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 2, max: 1, effect: { INT: 10, STR: 8 } },
+```
+
+```ts
+// 方案原文（入口）
+include: 'TLT?[9329]&AGE>=20&AGE<32',
+// 实际
+include: '((TLT?[9329])|(STR>=8&INT>=8))&(AGE>=20)&(AGE<32)',
+```
+
+原因：传说级（g3）每次抽取的基准权重是 1/1000，10 次抽取里某一条具体传说天赋的出现率不到 0.1%。800 局实测 `9329` 被抽到 **0 次**——整条航天线是死的。降成 g2 后 800 局 1 次，仍然极稀有，所以给它补第二条由身体（`STR>=8&INT>=8`）开的路：航天员靠天赋，飞行员靠身体，两支共用一个入口，52703 → 52714 那条支线因此才活过来。
+
+> 与"开门天赋必须 g3"的旧约定冲突，这里从实践推翻它：**g3 的钥匙等于不存在的钥匙**。真正需要守住的是"一扇门只配一把钥匙"，不是"钥匙必须最稀有"。稀有度只决定有多少人能抽到，不决定线是否存在。
+
+---
+
 ## 2026-12-04 14:52 · 修复 9101 / 9108 / 9109 三条天赋的文案与实现对不上，并修正 5 条天赋的条件写错
 
 改动文件：`packages/data/src/extensions.ts`、`packages/data/src/talent.types.ts`、`packages/core/src/talent.ts`、`packages/core/src/talent.spec.ts`（新增）

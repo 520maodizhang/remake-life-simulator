@@ -11,6 +11,7 @@
  */
 import type { Talent } from './talent.types'
 import type { Event } from './event.types'
+import { AchievementOpportunity, type Achievement } from './achievement.types'
 
 /** 扩展天赋：ID 从 9001 开始 */
 export const extendedTalents: Talent[] = [
@@ -51,6 +52,10 @@ export const extendedTalents: Talent[] = [
     { id: 9303, name: '富可敌国', description: '家境+20，钱已经不是问题', grade: 3, max: 1, effect: { MNY: 20 } },
     { id: 9304, name: '不老传说', description: '体质+15 快乐+5，岁月不败', grade: 3, max: 1, effect: { STR: 15, SPR: 5 } },
     { id: 9305, name: '传奇盲盒', description: '开局额外获得两个随机天赋', grade: 3, max: 1, replacement: { grade: 2 } },
+
+    // ——— 剧情线钥匙（E1 天才少年 / E5 航天）———
+    { id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 2, max: 1, effect: { INT: 10, STR: 8 } },
+    { id: 9330, name: '神童', description: '五岁就能看懂说明书，智力+5', grade: 2, max: 1, effect: { INT: 5 } },
 ]
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
@@ -97,6 +102,75 @@ export const extendedEvents: Event[] = [
     { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -2, INT: 1, CHR: 1 } },
     { id: 50023, event: '你被体育特招录取，从此跑道成了你的青春。', grade: 1, NoRandom: true, effect: { STR: 2, SPR: 2 } },
     { id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
+
+    /* -------------------------------------------------------------- *
+     * E1 天才少年线（52301~52317）
+     * 入口 INT>=8 是开局可分配的（实测开局 INT 上限就是 10，
+     * 且到 10 的局不到 1%），所以这条线不靠天赋开门；
+     * 9330 神童只负责把 INT 抬上去，当一个加速器。
+     * 52312 是「出分」父节点：分支只能挂一层，清华/很好/本地
+     * 三种结果必须全都挂在它身上，不能串两级条件。
+     * -------------------------------------------------------------- */
+    {
+        id: 52301,
+        event: '老师把你叫到办公室，让你做了一份不属于这个年级的卷子。',
+        grade: 1,
+        include: 'INT>=8&AGE>=11&AGE<16',
+        exclude: 'EVT?[52301]',
+        branch: [
+            { condition: 'INT>=11', event: 52302 },
+            { condition: 'INT>=9', event: 52303 },
+            { condition: 'INT<9', event: 52304 },
+        ],
+    },
+    { id: 52302, event: '你拿了省一等奖。名字被贴在走廊最显眼的那面墙上。', grade: 2, NoRandom: true, effect: { INT: 2, SPR: 1 } },
+    { id: 52303, event: '你在市里拿了名次，奖品是一套文具。', grade: 1, NoRandom: true, effect: { INT: 1 } },
+    { id: 52304, event: '你只做出三道题。老师说没关系，让你回去了。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
+    { id: 52311, event: '你进了集训队。同龄人在谈恋爱，你在做题。', grade: 2, include: 'EVT?[52302]', exclude: 'EVT?[52311]', effect: { INT: 3, STR: -1, SPR: -2 } },
+    {
+        id: 52312,
+        event: '分数出来了。你的分够上任何一所。',
+        grade: 2,
+        include: '(EVT?[52302,52303])&(AGE>=17)',
+        exclude: 'EVT?[52312]',
+        effect: { MNY: 1, SPR: 2 },
+        branch: [
+            { condition: 'INT>=12', event: 52313 },
+            { condition: 'INT<12', event: 52314 },
+        ],
+    },
+    { id: 52313, event: '你去了清华。报到那天，你在校门口站了很久。', grade: 3, NoRandom: true, effect: { INT: 2, MNY: 2, SPR: 2 } },
+    { id: 52314, event: '你上了一所很好的大学，但不是那一所。', grade: 1, NoRandom: true, effect: { INT: 1, MNY: 1 } },
+    { id: 52316, event: '毕业时你有三份 offer，选了离家最远的那份。', grade: 2, include: '(EVT?[52313])&(AGE>=22)', exclude: 'EVT?[52316]', effect: { MNY: 3, SPR: 1 } },
+    { id: 52317, event: '三十岁那年你发现，除了做题，你什么都不会。', grade: 1, include: '(EVT?[52313])&(AGE>=28)', exclude: 'EVT?[52317]', effect: { SPR: -3 } },
+
+    /* -------------------------------------------------------------- *
+     * E5 航天线（52701~52714）
+     * 入口分两层：抽到 9329 航天苗子的人走航天员（INT+10 STR+8 直接
+     * 越过分支门槛）；STR>=8&INT>=8 的普通人可以走飞行员那一支。
+     * 天赋是航天员的钥匙，身体是飞行员的钥匙，两者共用一个入口。
+     * 为了让「抽到就一定有路走」，权重给得很大——它带 include，
+     * 对不达标的人生完全不可见，不会稀释别人的主线。
+     * -------------------------------------------------------------- */
+    {
+        id: 52701,
+        event: '体检的医生看了你的片子很久，说：你适合上天。',
+        grade: 1,
+        include: '((TLT?[9329])|(STR>=8&INT>=8))&(AGE>=20)&(AGE<32)',
+        exclude: 'EVT?[52701]',
+        branch: [
+            { condition: 'INT>=13&STR>=9', event: 52702 },
+            { condition: 'STR>=9', event: 52703 },
+            { condition: 'STR<9', event: 52704 },
+        ],
+    },
+    { id: 52702, event: '你被选为载荷专家。名单贴在食堂门口，你的名字在最后一行。', grade: 3, NoRandom: true, effect: { INT: 3, STR: 2, SPR: 2 } },
+    { id: 52703, event: '你成了飞行员。第一次单飞，你在云上待了四十分钟。', grade: 2, NoRandom: true, effect: { STR: 2, SPR: 1 } },
+    { id: 52704, event: '离心机转到 6G，你的视野先黑了。', grade: 0, NoRandom: true, effect: { STR: -1, SPR: -1 } },
+    { id: 52711, event: '第一次进模拟舱，你在里面待了八个小时，出来时腿是软的。', grade: 2, include: 'EVT?[52702]', exclude: 'EVT?[52711]', effect: { INT: 2, SPR: 1 } },
+    { id: 52712, event: '发射那天，家里人挤在电视机前，谁都没说话。', grade: 3, include: 'EVT?[52702]', exclude: 'EVT?[52712]', effect: { SPR: 3, MNY: 1 } },
+    { id: 52713, event: '在轨的第七天，你一天里看了十六次日落。', grade: 3, include: 'EVT?[52712]', exclude: 'EVT?[52713]', effect: { SPR: 4 } },
+    { id: 52714, event: '体检报告上写着脊柱的问题。你的飞行生涯到这儿。', grade: 1, include: 'EVT?[52703]', exclude: 'EVT?[52714]', effect: { STR: -2, MNY: 1 } },
 ]
 
 /**
@@ -122,4 +196,37 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [50013, 4],
     [50014, 4],
     [50020, 25],
+
+    /* 剧情线权重按主池真实总量校准，不是方案里的 250 / 500。
+     * 主池每一年多打底 1.6 万~4 万权重（13 岁的 10157 一条就 20000），
+     * 20 岁以后因为修仙线有 40 万权重的节点，单年总量能到 60 万。
+     * 所以：普通年龄段的线要用几千，20 岁以后的线要上万。
+     * 这些值全部只对 include 命中的人生效，不会稀释别人。
+     */
+    [52301, 2500],
+    [52311, 4000],
+    [52312, 5000],
+    [52316, 5000],
+    [52317, 3000],
+    [52701, 15000],
+    [52711, 20000],
+    [52712, 20000],
+    [52713, 20000],
+    [52714, 15000],
 ])
+
+/**
+ * 扩展成就：ID 从 901 开始
+ *
+ * 成就原本没有扩展通道（data/index.ts 只合并了天赋与事件），
+ * 这里补齐；合并同样必须在 data/index.ts 顶层完成，否则
+ * core/achievement.ts 构建 OpportunityMap 时看不到它们。
+ */
+export const extendedAchievements: Achievement[] = [
+    { id: 938, name: '天才少年', description: '被叫去办公室做一份不属于这个年级的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 939, name: '保送', description: '省一等奖贴在走廊最显眼的那面墙上', grade: 2, condition: 'EVT?[52302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 940, name: '清华', description: '报到那天，在校门口站了很久', grade: 3, condition: 'EVT?[52313]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 949, name: '上天', description: '发射那天，家里人挤在电视机前，谁都没说话', grade: 3, condition: 'EVT?[52712]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 950, name: '出舱', description: '一天里看了十六次日落', grade: 3, condition: 'EVT?[52713]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 951, name: '停飞', description: '体检报告上写着脊柱的问题', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+]
