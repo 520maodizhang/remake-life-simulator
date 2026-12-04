@@ -15,6 +15,7 @@
     "build:console": "pnpm --filter @syaroio/remake build",
     "build:web": "pnpm --filter @remake/web build",
     "build:bili": "pnpm --filter @remake/web build:bili",
+    "build:single": "pnpm --filter @remake/web exec vite build --config vite.config.single.ts && python scripts/make-single-html.py",
     "build:data": "pnpm --filter @remake/data build && bun scripts/optimize-age.ts && bun scripts/export-snapshot.ts",
     "sim": "bun scripts/simulate.ts",
     "preview": "pnpm --filter @remake/web preview",

@@ -81,6 +81,8 @@ typings/
 # Nuxt.js build / generate output
 .nuxt
 dist
+# 单文件版构建产物（pnpm build:single 生成，内联成 ../人生重开模拟器.html）
+dist-single
 
 # Gatsby files
 .cache/
