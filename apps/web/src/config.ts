@@ -1,4 +1,5 @@
 import type { Config } from '@remake/hooks'
+import { loadOverrides } from './devConfig'
 export const dev = {} as Record<string, any>
 if (import.meta.env.MODE === 'development') {
     new URLSearchParams(window.location.search)
@@ -122,19 +123,31 @@ export const UniquePropWeight = wg(0, 10)
 // 唯一角色天赋个数权重
 export const UniqueTalentWeight = wg(1, 5)
 
+// 开发者面板存下的覆盖值（localStorage）。没进过面板时是空对象，
+// 行为与原来完全一致；改过之后刷新仍然保留。
+const over = loadOverrides()
+function withRates(): typeof PullRateBase {
+    if (!over.rates) return PullRateBase
+    const base = new Map(PullRateBase)
+    for (const [grade, weight] of Object.entries(over.rates)) {
+        if (Number.isFinite(weight)) base.set(Number(grade), weight)
+    }
+    return base
+}
+
 export const config: Config = {
-    features: Features,
-    lock: LockLimit,
-    mode: ModeLimit,
-    max: PickMax,
-    min: PickMin,
-    points: BasePoints,
-    allocate: AllocLimit,
-    spirit: DefaultSpirit,
+    features: over.features ?? Features,
+    lock: over.lock ?? LockLimit,
+    mode: over.mode ?? ModeLimit,
+    max: over.max ?? PickMax,
+    min: over.min ?? PickMin,
+    points: over.points ?? BasePoints,
+    allocate: over.allocate ?? AllocLimit,
+    spirit: over.spirit ?? DefaultSpirit,
     pull: {
-        count: PullCount,
+        count: over.pullCount ?? PullCount,
         rate: {
-            base: PullRateBase,
+            base: withRates(),
             additions: PullRateAdditions,
         },
     },

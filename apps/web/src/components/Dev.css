@@ -1,0 +1,237 @@
+.dev {
+    position: fixed;
+    /* 游戏卡片最大 48rem 居中：宽屏时把齿轮放在卡片左侧的留白里，
+     * 窄屏退回到左上角（会压住第一张属性卡的一点边角，但总比看不见好）。 */
+    top: 0.6rem;
+    left: max(0.4rem, calc(50% - 26.5rem));
+    z-index: 30;
+    font-size: 1rem;
+
+    .dev-gear {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0.35rem;
+        border-radius: 50%;
+        border: 0.0625rem solid var(--surface-border);
+        background: color-mix(in srgb, var(--base-background-color) 78%, transparent);
+        color: var(--base-text-muted);
+        box-shadow: 0 0.125rem 0.5rem var(--base-shadow);
+        opacity: 0.6;
+        backdrop-filter: blur(6px);
+        transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+        svg { width: 100%; height: 100%; fill: currentColor; }
+        @media (hover: hover) {
+            &:hover {
+                opacity: 1;
+                color: var(--color-primary);
+                transform: rotate(45deg);
+            }
+        }
+        &:active { transform: scale(0.94); }
+    }
+
+    .dev-mask {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        background: color-mix(in srgb, #000 45%, transparent);
+        backdrop-filter: blur(2px);
+        animation: dev-fade 0.16s ease-out both;
+    }
+
+    .dev-card {
+        width: min(100%, 34rem);
+        max-height: calc(100dvh - 3rem);
+        overflow-y: auto;
+        padding: 1rem 1.1rem 1.2rem;
+        border: 0.0625rem solid var(--surface-border);
+        border-radius: 0.9rem;
+        background: var(--surface-color);
+        color: var(--base-text-color);
+        box-shadow: 0 0.75rem 2rem var(--base-shadow-strong);
+        animation: dev-rise 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+
+        h3 {
+            margin: 0 0 0.75rem;
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+        }
+        h4 {
+            margin: 1rem 0 0.5rem;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--color-primary);
+            letter-spacing: 0.05em;
+        }
+        section:first-of-type h4 { margin-top: 0.25rem; }
+    }
+
+    .dev-auth {
+        width: min(100%, 20rem);
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        input {
+            height: 2.4rem;
+            padding: 0 0.7rem;
+            border: 0.0625rem solid var(--surface-border);
+            border-radius: 0.55rem;
+            background: var(--base-background-color);
+            color: var(--base-text-color);
+            text-align: left;
+            font-size: 1rem;
+            &:focus { border-color: var(--color-primary); }
+        }
+    }
+
+    .dev-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        h3 { margin: 0; }
+    }
+
+    .dev-row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-top: 0.6rem;
+        flex-wrap: wrap;
+    }
+
+    .dev-btn {
+        height: 2rem;
+        padding: 0 0.8rem;
+        font-size: 0.85rem;
+        font-weight: bold;
+        border: 0.0625rem solid var(--color-primary);
+        border-radius: 0.5rem;
+        background: var(--color-primary);
+        color: light-dark(#ffffff, #0b1405);
+        cursor: pointer;
+        &.ghost {
+            background: transparent;
+            color: var(--base-text-muted);
+            border-color: var(--surface-border);
+        }
+        &:active { transform: scale(0.97); }
+    }
+
+    .dev-grid,
+    .dev-rates {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+        gap: 0.4rem 0.6rem;
+    }
+
+    .dev-num {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem;
+        height: 1.9rem;
+        padding: 0 0.45rem;
+        border: 0.0625rem solid var(--surface-border);
+        border-radius: 0.5rem;
+        background: var(--surface-soft);
+        font-size: 0.82rem;
+        .dev-num-label {
+            display: flex;
+            align-items: baseline;
+            gap: 0.3rem;
+            color: var(--base-text-muted);
+            white-space: nowrap;
+            em {
+                font-style: normal;
+                font-size: 0.72rem;
+                color: var(--color-primary);
+                font-variant-numeric: tabular-nums;
+            }
+        }
+        input {
+            width: 3.6rem;
+            height: 1.5rem;
+            padding: 0 0.2rem;
+            border: 0.0625rem solid var(--surface-border);
+            border-radius: 0.3rem;
+            background: var(--base-background-color);
+            color: var(--base-text-color);
+            text-align: right;
+            font-family: ui-monospace, monospace;
+            font-size: 0.82rem;
+            &:focus { border-color: var(--color-primary); }
+        }
+    }
+
+    .dev-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .dev-chip {
+        height: 1.75rem;
+        padding: 0 0.55rem;
+        font-size: 0.78rem;
+        border-radius: 0.9rem;
+        border: 0.0625rem solid var(--grade-color);
+        background: transparent;
+        color: var(--grade-color);
+        cursor: pointer;
+        b { opacity: 0.6; font-weight: normal; margin-left: 0.15rem; }
+        @media (hover: hover) {
+            &:hover { background: var(--grade-glow); }
+        }
+    }
+
+    .dev-search {
+        flex: 1 0 12rem;
+        height: 2rem;
+        padding: 0 0.6rem;
+        border: 0.0625rem solid var(--surface-border);
+        border-radius: 0.5rem;
+        background: var(--base-background-color);
+        color: var(--base-text-color);
+        text-align: left;
+        font-size: 0.82rem;
+        &:focus { border-color: var(--color-primary); }
+    }
+
+    .dev-tip {
+        margin: 0.5rem 0 0;
+        font-size: 0.74rem;
+        line-height: 1.6;
+        color: var(--base-text-muted);
+    }
+
+    .dev-error {
+        margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: var(--color-error);
+    }
+}
+
+@keyframes dev-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes dev-rise {
+    from { opacity: 0; transform: translateY(0.4rem) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dev .dev-mask,
+    .dev .dev-card { animation: none; }
+    .dev .dev-gear { transition: none; }
+}
+
+@media screen and (orientation: portrait) and (pointer: coarse) {
+    .dev { top: 0.5rem; left: 0.5rem; }
+    .dev .dev-gear { width: 1.9rem; height: 1.9rem; opacity: 0.45; }
+}

@@ -49,9 +49,13 @@
         flex: 1 0;
         gap: 0.5rem;
         padding: 0.85rem;
-        min-width: 32rem;
+        /* 原来这里是 min-width: 32rem：窄屏会横向溢出，.hide-scrollbar 又是
+         * overflow-x: auto，于是整块日志横向滚动、把界面撑宽。
+         * 宽度交给父级 .screen（它自己已有 min-width），纵向照旧滚动。 */
+        min-width: 0;
         max-width: 100%;
         height: 100%;
+        overflow-x: hidden;
         border: 0.0625rem solid var(--surface-border);
         border-radius: 0.9rem;
         background: light-dark(#ffffff9c, #ffffff08);
@@ -60,10 +64,12 @@
         > li.log {
             display: flex;
             flex-direction: row;
-            align-items: center;
+            align-items: flex-start;
             min-height: 2rem;
             gap: 0.5rem;
             width: 100%;
+            /* 缺这一行时，padding 会加到 100% 之上，每条日志都横向溢出约 11px */
+            box-sizing: border-box;
             color: var(--grade-color);
             user-select: none;
             cursor: pointer;
@@ -80,14 +86,19 @@
                 color: var(--color-primary);
                 font-weight: bold;
                 font-size: 0.95em;
+                line-height: 1.7;
                 box-sizing: border-box;
                 &:not(:empty)::after { content: ' ·'; opacity: 0.5; }
             }
             > .line-content {
-                display: inline;
-                flex: 1 0;
+                display: block;
+                flex: 1 1 0;
                 min-width: 0;
                 line-height: 1.7;
+                /* 一长串不可断的字符（英文长词、代码）原本会把日志撑到几千像素宽，
+                 * 这两条让它在任意位置断开，宽度回到容器以内。 */
+                overflow-wrap: anywhere;
+                word-break: break-word;
                 .tag {
                     display: inline-block;
                     font-weight: bold;

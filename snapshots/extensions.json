@@ -6,7 +6,7 @@
       "description": "每天精神饱满，快乐+1",
       "grade": 0,
       "max": 3,
-      "condition": "(AGE?[1,100])",
+      "condition": "(AGE>=1)",
       "effect": {
         "SPR": 1
       }
@@ -17,7 +17,7 @@
       "description": "夜里灵感迸发，智力+1",
       "grade": 0,
       "max": 3,
-      "condition": "(INT?[0,999])",
+      "condition": "(INT>=0)",
       "effect": {
         "INT": 1
       }
@@ -80,7 +80,7 @@
       "description": "手不释卷，智力+2",
       "grade": 0,
       "max": 3,
-      "condition": "(INT?[5,999])",
+      "condition": "(INT>=5)",
       "effect": {
         "INT": 2
       }
@@ -91,7 +91,7 @@
       "description": "智力够高时额外+3",
       "grade": 1,
       "max": 2,
-      "condition": "(INT?[10,999])",
+      "condition": "(INT>=10)",
       "effect": {
         "INT": 3
       }
@@ -176,7 +176,7 @@
       "description": "体质高时寿命+1",
       "grade": 1,
       "max": 2,
-      "condition": "(STR?[8,999])",
+      "condition": "(STR>=8)",
       "effect": {
         "LIF": 1
       }
@@ -331,6 +331,27 @@
       "max": 1,
       "replacement": {
         "grade": 2
+      }
+    },
+    {
+      "id": 9329,
+      "name": "航天苗子",
+      "description": "体检医生说你适合上天，体质+8 智力+10",
+      "grade": 2,
+      "max": 1,
+      "effect": {
+        "INT": 10,
+        "STR": 8
+      }
+    },
+    {
+      "id": 9330,
+      "name": "神童",
+      "description": "五岁就能看懂说明书，智力+5",
+      "grade": 2,
+      "max": 1,
+      "effect": {
+        "INT": 5
       }
     }
   ],
@@ -551,6 +572,225 @@
       "NoRandom": true,
       "effect": {
         "SPR": 1
+      }
+    },
+    {
+      "id": 52301,
+      "event": "老师把你叫到办公室，让你做了一份不属于这个年级的卷子。",
+      "grade": 1,
+      "include": "INT>=8&AGE>=11&AGE<16",
+      "exclude": "EVT?[52301]",
+      "branch": [
+        {
+          "condition": "INT>=11",
+          "event": 52302
+        },
+        {
+          "condition": "INT>=9",
+          "event": 52303
+        },
+        {
+          "condition": "INT<9",
+          "event": 52304
+        }
+      ]
+    },
+    {
+      "id": 52302,
+      "event": "你拿了省一等奖。名字被贴在走廊最显眼的那面墙上。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "INT": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52303,
+      "event": "你在市里拿了名次，奖品是一套文具。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 52304,
+      "event": "你只做出三道题。老师说没关系，让你回去了。",
+      "grade": 0,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52311,
+      "event": "你进了集训队。同龄人在谈恋爱，你在做题。",
+      "grade": 2,
+      "include": "EVT?[52302]",
+      "exclude": "EVT?[52311]",
+      "effect": {
+        "INT": 3,
+        "STR": -1,
+        "SPR": -2
+      }
+    },
+    {
+      "id": 52312,
+      "event": "分数出来了。你的分够上任何一所。",
+      "grade": 2,
+      "include": "(EVT?[52302,52303])&(AGE>=17)",
+      "exclude": "EVT?[52312]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 2
+      },
+      "branch": [
+        {
+          "condition": "INT>=12",
+          "event": 52313
+        },
+        {
+          "condition": "INT<12",
+          "event": 52314
+        }
+      ]
+    },
+    {
+      "id": 52313,
+      "event": "你去了清华。报到那天，你在校门口站了很久。",
+      "grade": 3,
+      "NoRandom": true,
+      "effect": {
+        "INT": 2,
+        "MNY": 2,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 52314,
+      "event": "你上了一所很好的大学，但不是那一所。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "INT": 1,
+        "MNY": 1
+      }
+    },
+    {
+      "id": 52316,
+      "event": "毕业时你有三份 offer，选了离家最远的那份。",
+      "grade": 2,
+      "include": "(EVT?[52313])&(AGE>=22)",
+      "exclude": "EVT?[52316]",
+      "effect": {
+        "MNY": 3,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52317,
+      "event": "三十岁那年你发现，除了做题，你什么都不会。",
+      "grade": 1,
+      "include": "(EVT?[52313])&(AGE>=28)",
+      "exclude": "EVT?[52317]",
+      "effect": {
+        "SPR": -3
+      }
+    },
+    {
+      "id": 52701,
+      "event": "体检的医生看了你的片子很久，说：你适合上天。",
+      "grade": 1,
+      "include": "((TLT?[9329])|(STR>=8&INT>=8))&(AGE>=20)&(AGE<32)",
+      "exclude": "EVT?[52701]",
+      "branch": [
+        {
+          "condition": "INT>=13&STR>=9",
+          "event": 52702
+        },
+        {
+          "condition": "STR>=9",
+          "event": 52703
+        },
+        {
+          "condition": "STR<9",
+          "event": 52704
+        }
+      ]
+    },
+    {
+      "id": 52702,
+      "event": "你被选为载荷专家。名单贴在食堂门口，你的名字在最后一行。",
+      "grade": 3,
+      "NoRandom": true,
+      "effect": {
+        "INT": 3,
+        "STR": 2,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 52703,
+      "event": "你成了飞行员。第一次单飞，你在云上待了四十分钟。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "STR": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52704,
+      "event": "离心机转到 6G，你的视野先黑了。",
+      "grade": 0,
+      "NoRandom": true,
+      "effect": {
+        "STR": -1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 52711,
+      "event": "第一次进模拟舱，你在里面待了八个小时，出来时腿是软的。",
+      "grade": 2,
+      "include": "EVT?[52702]",
+      "exclude": "EVT?[52711]",
+      "effect": {
+        "INT": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52712,
+      "event": "发射那天，家里人挤在电视机前，谁都没说话。",
+      "grade": 3,
+      "include": "EVT?[52702]",
+      "exclude": "EVT?[52712]",
+      "effect": {
+        "SPR": 3,
+        "MNY": 1
+      }
+    },
+    {
+      "id": 52713,
+      "event": "在轨的第七天，你一天里看了十六次日落。",
+      "grade": 3,
+      "include": "EVT?[52712]",
+      "exclude": "EVT?[52713]",
+      "effect": {
+        "SPR": 4
+      }
+    },
+    {
+      "id": 52714,
+      "event": "体检报告上写着脊柱的问题。你的飞行生涯到这儿。",
+      "grade": 1,
+      "include": "EVT?[52703]",
+      "exclude": "EVT?[52714]",
+      "effect": {
+        "STR": -2,
+        "MNY": 1
       }
     }
   ]

@@ -13,6 +13,7 @@ import Summary from '@/containers/Summary'
 import Achv from '@/containers/Achv'
 import Codex from '@/containers/Codex'
 import Thanks from '@/containers/Thanks'
+import Dev from '@/components/Dev'
 import './Game.css'
 
 export function Container() {
@@ -48,6 +49,13 @@ export function Game() {
         if (Seed) setSeed(Seed)
     }, [inited, init, setSeed])
     if (!inited) return <Loading />
-    return <><Container /><ToastContainer /><Saving active={saving} /></>
+    return (
+        <>
+            <Container />
+            <ToastContainer />
+            <Saving active={saving} />
+            <Dev />
+        </>
+    )
 }
 export default Game
