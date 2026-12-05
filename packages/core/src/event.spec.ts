@@ -380,6 +380,7 @@ describe('北京户口四阶段判定（社区扩展 53001~53036）', () => {
             charm?: number
             spirit?: number
             talents?: number[]
+            events?: number[]
         } = {},
     ) =>
         produce(
@@ -395,12 +396,17 @@ describe('北京户口四阶段判定（社区扩展 53001~53036）', () => {
             ),
             draft => {
                 draft.props.current.age = age
+                draft.events = new Set(opts.events ?? [])
             },
         )
 
     test('四个判定入口只在天龙人 + 对应年龄区间进池', () => {
         expect(check(53001, stateWith(8, { talents: [1010] }), profile)).toBe(true)
         expect(check(53001, stateWith(12, { talents: [1010] }), profile)).toBe(false)
+        // 入园只入一个：窗口收窄到 4~8，已上原版双语幼儿园就不再进池
+        expect(check(53001, stateWith(9, { talents: [1010] }), profile)).toBe(false)
+        expect(check(53001, stateWith(8, { talents: [1010], events: [10822] }), profile)).toBe(false)
+        expect(check(53001, stateWith(8, { talents: [1010], events: [10823] }), profile)).toBe(false)
         expect(check(53011, stateWith(15, { talents: [1010] }), profile)).toBe(true)
         expect(check(53011, stateWith(18, { talents: [1010] }), profile)).toBe(false)
         expect(check(53021, stateWith(20, { talents: [1010] }), profile)).toBe(true)
@@ -550,6 +556,25 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(prison.state.props.current.spirit).toBe(2)
         expect(prison.state.props.current.money).toBe(2)
         expect(prison.state.props.current.charm).toBe(3)
+    })
+
+    test('出生北京与家族政治风味 53327~53336：只挂 9332，按四阶段年龄窗口', () => {
+        // 0 岁出生北京，1 岁后进不了
+        expect(check(53327, stateWith([], { age: 0, talents: [9332] }), profile)).toBe(true)
+        expect(check(53327, stateWith([], { age: 1, talents: [9332] }), profile)).toBe(false)
+        expect(check(53327, stateWith([], { age: 0, talents: [1010] }), profile)).toBe(false)
+        // 童年 / 少年 / 成年 / 晚年各有一批
+        expect(check(53328, stateWith([], { age: 6, talents: [9332] }), profile)).toBe(true)
+        expect(check(53328, stateWith([], { age: 13, talents: [9332] }), profile)).toBe(false)
+        expect(check(53331, stateWith([], { age: 15, talents: [9332] }), profile)).toBe(true)
+        expect(check(53332, stateWith([], { age: 30, talents: [9332] }), profile)).toBe(true)
+        expect(check(53332, stateWith([], { age: 15, talents: [9332] }), profile)).toBe(false)
+        expect(check(53333, stateWith([], { age: 40, talents: [9332] }), profile)).toBe(true)
+        expect(check(53334, stateWith([], { age: 55, talents: [9332] }), profile)).toBe(true)
+        expect(check(53335, stateWith([], { age: 62, talents: [9332] }), profile)).toBe(true)
+        expect(check(53336, stateWith([], { age: 68, talents: [9332] }), profile)).toBe(true)
+        // 天龙人单独抽不到这些风味，必须 9332
+        expect(check(53332, stateWith([], { age: 30, talents: [1010] }), profile)).toBe(false)
     })
 
     test('红二代幼儿期 53314~53317 只在对应年龄窗口、只挂 9332', () => {

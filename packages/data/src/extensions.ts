@@ -525,7 +525,7 @@ export const extendedEvents: Event[] = [
     // ——— 北京户口线（53001~53036）———
     // 天赋 1010 天龙人是钥匙。原版铺了幼儿园→双语→人大附中→清北，
     // 但三十岁之后是空的。这里按四个年龄段各做一次判定：
-    // 入园(4~11) / 中考(12~17) / 高考(18~24) / 三十岁(30~44)。
+    // 入园(4~8，且原版双语幼儿园已上就跳过) / 中考(12~17) / 高考(18~24) / 三十岁(30~44)。
     // 每阶段一条可抽入口 + 五条 NoRandom 结果，按 家境>智力>颜值>快乐>兜底
     // 的顺序由系统自动分流，玩家不参与选择。智力档接原版人大附中 10946
     // 与清华 11071，原版词条一个字不动词。
@@ -533,8 +533,10 @@ export const extendedEvents: Event[] = [
         id: 53001,
         event: '你到了入园的年纪。',
         grade: 1,
-        include: 'TLT?[1010]&AGE>=4&AGE<12',
-        exclude: 'EVT?[53001]',
+        // 窗口收窄到 4~8 岁，跟原版双语幼儿园同步；已上过双语幼儿园就不再入园，
+        // 保证"只入一个园"，不会 9 岁才入园、和 3 岁幼儿园打架。
+        include: 'TLT?[1010]&AGE>=4&AGE<9&EVT![10822,10823]',
+        exclude: 'EVT?[53001,10822,10823]',
         branch: [
             { condition: 'MNY>=7', event: 53002 },
             { condition: 'INT>=7', event: 53003 },
@@ -725,6 +727,90 @@ export const extendedEvents: Event[] = [
         grade: 1,
         NoRandom: true,
         effect: { SPR: -2 },
+    },
+
+    // ——— 红传承：出生与家族政治风味（53327~53336）———
+    // 只挂 9332，按年龄窗口可抽。用户要的是"家族人讲述政治、后面治国理政出成果"：
+    // 童年听大人说话、少年见过来人、成年旁听与签字、晚年看成果。白描不加评论。
+    {
+        id: 53327,
+        event: '你出生在北京。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE<1',
+        exclude: 'EVT?[53327]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53328,
+        event: '饭桌上的话题，你从小听到大。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53328]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53329,
+        event: '家里的电话，你很早就学会了不追问。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=6&AGE<16',
+        exclude: 'EVT?[53329]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53330,
+        event: '长辈当着你的面谈事，你只负责倒茶。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=10&AGE<20',
+        exclude: 'EVT?[53330]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53331,
+        event: '有人来家里，父亲让你叫伯伯。你后来才知道那是哪一级。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=12&AGE<22',
+        exclude: 'EVT?[53331]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53332,
+        event: '你旁听了一次会，全程没说话。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=22&AGE<40',
+        exclude: 'EVT?[53332]',
+        effect: { INT: 1, CHR: 1 },
+    },
+    {
+        id: 53333,
+        event: '一份文件递到你手上，你签了字。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=30&AGE<50',
+        exclude: 'EVT?[53333]',
+        effect: { MNY: 1, CHR: 1 },
+    },
+    {
+        id: 53334,
+        event: '你早年定下的事，如今还在办。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=50&AGE<70',
+        exclude: 'EVT?[53334]',
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53335,
+        event: '有人整理材料，把你的名字写进了那几年。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=60',
+        exclude: 'EVT?[53335]',
+        effect: { CHR: 2 },
+    },
+    {
+        id: 53336,
+        event: '后辈问起当年，你说，都是大家一起做的。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=65',
+        exclude: 'EVT?[53336]',
+        effect: { SPR: 1, CHR: 1 },
     },
 
     // ——— 红的传承单独事件（53301~53304）———
@@ -1440,6 +1526,17 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53031, 2500],
     // 红传承系只在 TLT?[9332] 命中时进池，不稀释别人。
     // 红档本就极稀有且绑定天龙人，权重给足，抽到就能看见线。
+    // 出生与家族政治风味：跟传承线其他事件同档权重。
+    [53327, 2500],
+    [53328, 2500],
+    [53329, 2500],
+    [53330, 2500],
+    [53331, 2500],
+    [53332, 2500],
+    [53333, 2500],
+    [53334, 2500],
+    [53335, 2500],
+    [53336, 2500],
     [53301, 2500],
     [53302, 2500],
     [53303, 2500],
@@ -1556,7 +1653,7 @@ export const extendedAchievements: Achievement[] = [
     { id: 975, name: '燕郊', description: '每天通勤两小时去北京上班', grade: 1, condition: 'EVT?[53036]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 红传承线：单独成就与王炸线节点。王炸线成就只挂一个汇总节点，
     // 避免十几条事件刷屏；隐藏成就留给需要双钥匙才成立的节点。
-    { id: 976, name: '不用问', description: '你从小就知道，有些事不必问', grade: 2, condition: 'EVT?[53301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 976, name: '不用问', description: '你从小就知道，有些事不用问', grade: 2, condition: 'EVT?[53301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 977, name: '世面', description: '大人带你见过一次世面', grade: 2, condition: 'EVT?[53302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 978, name: '王炸', description: '户口和家世，你都有', grade: 3, condition: 'EVT?[53401]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 979, name: '跟当年一样', description: '你进了人大附中，孩子也进了最好的学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
@@ -1578,6 +1675,16 @@ export const extendedAchievements: Achievement[] = [
     { id: 1000, name: '私人监狱', description: '你被送进了一座私人监狱', grade: 1, condition: 'EVT?[53324]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1001, name: '被看管', description: '你走到哪儿都有人跟着', grade: 0, condition: 'EVT?[53325]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1002, name: '下半辈子', description: '日子一天天地过，没有什么事发生', grade: 0, condition: 'EVT?[53326]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1003, name: '北京出生', description: '你出生在北京', grade: 2, condition: 'EVT?[53327]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1004, name: '听到大', description: '饭桌上的话题，你从小听到大', grade: 1, condition: 'EVT?[53328]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1005, name: '不追问', description: '家里的电话，你很早就学会了不追问', grade: 1, condition: 'EVT?[53329]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1006, name: '倒茶', description: '长辈当着你的面谈事，你只负责倒茶', grade: 1, condition: 'EVT?[53330]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1007, name: '哪一级', description: '父亲让你叫伯伯，你后来才知道那是哪一级', grade: 2, condition: 'EVT?[53331]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1008, name: '旁听', description: '你旁听了一次会，全程没说话', grade: 2, condition: 'EVT?[53332]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1009, name: '签字', description: '一份文件递到你手上，你签了字', grade: 2, condition: 'EVT?[53333]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1010, name: '还在办', description: '你早年定下的事，如今还在办', grade: 2, condition: 'EVT?[53334]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1011, name: '写进那几年', description: '有人整理材料，把你的名字写进了那几年', grade: 2, condition: 'EVT?[53335]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1012, name: '大家一起', description: '后辈问起当年，你说，都是大家一起做的', grade: 2, condition: 'EVT?[53336]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
