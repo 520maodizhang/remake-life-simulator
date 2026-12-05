@@ -637,6 +637,25 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(cancel.state.props.current.charm).toBe(3)
     })
 
+    test('元首外交线 53339~53350：接出访美国逐级进池，只挂 9332，联动原版 11432', () => {
+        expect(check(53339, stateWith([53308], { age: 56, talents: [9332] }), profile)).toBe(true)
+        expect(check(53339, stateWith([53308], { age: 55, talents: [9332] }), profile)).toBe(false)
+        expect(check(53339, stateWith([53308], { age: 58, talents: [1010] }), profile)).toBe(false)
+        expect(check(53340, stateWith([53339], { age: 58, talents: [9332] }), profile)).toBe(true)
+        expect(check(53343, stateWith([53342], { age: 62, talents: [9332] }), profile)).toBe(true)
+        expect(check(53344, stateWith([53343], { age: 64, talents: [9332] }), profile)).toBe(true)
+        // 印度入常要前一级 + 原版 11432 都在
+        expect(check(53345, stateWith([53344, 11432], { age: 66, talents: [9332] }), profile)).toBe(true)
+        expect(check(53345, stateWith([53344], { age: 66, talents: [9332] }), profile)).toBe(false)
+        expect(check(53346, stateWith([53344], { age: 68, talents: [9332] }), profile)).toBe(true)
+        expect(check(53348, stateWith([53347], { age: 72, talents: [9332] }), profile)).toBe(true)
+        expect(check(53350, stateWith([53348], { age: 78, talents: [9332] }), profile)).toBe(true)
+        expect(check(53350, stateWith([53346], { age: 80, talents: [9332] }), profile)).toBe(false)
+        const summit = trigger(53339, stateWith([53308], { age: 56, talents: [9332], charm: 5, spirit: 5 }), profile)
+        expect(summit.state.props.current.charm).toBe(7)
+        expect(summit.state.props.current.spirit).toBe(6)
+    })
+
     test('治国线数值：反腐家境+3、超级大国家境+2，四条都不加颜值，忧心与头疼不加智力', () => {
         const anticorr = trigger(53310, stateWith([53309], { age: 58, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
         expect(anticorr.state.props.current.spirit).toBe(8)

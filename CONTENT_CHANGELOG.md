@@ -2,6 +2,120 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 13:48 · 元首外交线 53339~53350（峰会/巨头/五常/联合国）
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户指出外交大场面素材太少，要求按新闻手法多写——峰会、几巨头见面、五常、成联合国的大王。按白描短句写，只挂 9332，接出访美国 53308 之后逐级进池；联动原版 11432「印度成为联合国第六常」，原版一字不动。
+
+改动前原文：53338 之后直接是官员线注释，没有外交线。
+
+改动后新增事件原文（`extensions.ts`）：
+```
+    // ——— 元首外交线（53339~53350）———
+    // 接在出访美国 53308 之后。用户要的手法：按新闻上的大场面白描短句，
+    // 峰会、巨头会面、五常、联合国，不评论、不加感情词。只挂 9332，
+    // 按年龄逐级进池，引用原版 11432「印度成为联合国第六常」，原版一字不动。
+    {
+        id: 53339,
+        event: '你出席了二十国集团峰会，坐在第一排。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53308]&AGE>=56',
+        exclude: 'EVT?[53339]',
+        effect: { CHR: 2, SPR: 1 },
+    },
+    {
+        id: 53340,
+        event: '几位大国领导人私下见了面，照片是后来才登出来的。',
+        grade: 3,
+        include: 'EVT?[53339]&AGE>=58',
+        exclude: 'EVT?[53340]',
+        effect: { CHR: 2, MNY: 1 },
+    },
+    {
+        id: 53341,
+        event: '会场上有人提议，让你先说。没人反对。',
+        grade: 3,
+        include: 'EVT?[53340]&AGE>=60',
+        exclude: 'EVT?[53341]',
+        effect: { CHR: 2, SPR: 1 },
+    },
+    {
+        id: 53342,
+        event: '两个国家在你面前吵了起来，最后都看向你。',
+        grade: 3,
+        include: 'EVT?[53341]&AGE>=61',
+        exclude: 'EVT?[53342]',
+        effect: { CHR: 2, INT: 1 },
+    },
+    {
+        id: 53343,
+        event: '五常的电话打到你这里，你把时间约在了第二天。',
+        grade: 3,
+        include: 'EVT?[53342]&AGE>=62',
+        exclude: 'EVT?[53343]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53344,
+        event: '联合国大会上，你发言时，会场安静得能听见翻纸的声音。',
+        grade: 3,
+        include: 'EVT?[53343]&AGE>=64',
+        exclude: 'EVT?[53344]',
+        effect: { CHR: 3, SPR: 1 },
+    },
+    {
+        id: 53345,
+        event: '印度成为联合国第六常，你投了赞成票。',
+        grade: 3,
+        include: 'EVT?[53344]&EVT?[11432]&AGE>=66',
+        exclude: 'EVT?[53345]',
+        effect: { CHR: 2, MNY: 2 },
+    },
+    {
+        id: 53346,
+        event: '你成了联合国里说话最算数的人。',
+        grade: 3,
+        include: 'EVT?[53344]&AGE>=68',
+        exclude: 'EVT?[53346]',
+        effect: { CHR: 3, SPR: 2 },
+    },
+    {
+        id: 53347,
+        event: '秘书长的位子空出来那天，很多人给你打电话。',
+        grade: 3,
+        include: 'EVT?[53346]&AGE>=70',
+        exclude: 'EVT?[53347]',
+        effect: { CHR: 2, MNY: 1 },
+    },
+    {
+        id: 53348,
+        event: '你没去。你推荐了一个更听话的人。',
+        grade: 3,
+        include: 'EVT?[53347]&AGE>=72',
+        exclude: 'EVT?[53348]',
+        effect: { CHR: 2, SPR: -1 },
+    },
+    {
+        id: 53349,
+        event: '各国的地图上，都开始标你常去的那几个地方。',
+        grade: 3,
+        include: 'EVT?[53346]&AGE>=74',
+        exclude: 'EVT?[53349]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53350,
+        event: '你卸任那天，联合国总部降了半旗。',
+        grade: 3,
+        include: 'EVT?[53348]&AGE>=78',
+        exclude: 'EVT?[53350]',
+        effect: { SPR: 2, CHR: 2 },
+    },
+```
+
+新增成就 1015~1026：第一排 / 私下见面 / 你先说 / 都看向你 / 五常 / 翻纸的声音 / 第六常 / 说话最算数 / 打电话 / 更听话的人 / 常去的地方 / 降半旗，条件分别挂 EVT?[53339~53350]。
+
 ## 2026-12-05 13:22 · 53337/53338 快乐改为下降
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
