@@ -255,11 +255,11 @@ describe('时间倒流联动（社区扩展 52901~52941）', () => {
         expect(check(52721, won, profile)).toBe(true)
     })
 
-    test('高考重考：失利 10237 + 倒流 11469 才能重填志愿，重考直接升好大学 52314', () => {
+    test('高考重考：失利 10237 + 倒流 11469 才能重填志愿，并按智力接清华/好大学', () => {
         expect(check(52912, stateWith([10237, 52911, 11469]), profile)).toBe(true)
         expect(check(52912, stateWith([10237, 11469]), profile)).toBe(false)
-        expect(trigger(52913, stateWith([52912], { intelligence: 9 }), profile).triggers).toEqual([52913, 52314])
-        expect(trigger(52913, stateWith([52912], { intelligence: 20 }), profile).triggers).toEqual([52913, 52314])
+        expect(trigger(52913, stateWith([52912], { intelligence: 9 }), profile).triggers).toEqual([52913, 52313])
+        expect(trigger(52913, stateWith([52912], { intelligence: 8 }), profile).triggers).toEqual([52913, 52314])
     })
 
     test('电竞重赛：进决赛后赢/输按权重抽，赢仍接原版夺冠 10193', () => {

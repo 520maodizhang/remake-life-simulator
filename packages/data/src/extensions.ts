@@ -398,7 +398,10 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[52912]',
         exclude: 'EVT?[52913]',
-        branch: [{ condition: 'EVT?[52912]', event: 52314 }],
+        branch: [
+            { condition: 'INT>=9', event: 52313 },
+            { condition: 'INT<9', event: 52314 },
+        ],
     },
     {
         id: 52921,
