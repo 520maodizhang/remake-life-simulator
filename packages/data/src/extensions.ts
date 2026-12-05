@@ -474,11 +474,12 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 52952,
-        event: '你还记得那年的考题。',
+        event: '你记得考题和范围。',
         grade: 1,
         include: 'EVT?[11468,11469,20390,20409]&EVT?[10101]',
         exclude: 'EVT?[52952]',
         effect: { INT: 2, SPR: 1 },
+        postEvent: '你刻苦训练，努力学习。',
     },
     {
         id: 52953,
@@ -488,6 +489,25 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[52953]',
         effect: { STR: 2, SPR: 1 },
         postEvent: '那一年你没病。',
+    },
+    // 比特币与彩票分开：彩票记得号码，立刻中奖；比特币记得会涨，先买进，
+    // 到 25 岁才涨、才加家境。买进本身不给钱，收益延后到 52955。
+    {
+        id: 52954,
+        event: '你记得比特币以后会涨。',
+        grade: 2,
+        include: 'EVT?[11468,11469,20390,20409]&AGE>=18',
+        exclude: 'EVT?[52954]',
+        postEvent: '你把钱都换成比特币。',
+    },
+    {
+        id: 52955,
+        event: '比特币涨了。',
+        grade: 2,
+        include: 'EVT?[52954]&AGE>=25',
+        exclude: 'EVT?[52955]',
+        effect: { MNY: 5 },
+        postEvent: '你把比特币卖了。',
     },
 ]
 
@@ -567,6 +587,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52951, 5],
     [52952, 5],
     [52953, 5],
+    [52954, 5],
+    [52955, 5],
 ])
 
 /**

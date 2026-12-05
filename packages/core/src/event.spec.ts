@@ -314,3 +314,37 @@ describe('倒流风味（社区扩展 52951~52953）', () => {
         expect(check(52952, trigger(52952, state, profile).state, profile)).toBe(false)
     })
 })
+
+describe('比特币与彩票的收益时点（社区扩展 52951 / 52954 / 52955）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (events: number[], age = 30) =>
+        produce(
+            createState({ charm: 0, intelligence: 0, strength: 0, money: 0, spirit: 5 }, []),
+            draft => {
+                draft.props.current.age = age
+                draft.events = new Set(events)
+            },
+        )
+
+    test('彩票记得号码，触发当场就加家境', () => {
+        expect(trigger(52951, stateWith([11468]), profile).state.props.current.money).toBe(5)
+    })
+
+    test('比特币买进当场不给钱，成年后才进池', () => {
+        expect(trigger(52954, stateWith([11468]), profile).state.props.current.money).toBe(0)
+        expect(check(52954, stateWith([11468], 17), profile)).toBe(false)
+        expect(check(52954, stateWith([11468], 18), profile)).toBe(true)
+    })
+
+    test('比特币必须买过且满 25 岁才涨，涨了才加家境', () => {
+        expect(check(52955, stateWith([52954], 24), profile)).toBe(false)
+        expect(check(52955, stateWith([52954], 25), profile)).toBe(true)
+        expect(check(52955, stateWith([11468], 30), profile)).toBe(false)
+        expect(trigger(52955, stateWith([52954], 25), profile).state.props.current.money).toBe(5)
+    })
+})
