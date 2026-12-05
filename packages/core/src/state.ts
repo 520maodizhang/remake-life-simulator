@@ -154,7 +154,29 @@ export function createFlatState(game: GameState, profile: ProfileState) {
 
 export function propsEffect(hlp: HLProperties, effect: Partial<Properties>) {
     return produce(hlp, draft => {
+        // set 是"赋值覆盖"，先于增减应用：例如被诺贝尔附体后属性整体变成分值。
+        // 原版词条没有 set，此分支对现有数据零影响。
+        const set = (effect as Partial<Properties> & {
+            set?: Partial<Properties>
+        }).set
+        if (set) {
+            for (const key in set) {
+                const prop = key as keyof Properties
+                const value = set[prop]!
+                if (value === undefined) continue
+                draft.current[prop] = value
+                draft.highest[prop] = Math.max(
+                    draft.highest[prop],
+                    draft.current[prop],
+                )
+                draft.lowest[prop] = Math.min(
+                    draft.lowest[prop],
+                    draft.current[prop],
+                )
+            }
+        }
         for (const key in effect) {
+            if (key === 'set') continue
             const prop = key as keyof Properties
             const value = effect[prop]!
             draft.current[prop] += value

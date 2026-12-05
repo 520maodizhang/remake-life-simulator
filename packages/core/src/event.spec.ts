@@ -36,6 +36,47 @@ describe('Event', () => {
         expect(result.state.events).toEqual(new Set([10003, 10000]))
         expect(result.triggers).toEqual([10003, 10000])
     })
+
+    test('set 赋值：诺贝尔附体（52720）把属性整体改写而非叠加', () => {
+        const result = trigger(
+            52720,
+            createState({ ...allocation, charm: 9, intelligence: 10, strength: 8, money: 2 }, []),
+            profile,
+        )
+        const p = result.state.props.current
+        expect(p.charm).toBe(5)
+        expect(p.intelligence).toBe(6)
+        expect(p.strength).toBe(3)
+        expect(p.money).toBe(6)
+        expect(p.spirit).toBe(5) // 未 set 的属性不变
+    })
+
+    test('effect 叠加：吃到诺贝尔（52721）在原有属性上相加', () => {
+        const result = trigger(
+            52721,
+            createState({ ...allocation, charm: 1, intelligence: 2, strength: 1, money: 0 }, []),
+            profile,
+        )
+        const p = result.state.props.current
+        expect(p.charm).toBe(6)
+        expect(p.intelligence).toBe(8)
+        expect(p.strength).toBe(4)
+        expect(p.money).toBe(6)
+    })
+
+    test('亡灵事件只在得奖后进池，且两条互斥', () => {
+        const base = createState({ ...allocation, charm: 2, intelligence: 3, strength: 4, money: 1 }, [])
+        expect(check(52720, base, profile)).toBe(false)
+        expect(check(52721, base, profile)).toBe(false)
+
+        const won = trigger(10679, base, profile).state
+        expect(won.events.has(10679)).toBe(true)
+        expect(check(52720, won, profile)).toBe(true)
+        expect(check(52721, won, profile)).toBe(true)
+
+        const possessed = trigger(52720, won, profile).state
+        expect(check(52721, possessed, profile)).toBe(false)
+    })
 })
 
 describe('属性判定分支（社区扩展 50020）', () => {

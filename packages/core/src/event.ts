@@ -35,6 +35,16 @@ export function trigger(
         if (effect.STR) pe.strength = effect.STR
         if (effect.MNY) pe.money = effect.MNY
         if (effect.SPR) pe.spirit = effect.SPR
+        if (effect.set) {
+            const src = effect.set
+            const dst: Partial<Properties> = {}
+            if (src.CHR !== undefined) dst.charm = src.CHR
+            if (src.INT !== undefined) dst.intelligence = src.INT
+            if (src.STR !== undefined) dst.strength = src.STR
+            if (src.MNY !== undefined) dst.money = src.MNY
+            if (src.SPR !== undefined) dst.spirit = src.SPR
+            ;(pe as Partial<Properties> & { set?: Partial<Properties> }).set = dst
+        }
         draft.props = propsEffect(draft.props, pe)
     })
     const flatState = createFlatState(newState, profile)

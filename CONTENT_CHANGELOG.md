@@ -13,6 +13,67 @@
 
 ---
 
+## 2026-12-05 08:48 · 新增诺贝尔亡灵支线（2 事件 / 2 成就），给原版"诺贝尔奖复活"补一段传说；引擎新增事件效果 set 赋值字段
+
+改动文件：`packages/data/src/extensions.ts`（新增事件 / 成就 / 权重）、`packages/data/src/event.types.ts`（EventEffect 加 `set` 字段与转换器）、`packages/core/src/state.ts`、`packages/core/src/event.ts`（触发链路支持赋值）、`packages/core/src/event.spec.ts`（2 项测试）。
+
+边界：原版词条零改动。原版天赋 2024「诺贝尔奖」的复活逻辑写在死亡事件 10000 的 branch 里（`TLT?[2024]&EVT?[10679,10680,10681]` → 11504），未动。只新增得奖之后的 flavor 事件解释"奖章里的亡灵"。
+
+验证：`pnpm typecheck` / `pnpm test`（68 pass，含新增 2 项）/ `pnpm lint` / `pnpm build:web` 通过。
+
+### 一、新增事件（2 条，原文照抄）
+
+改动前：无此二事件。改动后：
+
+```ts
+{
+    id: 52720,
+    event: '奖杯里住着一位脾气不好的瑞典亡灵。他嫌你活得太复杂，没打招呼就接管了这具身体——从此你的才华、容貌、体质和钱包，全都变得和他生前一模一样。你试图抗议，但一个死了百年的人显然更有话语权。',
+    grade: 3,
+    include: 'EVT?[10679,10680,10681]',
+    exclude: 'EVT?[52720,52721]',
+    effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
+},
+{
+    id: 52721,
+    event: '你盯着金灿灿的奖章看了很久，最后一口咬了下去。牙齿崩了，但你确实吸收了诺贝尔先生的一部分——他的头脑、他的家境、他那不太行的体质，全都成了你的。唯一的副作用是，从此打嗝都带点火药味。',
+    grade: 2,
+    include: 'EVT?[10679,10680,10681]',
+    exclude: 'EVT?[52720,52721]',
+    effect: { CHR: 5, INT: 6, STR: 3, MNY: 6 },
+},
+```
+
+诺贝尔本人属性取 `snapshots/character.json` 的 77 号人物：`CHR5 / INT6 / STR3 / MNY6`。`52720` 用新 `set` 字段把属性**整体改写**成这组值（覆写旧值），`52721` 用原版 `effect` 在原属性上**叠加**这组值——两条分支对应"被附体"与"吃到"两种设定。
+
+### 二、新增成就（2 条，原文照抄）
+
+改动前：无。改动后：
+
+```ts
+{ id: 952, name: '借尸还魂', description: '奖杯里那位瑞典人没打招呼就住了进来', grade: 3, condition: 'EVT?[52720]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+{ id: 953, name: '火药味', description: '把诺贝尔奖章吃了，从此打嗝都带硝烟', grade: 2, condition: 'EVT?[52721]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+### 三、新增权重（原文照抄）
+
+改动前：权重表末尾为 `[52714, 15000],`。改动后在后面追加：
+
+```ts
+    // 诺贝尔亡灵只在得奖后生效（include 命中才进池），不稀释别人。
+    // 得奖本身就是小概率，这里给低权重让"附体/吃到"成为偶发彩蛋。
+    [52720, 3],
+    [52721, 6],
+```
+
+两条事件靠 `exclude: 'EVT?[52720,52721]'` 互斥，任一触发后另一条不再进池；权重 3:6 表示得奖后"吃到"约为"附体"的两倍常见。
+
+### 四、引擎改动（非词条，但一并记录）
+
+`EventEffect` 新增可选 `set` 字段（`CHR/INT/STR/MNY/SPR` 直接赋值），与原有增减字段语义不同。原版词条均无 `set`，行为零影响。`set` 先于增减应用，`set` 未列出的属性保持不变。
+
+---
+
 ## 2026-12-05 04:57 · 落地 E1 天才少年线与 E5 航天线（19 事件 / 2 天赋 / 6 成就），并按实测修正 6 处方案设定
 
 改动文件：`packages/data/src/extensions.ts`（新增词条）、`packages/data/src/index.ts`（新增成就合并通道）

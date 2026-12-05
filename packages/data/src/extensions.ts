@@ -171,6 +171,28 @@ export const extendedEvents: Event[] = [
     { id: 52712, event: '发射那天，家里人挤在电视机前，谁都没说话。', grade: 3, include: 'EVT?[52702]', exclude: 'EVT?[52712]', effect: { SPR: 3, MNY: 1 } },
     { id: 52713, event: '在轨的第七天，你一天里看了十六次日落。', grade: 3, include: 'EVT?[52712]', exclude: 'EVT?[52713]', effect: { SPR: 4 } },
     { id: 52714, event: '体检报告上写着脊柱的问题。你的飞行生涯到这儿。', grade: 1, include: 'EVT?[52703]', exclude: 'EVT?[52714]', effect: { STR: -2, MNY: 1 } },
+
+    // ——— 诺贝尔亡灵（原版天赋 2024 得奖线的风味事件）———
+    // 原版只写"得过诺贝尔奖可复活一次"，没交代为什么。这里补一段亡灵传说：
+    // 得奖之后，奖章里的那位瑞典人可能找上门来。两条互斥，各凭权重抽取。
+    // 附体 = 属性整体改写成诺贝尔本人的数值（CHR5/INT6/STR3/MNY6）；
+    // 吃到 = 在他的基础上叠加。触发条件只挂"得过奖"，不强制天赋 2024。
+    {
+        id: 52720,
+        event: '奖杯里住着一位脾气不好的瑞典亡灵。他嫌你活得太复杂，没打招呼就接管了这具身体——从此你的才华、容貌、体质和钱包，全都变得和他生前一模一样。你试图抗议，但一个死了百年的人显然更有话语权。',
+        grade: 3,
+        include: 'EVT?[10679,10680,10681]',
+        exclude: 'EVT?[52720,52721]',
+        effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
+    },
+    {
+        id: 52721,
+        event: '你盯着金灿灿的奖章看了很久，最后一口咬了下去。牙齿崩了，但你确实吸收了诺贝尔先生的一部分——他的头脑、他的家境、他那不太行的体质，全都成了你的。唯一的副作用是，从此打嗝都带点火药味。',
+        grade: 2,
+        include: 'EVT?[10679,10680,10681]',
+        exclude: 'EVT?[52720,52721]',
+        effect: { CHR: 5, INT: 6, STR: 3, MNY: 6 },
+    },
 ]
 
 /**
@@ -213,6 +235,10 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52712, 20000],
     [52713, 20000],
     [52714, 15000],
+    // 诺贝尔亡灵只在得奖后生效（include 命中才进池），不稀释别人。
+    // 得奖本身就是小概率，这里给低权重让"附体/吃到"成为偶发彩蛋。
+    [52720, 3],
+    [52721, 6],
 ])
 
 /**
@@ -229,4 +255,6 @@ export const extendedAchievements: Achievement[] = [
     { id: 949, name: '上天', description: '发射那天，家里人挤在电视机前，谁都没说话', grade: 3, condition: 'EVT?[52712]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 950, name: '出舱', description: '一天里看了十六次日落', grade: 3, condition: 'EVT?[52713]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 951, name: '停飞', description: '体检报告上写着脊柱的问题', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 952, name: '借尸还魂', description: '奖杯里那位瑞典人没打招呼就住了进来', grade: 3, condition: 'EVT?[52720]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 953, name: '火药味', description: '把诺贝尔奖章吃了，从此打嗝都带硝烟', grade: 2, condition: 'EVT?[52721]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

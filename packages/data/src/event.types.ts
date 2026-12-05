@@ -17,6 +17,18 @@ export type EventEffect = {
     readonly LIF?: number
     /** 年龄变化 */
     readonly AGE?: number
+    /**
+     * 属性直接赋值（覆盖当前值），用于"变成某人的属性"这类剧情。
+     * 与上面的增减字段不同：这里是 setValue 而非 addValue。
+     * 原版词条不使用此字段，仅扩展剧情线使用。
+     */
+    readonly set?: {
+        readonly CHR?: number
+        readonly INT?: number
+        readonly STR?: number
+        readonly MNY?: number
+        readonly SPR?: number
+    }
 }
 
 /** 分支路线 */
@@ -59,6 +71,17 @@ export const transformers = {
     effect: (val: any) => {
         if (!val) return
         for (const key in val) {
+            if (key === 'set') {
+                const set = val[key]
+                if (set && typeof set === 'object') {
+                    for (const sk in set) {
+                        set[sk] = Number(set[sk])
+                        if (isNaN(set[sk]))
+                            throw new Error(`Invalid set value: ${sk}=${set[sk]}`)
+                    }
+                }
+                continue
+            }
             val[key] = Number(val[key])
             if (isNaN(val[key]))
                 throw new Error(`Invalid property value: ${key}=${val[key]}`)
