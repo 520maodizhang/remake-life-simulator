@@ -864,11 +864,48 @@ export const extendedEvents: Event[] = [
         effect: { SPR: 2 },
     },
 
-    // ——— 官员线（53501~53512）———
-    // 天赋 1116 为人民服务专属，与红的传承无关（用户明确）。
-    // 原版 11127 考上公务员是入口，升官链走 attribute + 年龄自动判定，
-    // 落马分叉写的是被陷害、暗算，不是真受贿。
-    // 每级结果是 NoRandom，由上一级 branch 触发；条件不满足就止步本级。
+    // ——— 红传承高位线（53305~53308）———
+    // 只写虚构单位与职级，不写现实政治头衔。关键岗位留给 9332，
+    // 1116 的普通人线最高只到科室负责人/借调/闲职。
+    {
+        id: 53305,
+        event: '家里给你安排了一个关键岗位。',
+        grade: 3,
+        include: 'TLT?[9332]&AGE>=28',
+        exclude: 'EVT?[53305]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53306,
+        event: '会上没人问你的意见，但都看向你。',
+        grade: 3,
+        include: 'EVT?[53305]&AGE>=38',
+        exclude: 'EVT?[53306]',
+        effect: { CHR: 2 },
+    },
+    {
+        id: 53307,
+        event: '你成了那个最后拍板的人。',
+        grade: 3,
+        include: 'EVT?[53306]&AGE>=45',
+        exclude: 'EVT?[53307]',
+        effect: { MNY: 3, SPR: 2 },
+    },
+    {
+        id: 53308,
+        event: '文件递上来，你签了字。',
+        grade: 3,
+        include: 'EVT?[53307]&AGE>=52',
+        exclude: 'EVT?[53308]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+
+    // ——— 官员线（53501~53523）———
+    // 天赋 1116 为人民服务专属，与红的传承无关。
+    // 原版 11127 考上公务员是入口；普通人只有三条上升路：
+    // 熬资历、送钱、被异性上司赏识。中途会被举报或被伴侣发现，
+    // 伴侣原谅和不原谅都掉快乐，只是掉的多少不同。
+    // 全程用虚构单位与职级，不写现实政治头衔。
     {
         id: 53501,
         event: '你被分到了基层。',
@@ -877,18 +914,18 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[53501]',
         effect: { SPR: 1 },
         branch: [
-            { condition: 'INT>=7&CHR>=6', event: 53502 },
-            { condition: 'INT<7|CHR<6', event: 53510 },
+            { condition: 'MNY>=7', event: 53513 },
+            { condition: 'CHR>=8', event: 53516 },
+            { condition: 'INT>=7', event: 53502 },
+            { condition: 'MNY<7&CHR<8&INT<7', event: 53523 },
         ],
     },
-    // 升迁链每一级都是可抽事件：include 挂前一级 + 年龄/属性门槛，
-    // exclude 靠自己 ID 防止重复。这样一年最多升一级，逐级推进。
-    // 不用 branch 连锁——那会在同一年把整条链一次跑完。
+    // 熬资历：最慢，但最干净。每一级挂前一级 + 年龄/属性，逐年进池。
     {
         id: 53502,
-        event: '基层两年，你见过不少人。',
+        event: '基层两年，你见了不少人。',
         grade: 2,
-        include: 'EVT?[53501]',
+        include: 'EVT?[53501]&EVT![53513,53516,53523]',
         exclude: 'EVT?[53502]',
         effect: { INT: 1 },
     },
@@ -904,64 +941,143 @@ export const extendedEvents: Event[] = [
         id: 53504,
         event: '你被列进了后备名单。',
         grade: 2,
-        include: 'EVT?[53503]&AGE>=28',
+        include: 'EVT?[53503]&AGE>=30',
         exclude: 'EVT?[53504]',
     },
     {
         id: 53505,
-        event: '你当上了镇党委书记。',
+        event: '你熬成了科室负责人。',
         grade: 2,
-        include: 'EVT?[53504]&AGE>=30',
+        include: 'EVT?[53504]&AGE>=35',
         exclude: 'EVT?[53505]',
         effect: { MNY: 2, SPR: 1 },
     },
     {
         id: 53506,
-        event: '你进了县委班子。',
+        event: '上级单位借调你帮忙。',
         grade: 2,
-        include: 'EVT?[53505]&AGE>=38&INT>=9',
+        include: 'EVT?[53505]&AGE>=45&INT>=9',
         exclude: 'EVT?[53506]',
-        effect: { MNY: 2 },
+        effect: { MNY: 1 },
     },
     {
         id: 53507,
-        event: '你当上了市委书记。',
-        grade: 3,
-        include: 'EVT?[53506]&AGE>=45&CHR>=8',
+        event: '你在借调的岗位上留了下来。',
+        grade: 2,
+        include: 'EVT?[53506]&AGE>=50',
         exclude: 'EVT?[53507]',
-        effect: { MNY: 3, SPR: 1 },
+        effect: { MNY: 1, SPR: 1 },
     },
     {
         id: 53508,
-        event: '你当上了省委书记。',
-        grade: 3,
-        include: 'EVT?[53507]&AGE>=52&MNY>=10',
+        event: '你没等到借调，成了单位里最老的那个人。',
+        grade: 2,
+        include: 'EVT?[53505]&AGE>=55&EVT![53506]',
         exclude: 'EVT?[53508]',
-        effect: { MNY: 3 },
+        effect: { SPR: 1 },
     },
     {
         id: 53509,
-        event: '你当选了主席。',
-        grade: 3,
-        include: 'EVT?[53508]&AGE>=58&INT>=12&CHR>=10',
+        event: '退休那天，单位给你开了个小会。',
+        grade: 2,
+        include: 'EVT?[53507]&AGE>=58',
         exclude: 'EVT?[53509]',
-        effect: { MNY: 5, SPR: 3 },
+        effect: { SPR: 2 },
     },
+    // 送钱：起步快，旧账也来得快。
+    {
+        id: 53513,
+        event: '你把奖金装进信封，放在桌上。',
+        grade: 2,
+        include: 'EVT?[53501]&MNY>=7',
+        exclude: 'EVT?[53513]',
+        effect: { MNY: -2, SPR: -1 },
+    },
+    {
+        id: 53514,
+        event: '你被调去了好一点的岗位。',
+        grade: 2,
+        include: 'EVT?[53513]&AGE>=30',
+        exclude: 'EVT?[53514]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53515,
+        event: '有人开始翻旧账。',
+        grade: 2,
+        include: 'EVT?[53514]&AGE>=38',
+        exclude: 'EVT?[53515]',
+        effect: { SPR: -1 },
+    },
+    // 上司赏识：不说破，但都知道是怎么回事。
+    {
+        id: 53516,
+        event: '异性上司总在下班后找你谈话。',
+        grade: 2,
+        include: 'EVT?[53501]&CHR>=8',
+        exclude: 'EVT?[53516]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53517,
+        event: '你知道他要看的不是报表。',
+        grade: 2,
+        include: 'EVT?[53516]&AGE>=28',
+        exclude: 'EVT?[53517]',
+        effect: { MNY: 1, SPR: -1 },
+    },
+    {
+        id: 53518,
+        event: '你被调到了上司身边。',
+        grade: 3,
+        include: 'EVT?[53517]&AGE>=32',
+        exclude: 'EVT?[53518]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53519,
+        event: '伴侣看到了那条消息。',
+        grade: 2,
+        include: 'EVT?[53517]&EVT?[10229,10235,10236,10611,10612,11093,11171]&AGE>=33',
+        exclude: 'EVT?[53519]',
+        effect: { SPR: -2 },
+        branch: [
+            { condition: 'CHR>=8', event: 53521 },
+            { condition: 'CHR<8', event: 53522 },
+        ],
+    },
+    {
+        id: 53521,
+        event: '对方说，先别告诉你妈。',
+        grade: 1,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53521]',
+        effect: { SPR: -1 },
+    },
+    {
+        id: 53522,
+        event: '你把手机摔了，谁也没再提。',
+        grade: 0,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53522]',
+        effect: { SPR: -3, CHR: -1 },
+    },
+    // 举报：送钱与上司赏识两条捷径共用，都是真风险，不是冤枉。
     {
         id: 53510,
         event: '有人举报了你。',
         grade: 2,
-        include: 'EVT?[53501]',
+        include: '(EVT?[53514]|EVT?[53517])&AGE>=40',
         exclude: 'EVT?[53510]',
         effect: { SPR: -2 },
     },
     {
         id: 53511,
-        event: '查了半年，是有人暗算你。',
+        event: '查了半年，有些事说不清。',
         grade: 2,
         include: 'EVT?[53510]',
         exclude: 'EVT?[53511]',
-        effect: { SPR: -3, CHR: -1 },
+        effect: { SPR: -3, MNY: -2, CHR: -1 },
     },
     {
         id: 53512,
@@ -970,6 +1086,15 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53511]',
         exclude: 'EVT?[53512]',
         effect: { SPR: -2, MNY: -2 },
+    },
+    // 没本钱也没门路：留在原地，也是一种现实。
+    {
+        id: 53523,
+        event: '你在基层一待就是十年。',
+        grade: 1,
+        include: 'EVT?[53501]&MNY<7&CHR<8&INT<7',
+        exclude: 'EVT?[53523]',
+        effect: { SPR: -1 },
     },
 ]
 
@@ -1066,6 +1191,10 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53302, 2500],
     [53303, 2500],
     [53304, 2500],
+    [53305, 2500],
+    [53306, 2500],
+    [53307, 2500],
+    [53308, 2500],
     [53401, 2500],
     [53402, 2500],
     [53403, 2500],
@@ -1079,9 +1208,9 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53411, 2500],
     [53412, 2500],
     // 官员线入口只在 TLT?[1116] + 考上公务员后命中。
-    // 53501 一次性分叉到升迁线(53502)或陷害线(53510)，之后每级靠
-    // include 挂前一级 + 年龄门槛逐年进池，一年最多升一级。
-    // 两条线权重相同，所以升官和被陷害各约一半——用户要的分叉。
+    // 53501 一次性分叉到熬资历(53502)/送钱(53513)/上司赏识(53516)/留在基层(53523)。
+    // 之后每级靠 include 挂前一级 + 年龄门槛逐年进池，一年最多升一级。
+    // 所有事件都只在天赋命中或前一级达成后进池，不稀释公共事件池。
     [53501, 2500],
     [53502, 2500],
     [53503, 2500],
@@ -1094,6 +1223,16 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53510, 2500],
     [53511, 2500],
     [53512, 2500],
+    [53513, 2500],
+    [53514, 2500],
+    [53515, 2500],
+    [53516, 2500],
+    [53517, 2500],
+    [53518, 2500],
+    [53519, 2500],
+    [53521, 2500],
+    [53522, 2500],
+    [53523, 2500],
 ])
 
 /**
@@ -1140,8 +1279,14 @@ export const extendedAchievements: Achievement[] = [
     { id: 977, name: '世面', description: '大人带你见过一次世面', grade: 2, condition: 'EVT?[53302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 978, name: '王炸', description: '户口和家世，你都有', grade: 3, condition: 'EVT?[53401]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 979, name: '跟当年一样', description: '你进了人大附中，孩子也进了最好的学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    // 官员线：为人民服务专属，升到顶是主席，被陷害是另一条分叉。
-    { id: 980, name: '书记', description: '你当上了镇党委书记', grade: 2, condition: 'EVT?[53505]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 981, name: '主席', description: '你当选了主席', grade: 3, condition: 'EVT?[53509]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 982, name: '暗算', description: '查了半年，是有人害你', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 红传承高位只给 9332；1116 普通人最高只到虚构的科室负责人/借调/闲职。
+    { id: 983, name: '关键岗位', description: '家里给你安排了一个关键岗位', grade: 3, condition: 'EVT?[53305]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '拍板', description: '你成了那个最后拍板的人', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
+    { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 981, name: '借调', description: '上级单位借调你帮忙', grade: 2, condition: 'EVT?[53506]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 982, name: '查实', description: '查了半年，有些事说不清', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 985, name: '信封', description: '你把奖金装进信封，放在桌上', grade: 1, condition: 'EVT?[53513]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 987, name: '崩', description: '你把手机摔了，谁也没再提', grade: 0, condition: 'EVT?[53522]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
