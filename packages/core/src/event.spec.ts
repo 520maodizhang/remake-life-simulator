@@ -1,6 +1,7 @@
 import { expect, test, describe } from 'bun:test'
 import { createState } from './state'
 import { trigger, check } from './event'
+import { replacement } from './talent'
 import { enableMapSet, produce } from 'immer'
 enableMapSet()
 
@@ -446,5 +447,90 @@ describe('北京户口四阶段判定（社区扩展 53001~53036）', () => {
         for (const id of [53002, 53003, 53006, 53013, 53023, 53032, 53036]) {
             expect(check(id, stateWith(35, { talents: [1010] }), profile)).toBe(false)
         }
+    })
+})
+
+describe('红的传承绑定、王炸线与官员线（9332 / 53301~53512）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (
+        events: number[],
+        opts: {
+            age?: number
+            intelligence?: number
+            charm?: number
+            money?: number
+            spirit?: number
+            talents?: number[]
+        } = {},
+    ) =>
+        produce(
+            createState(
+                {
+                    charm: opts.charm ?? 0,
+                    intelligence: opts.intelligence ?? 0,
+                    strength: 0,
+                    money: opts.money ?? 0,
+                    spirit: opts.spirit ?? 5,
+                },
+                opts.talents ?? [],
+            ),
+            draft => {
+                draft.props.current.age = opts.age ?? 30
+                draft.events = new Set(events)
+            },
+        )
+
+    test('9332 绑定天龙人：抽到红传承时 replacement 自动补 1010', () => {
+        const r = replacement([9332])
+        expect([...r.talents].sort()).toEqual([1010, 9332])
+        expect(r.chains.get(9332)).toEqual([1010])
+    })
+
+    test('红传承单独事件只挂 9332；红档双钥匙事件要求天龙人也在', () => {
+        expect(check(53301, stateWith([], { age: 8, talents: [9332] }), profile)).toBe(true)
+        expect(check(53301, stateWith([], { age: 8, talents: [1010] }), profile)).toBe(false)
+        expect(check(53403, stateWith([], { age: 15, talents: [9332, 1010] }), profile)).toBe(true)
+        expect(check(53403, stateWith([], { age: 15, talents: [9332] }), profile)).toBe(false)
+    })
+
+    test('王炸线接双语幼儿园 10822 与人大附中 10946', () => {
+        expect(check(53401, stateWith([10822], { age: 8, talents: [9332, 1010] }), profile)).toBe(true)
+        expect(check(53401, stateWith([], { age: 8, talents: [9332, 1010] }), profile)).toBe(false)
+        expect(check(53407, stateWith([10946], { age: 15, talents: [9332, 1010] }), profile)).toBe(true)
+    })
+
+    test('官员线入口挂 1116 + 考上公务员 11127，按属性分升迁或被陷害', () => {
+        expect(check(53501, stateWith([11127], { talents: [1116] }), profile)).toBe(true)
+        expect(check(53501, stateWith([11127], { talents: [] }), profile)).toBe(false)
+        const able = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 8, charm: 7 }), profile)
+        expect(able.triggers).toEqual([53501, 53502])
+        const doomed = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 6 }), profile)
+        expect(doomed.triggers).toEqual([53501, 53510])
+    })
+
+    test('升官链按前一级 + 年龄/属性逐年进池，主席要求 INT>=12 & CHR>=10', () => {
+        expect(check(53503, stateWith([53502], { age: 26 }), profile)).toBe(true)
+        expect(check(53503, stateWith([53502], { age: 25 }), profile)).toBe(false)
+        expect(check(53503, stateWith([], { age: 30 }), profile)).toBe(false)
+        expect(check(53506, stateWith([53505], { age: 38, intelligence: 9 }), profile)).toBe(true)
+        expect(check(53506, stateWith([53505], { age: 38, intelligence: 8 }), profile)).toBe(false)
+        expect(check(53509, stateWith([53508], { age: 58, intelligence: 12, charm: 10 }), profile)).toBe(true)
+        expect(check(53509, stateWith([53508], { age: 58, intelligence: 11 }), profile)).toBe(false)
+        // 每一级只挂前一级，不会跳级
+        expect(check(53509, stateWith([], { age: 60 }), profile)).toBe(false)
+    })
+
+    test('被陷害分叉挂 53501，逐级进池，与升迁线互斥', () => {
+        expect(check(53510, stateWith([53501]), profile)).toBe(true)
+        expect(check(53511, stateWith([53510]), profile)).toBe(true)
+        expect(check(53512, stateWith([53511]), profile)).toBe(true)
+        expect(check(53511, stateWith([53502]), profile)).toBe(false)
+        // 陷害链不会自动触发，只进随机池
+        expect(check(53511, stateWith([53510, 53511]), profile)).toBe(false)
     })
 })

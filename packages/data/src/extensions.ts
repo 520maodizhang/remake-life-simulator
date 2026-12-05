@@ -57,6 +57,10 @@ export const extendedTalents: Talent[] = [
     { id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 2, max: 1, effect: { INT: 10, STR: 8 } },
     { id: 9330, name: '神童', description: '五岁就能看懂说明书，智力+5', grade: 2, max: 1, effect: { INT: 5 } },
     { id: 9331, name: '超忆症', description: '什么都忘不掉，智力+2 快乐-4。时光倒流后，你记得彩票的开奖号码', grade: 1, max: 1, effect: { INT: 2, SPR: -4 } },
+    // 红档钥匙：抽到它就必定同时拿到天龙人 1010，专供「王炸线」。
+    // replacement 是现成的盲盒机制，抽到 9332 时自动补一张 1010，
+    // 原版词条零改动。天龙人本身仍可单独出现，不影响原有北京户口线。
+    { id: 9332, name: '红的传承', description: '快乐+5。家里有些事，不必说得太明白', grade: 3, max: 1, effect: { SPR: 5 }, replacement: { talent: [[1010, 1]] }, exclude: [1012, 1013, 1014] },
 ]
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
@@ -722,6 +726,251 @@ export const extendedEvents: Event[] = [
         NoRandom: true,
         effect: { SPR: -2 },
     },
+
+    // ——— 红的传承单独事件（53301~53304）———
+    // 9332 自带的故事，只挂 TLT?[9332]。绑定天龙人后这些也会一起出现，
+    // 但两类事件分开写，将来绑定方式变了仍能各自成立。
+    {
+        id: 53301,
+        event: '你从小就知道，有些事不用问。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53301]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53302,
+        event: '大人带你见过一次世面。你没看懂，但记住了。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53302]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53303,
+        event: '同学家里是做什么的，你一眼就看得出来。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=12&AGE<22',
+        exclude: 'EVT?[53303]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53304,
+        event: '家里的事，你从不往外说。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=18',
+        exclude: 'EVT?[53304]',
+        effect: { SPR: 1 },
+    },
+
+    // ——— 王炸线（53401~53412）———
+    // 红传承 + 天龙人双钥匙。绑定后天龙人必在，但条件仍写双钥匙，
+    // 让这条线的归属在条件串里一眼可见。原版词条一个字不动。
+    {
+        id: 53401,
+        event: '双语幼儿园的学费单，你一次都没见过。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&EVT?[10822]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53401]',
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53402,
+        event: '园长记得你的名字，也记得你家里人的名字。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53402]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53403,
+        event: '你的同桌家里，也认识你家里人。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53403]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53404,
+        event: '老师问你长大想做什么。你说没想过。',
+        grade: 1,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53404]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53405,
+        event: '学校组织参观。你以前来过。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53405]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53406,
+        event: '有人想把孩子调到你那个班。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53406]',
+        effect: { MNY: 1 },
+    },
+    {
+        id: 53407,
+        event: '你的分数够了，家里也够。',
+        grade: 3,
+        include: 'TLT?[9332]&TLT?[1010]&EVT?[10946]',
+        exclude: 'EVT?[53407]',
+        effect: { INT: 2 },
+        postEvent: '你进了人大附中，跟当年一样。',
+    },
+    {
+        id: 53408,
+        event: '填志愿那天，没人催你。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=18&AGE<25',
+        exclude: 'EVT?[53408]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53409,
+        event: '第一份工作，家里没问你。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=22',
+        exclude: 'EVT?[53409]',
+        effect: { MNY: 2 },
+    },
+    {
+        id: 53410,
+        event: '同事管你叫某哥。你没纠正。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=22',
+        exclude: 'EVT?[53410]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53411,
+        event: '相亲对象家里，跟你家是世交。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=25&AGE<40',
+        exclude: 'EVT?[53411]',
+        effect: { CHR: 1, SPR: 1 },
+    },
+    {
+        id: 53412,
+        event: '孩子在最好的学校读书，跟当年的你一样。',
+        grade: 2,
+        include: 'TLT?[9332]&TLT?[1010]&AGE>=40&EVT?[10268,10269,10272,11240,10621]',
+        exclude: 'EVT?[53412]',
+        effect: { SPR: 2 },
+    },
+
+    // ——— 官员线（53501~53512）———
+    // 天赋 1116 为人民服务专属，与红的传承无关（用户明确）。
+    // 原版 11127 考上公务员是入口，升官链走 attribute + 年龄自动判定，
+    // 落马分叉写的是被陷害、暗算，不是真受贿。
+    // 每级结果是 NoRandom，由上一级 branch 触发；条件不满足就止步本级。
+    {
+        id: 53501,
+        event: '你被分到了基层。',
+        grade: 2,
+        include: 'TLT?[1116]&EVT?[11127]',
+        exclude: 'EVT?[53501]',
+        effect: { SPR: 1 },
+        branch: [
+            { condition: 'INT>=7&CHR>=6', event: 53502 },
+            { condition: 'INT<7|CHR<6', event: 53510 },
+        ],
+    },
+    // 升迁链每一级都是可抽事件：include 挂前一级 + 年龄/属性门槛，
+    // exclude 靠自己 ID 防止重复。这样一年最多升一级，逐级推进。
+    // 不用 branch 连锁——那会在同一年把整条链一次跑完。
+    {
+        id: 53502,
+        event: '基层两年，你见过不少人。',
+        grade: 2,
+        include: 'EVT?[53501]',
+        exclude: 'EVT?[53502]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53503,
+        event: '有人问你愿不愿意去更难的地方。',
+        grade: 2,
+        include: 'EVT?[53502]&AGE>=26',
+        exclude: 'EVT?[53503]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53504,
+        event: '你被列进了后备名单。',
+        grade: 2,
+        include: 'EVT?[53503]&AGE>=28',
+        exclude: 'EVT?[53504]',
+    },
+    {
+        id: 53505,
+        event: '你当上了镇党委书记。',
+        grade: 2,
+        include: 'EVT?[53504]&AGE>=30',
+        exclude: 'EVT?[53505]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53506,
+        event: '你进了县委班子。',
+        grade: 2,
+        include: 'EVT?[53505]&AGE>=38&INT>=9',
+        exclude: 'EVT?[53506]',
+        effect: { MNY: 2 },
+    },
+    {
+        id: 53507,
+        event: '你当上了市委书记。',
+        grade: 3,
+        include: 'EVT?[53506]&AGE>=45&CHR>=8',
+        exclude: 'EVT?[53507]',
+        effect: { MNY: 3, SPR: 1 },
+    },
+    {
+        id: 53508,
+        event: '你当上了省委书记。',
+        grade: 3,
+        include: 'EVT?[53507]&AGE>=52&MNY>=10',
+        exclude: 'EVT?[53508]',
+        effect: { MNY: 3 },
+    },
+    {
+        id: 53509,
+        event: '你当选了主席。',
+        grade: 3,
+        include: 'EVT?[53508]&AGE>=58&INT>=12&CHR>=10',
+        exclude: 'EVT?[53509]',
+        effect: { MNY: 5, SPR: 3 },
+    },
+    {
+        id: 53510,
+        event: '有人举报了你。',
+        grade: 2,
+        include: 'EVT?[53501]',
+        exclude: 'EVT?[53510]',
+        effect: { SPR: -2 },
+    },
+    {
+        id: 53511,
+        event: '查了半年，是有人暗算你。',
+        grade: 2,
+        include: 'EVT?[53510]',
+        exclude: 'EVT?[53511]',
+        effect: { SPR: -3, CHR: -1 },
+    },
+    {
+        id: 53512,
+        event: '你被调去了清闲岗位。',
+        grade: 1,
+        include: 'EVT?[53511]',
+        exclude: 'EVT?[53512]',
+        effect: { SPR: -2, MNY: -2 },
+    },
 ]
 
 /**
@@ -811,6 +1060,40 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53011, 2500],
     [53021, 2500],
     [53031, 2500],
+    // 红传承系只在 TLT?[9332] 命中时进池，不稀释别人。
+    // 红档本就极稀有且绑定天龙人，权重给足，抽到就能看见线。
+    [53301, 2500],
+    [53302, 2500],
+    [53303, 2500],
+    [53304, 2500],
+    [53401, 2500],
+    [53402, 2500],
+    [53403, 2500],
+    [53404, 2500],
+    [53405, 2500],
+    [53406, 2500],
+    [53407, 2500],
+    [53408, 2500],
+    [53409, 2500],
+    [53410, 2500],
+    [53411, 2500],
+    [53412, 2500],
+    // 官员线入口只在 TLT?[1116] + 考上公务员后命中。
+    // 53501 一次性分叉到升迁线(53502)或陷害线(53510)，之后每级靠
+    // include 挂前一级 + 年龄门槛逐年进池，一年最多升一级。
+    // 两条线权重相同，所以升官和被陷害各约一半——用户要的分叉。
+    [53501, 2500],
+    [53502, 2500],
+    [53503, 2500],
+    [53504, 2500],
+    [53505, 2500],
+    [53506, 2500],
+    [53507, 2500],
+    [53508, 2500],
+    [53509, 2500],
+    [53510, 2500],
+    [53511, 2500],
+    [53512, 2500],
 ])
 
 /**
@@ -851,4 +1134,14 @@ export const extendedAchievements: Achievement[] = [
     { id: 973, name: '留下', description: '你靠学历留在了北京', grade: 2, condition: 'EVT?[53033]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 974, name: '回老家', description: '户口本还留着', grade: 1, condition: 'EVT?[53035]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 975, name: '燕郊', description: '每天通勤两小时去北京上班', grade: 1, condition: 'EVT?[53036]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 红传承线：单独成就与王炸线节点。王炸线成就只挂一个汇总节点，
+    // 避免十几条事件刷屏；隐藏成就留给需要双钥匙才成立的节点。
+    { id: 976, name: '不用问', description: '你从小就知道，有些事不必问', grade: 2, condition: 'EVT?[53301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 977, name: '世面', description: '大人带你见过一次世面', grade: 2, condition: 'EVT?[53302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 978, name: '王炸', description: '户口和家世，你都有', grade: 3, condition: 'EVT?[53401]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 979, name: '跟当年一样', description: '你进了人大附中，孩子也进了最好的学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 官员线：为人民服务专属，升到顶是主席，被陷害是另一条分叉。
+    { id: 980, name: '书记', description: '你当上了镇党委书记', grade: 2, condition: 'EVT?[53505]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 981, name: '主席', description: '你当选了主席', grade: 3, condition: 'EVT?[53509]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 982, name: '暗算', description: '查了半年，是有人害你', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
