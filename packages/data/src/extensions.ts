@@ -914,11 +914,48 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[53305]',
         effect: { MNY: 2, CHR: 1 },
     },
+    // ——— 地方任职风险分支（53320~53323）———
+    // 做到省委书记/省长后，由属性自动判定是被现任拿下还是稳住，
+    // 玩家不参与选择。被拿下的人进不了后面的人大链，仕途断在这里。
+    {
+        id: 53320,
+        event: '你做上了省委书记，一方水土都归你管。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53305]&AGE>=32',
+        exclude: 'EVT?[53320]',
+        effect: { MNY: 2, CHR: 1 },
+        branch: [
+            { condition: 'INT>=8&CHR>=8', event: 53321 },
+            { condition: 'INT<8|CHR<8', event: 53322 },
+        ],
+    },
+    {
+        id: 53321,
+        event: '换届那关你稳稳过了，没人动得了你。',
+        grade: 3,
+        NoRandom: true,
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53322,
+        event: '现任上来后，第一个被拿下的就是你。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: -3, CHR: -2, SPR: -3 },
+    },
+    {
+        id: 53323,
+        event: '调查组进驻了你原来的办公室。',
+        grade: 2,
+        include: 'EVT?[53322]&AGE>=34',
+        exclude: 'EVT?[53323]',
+        effect: { SPR: -2, MNY: -2 },
+    },
     {
         id: 53306,
         event: '你主持召开了一次全国人民代表大会。',
         grade: 3,
-        include: 'EVT?[53305]&AGE>=38',
+        include: 'EVT?[53305,53321]&EVT![53322]&AGE>=38',
         exclude: 'EVT?[53306]',
         effect: { CHR: 2 },
     },
@@ -1385,6 +1422,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53316, 2500],
     [53317, 2500],
     [53305, 2500],
+    [53320, 2500],
+    [53323, 2500],
     [53306, 2500],
     [53318, 2500],
     [53319, 2500],
@@ -1504,6 +1543,8 @@ export const extendedAchievements: Achievement[] = [
     { id: 995, name: '没人敢惹', description: '别的小孩抢不过你，没人告诉你是为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 997, name: '总书记', description: '你成功当选了党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 998, name: '封疆', description: '你做上了省委书记，一方水土都归你管', grade: 2, condition: 'EVT?[53320]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 999, name: '被拿下', description: '现任上来后，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },

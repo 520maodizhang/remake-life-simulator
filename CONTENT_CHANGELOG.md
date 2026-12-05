@@ -2,6 +2,85 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:54 · 省委书记被现任拿下分支（53320~53323）
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求做"干着省委书记或者省长被现任拿下"的剧情，并设置条件判断。按项目铁律，用属性自动分叉，玩家不参与选择。原版词条零改动。
+
+改动前原文（`extensions.ts`，53305 之后直接是人大 53306）：
+```
+    {
+        id: 53306,
+        event: '你主持召开了一次全国人民代表大会。',
+        grade: 3,
+        include: 'EVT?[53305]&AGE>=38',
+        exclude: 'EVT?[53306]',
+        effect: { CHR: 2 },
+    },
+```
+
+改动后原文（`extensions.ts`，插入风险分支并改人大入口）：
+```
+    // ——— 地方任职风险分支（53320~53323）———
+    // 做到省委书记/省长后，由属性自动判定是被现任拿下还是稳住，
+    // 玩家不参与选择。被拿下的人进不了后面的人大链，仕途断在这里。
+    {
+        id: 53320,
+        event: '你做上了省委书记，一方水土都归你管。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53305]&AGE>=32',
+        exclude: 'EVT?[53320]',
+        effect: { MNY: 2, CHR: 1 },
+        branch: [
+            { condition: 'INT>=8&CHR>=8', event: 53321 },
+            { condition: 'INT<8|CHR<8', event: 53322 },
+        ],
+    },
+    {
+        id: 53321,
+        event: '换届那关你稳稳过了，没人动得了你。',
+        grade: 3,
+        NoRandom: true,
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53322,
+        event: '现任上来后，第一个被拿下的就是你。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: -3, CHR: -2, SPR: -3 },
+    },
+    {
+        id: 53323,
+        event: '调查组进驻了你原来的办公室。',
+        grade: 2,
+        include: 'EVT?[53322]&AGE>=34',
+        exclude: 'EVT?[53323]',
+        effect: { SPR: -2, MNY: -2 },
+    },
+    {
+        id: 53306,
+        event: '你主持召开了一次全国人民代表大会。',
+        grade: 3,
+        include: 'EVT?[53305,53321]&EVT![53322]&AGE>=38',
+        exclude: 'EVT?[53306]',
+        effect: { CHR: 2 },
+    },
+```
+
+权重表新增（改动前无，改动后）：
+```
+    [53320, 2500],
+    [53323, 2500],
+```
+
+成就新增（改动前无，改动后）：
+```
+    { id: 998, name: '封疆', description: '你做上了省委书记，一方水土都归你管', grade: 2, condition: 'EVT?[53320]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 999, name: '被拿下', description: '现任上来后，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:48 · 红二代幼儿期与当选主席/总书记线
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

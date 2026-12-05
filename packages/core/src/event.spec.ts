@@ -514,6 +514,25 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53309, stateWith([53308], { age: 56, talents: [9332] }), profile)).toBe(true)
     })
 
+    test('省委书记分支 53320 按 INT>=8&CHR>=8 自动分叉，稳住或被拿下', () => {
+        expect(check(53320, stateWith([53305], { age: 32, talents: [9332] }), profile)).toBe(true)
+        expect(check(53320, stateWith([53305], { age: 31, talents: [9332] }), profile)).toBe(false)
+        expect(check(53320, stateWith([53305], { age: 32, talents: [1116] }), profile)).toBe(false)
+        const safe = trigger(53320, stateWith([53305], { age: 32, talents: [9332], intelligence: 8, charm: 8 }), profile)
+        expect(safe.triggers).toEqual([53320, 53321])
+        const caught = trigger(53320, stateWith([53305], { age: 32, talents: [9332], intelligence: 7, charm: 8 }), profile)
+        expect(caught.triggers).toEqual([53320, 53322])
+        expect(caught.state.props.current.spirit).toBe(2)
+    })
+
+    test('被现任拿下后进不了人大链，稳住才能继续往上', () => {
+        expect(check(53306, stateWith([53305, 53321], { age: 39, talents: [9332] }), profile)).toBe(true)
+        expect(check(53306, stateWith([53305, 53322], { age: 39, talents: [9332] }), profile)).toBe(false)
+        expect(check(53323, stateWith([53322], { age: 34, talents: [9332] }), profile)).toBe(true)
+        expect(check(53323, stateWith([53322], { age: 33, talents: [9332] }), profile)).toBe(false)
+        expect(check(53323, stateWith([53321], { age: 34, talents: [9332] }), profile)).toBe(false)
+    })
+
     test('红二代幼儿期 53314~53317 只在对应年龄窗口、只挂 9332', () => {
         expect(check(53314, stateWith([], { age: 6, talents: [9332] }), profile)).toBe(true)
         expect(check(53314, stateWith([], { age: 3, talents: [9332] }), profile)).toBe(false)
