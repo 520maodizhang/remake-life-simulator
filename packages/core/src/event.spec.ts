@@ -206,3 +206,73 @@ describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737�
         expect(check(52737, nobody, profile)).toBe(true)
     })
 })
+
+describe('时间倒流联动（社区扩展 52901~52941）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (
+        events: number[],
+        opts: {
+            age?: number
+            intelligence?: number
+            spirit?: number
+            talents?: number[]
+        } = {},
+    ) =>
+        produce(
+            createState(
+                {
+                    charm: 0,
+                    intelligence: opts.intelligence ?? 0,
+                    strength: 0,
+                    money: 0,
+                    spirit: opts.spirit ?? 5,
+                },
+                opts.talents ?? [],
+            ),
+            draft => {
+                draft.props.current.age = opts.age ?? 30
+                draft.events = new Set(events)
+            },
+        )
+
+    test('目睹颁奖：INT>=15 且 25 岁后才进池', () => {
+        expect(check(52901, stateWith([], { intelligence: 15 }), profile)).toBe(true)
+        expect(check(52901, stateWith([], { intelligence: 14 }), profile)).toBe(false)
+        expect(check(52901, stateWith([], { intelligence: 15, age: 24 }), profile)).toBe(false)
+    })
+
+    test('抄论文链：目睹 + 倒流 11468 + 高智力，得奖后进诺贝尔亡灵池', () => {
+        expect(check(52902, stateWith([52901, 11468], { intelligence: 15 }), profile)).toBe(true)
+        expect(check(52902, stateWith([52901], { intelligence: 15 }), profile)).toBe(false)
+        const won = trigger(52904, stateWith([52903]), profile).state
+        expect(won.events.has(52904)).toBe(true)
+        expect(check(52720, won, profile)).toBe(true)
+        expect(check(52721, won, profile)).toBe(true)
+    })
+
+    test('高考重考：失利 10237 + 倒流 11469 才能重填志愿，并按智力接清华/好大学', () => {
+        expect(check(52912, stateWith([10237, 52911, 11469]), profile)).toBe(true)
+        expect(check(52912, stateWith([10237, 11469]), profile)).toBe(false)
+        expect(trigger(52913, stateWith([52912], { intelligence: 9 }), profile).triggers).toEqual([52913, 52313])
+        expect(trigger(52913, stateWith([52912], { intelligence: 8 }), profile).triggers).toEqual([52913, 52314])
+    })
+
+    test('电竞重赛：打过比赛 10192 + 倒流 11468，有永远的神就接原版夺冠 10193', () => {
+        expect(check(52922, stateWith([10192, 52921, 11468]), profile)).toBe(true)
+        expect(check(52922, stateWith([10192, 11468]), profile)).toBe(false)
+        expect(trigger(52923, stateWith([52922], { talents: [1039] }), profile).triggers).toEqual([52923, 10193])
+        expect(trigger(52923, stateWith([52922], { spirit: 3 }), profile).triggers).toEqual([52923, 52925])
+    })
+
+    test('转世带记忆：20409 + INT>=15；时间大道 20390 单独挂先知风味', () => {
+        expect(check(52931, stateWith([20409], { intelligence: 15 }), profile)).toBe(true)
+        expect(check(52931, stateWith([20409], { intelligence: 14 }), profile)).toBe(false)
+        expect(check(52932, stateWith([52931], { age: 20 }), profile)).toBe(true)
+        expect(check(52941, stateWith([20390]), profile)).toBe(true)
+    })
+})

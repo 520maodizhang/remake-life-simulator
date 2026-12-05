@@ -2,6 +2,174 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 10:15 · 时间倒流联动：四条倒流线（14 事件 / 5 成就），诺奖亡灵链接自创得奖
+
+改了 `packages/data/src/extensions.ts`。原版词条一个字没动；倒流节点 11468 / 11469 / 20390 / 20409、天赋 1133 / 1132 / 1134 / 1039、电竞 10192→10193、高考失利 10237、学术链 10674~10681、复活 11504 全部只读不碰。
+
+**用户拍板**：抄论文门槛 `INT>=15`；一次做四条倒流线（诺奖抄论文 / 高考重考 / 电竞重赛 / 转世带记忆，另加时间大道风味）。
+
+**关键约束**：原版 10679~10681 的 `include` 与复活 11504 的 branch 都锁死，不能改。所以"抄论文得奖"走自创 52904，再把我们自己的诺贝尔亡灵 52720 / 52721 的 `include` 扩到 52904；**不会**触发原版 11504 复活。倒流不清 `EVT`，所以"见过"会留着，这是联动基础。
+
+**改动前原文（52720 / 52721 的 include，逐字照抄）**：
+```
+        include: 'EVT?[10679,10680,10681]',
+```
+（两条事件各有一行此串。）
+
+**改动后原文（逐字照抄）**：
+```
+        include: 'EVT?[10679,10680,10681,52904]',
+```
+
+新增事件（52901~52941，改动前无）：
+```
+    {
+        id: 52901,
+        event: '你在电视上看完了诺贝尔奖颁奖典礼。',
+        grade: 2,
+        include: 'INT>=15&AGE>=25',
+        exclude: 'EVT?[52901]',
+        effect: { SPR: 1 },
+        postEvent: '获奖论文你记住了。',
+    },
+    {
+        id: 52902,
+        event: '你回到了颁奖之前。',
+        grade: 2,
+        include: 'EVT?[52901]&EVT?[11468]&INT>=15',
+        exclude: 'EVT?[52902]',
+    },
+    {
+        id: 52903,
+        event: '你把那篇论文抄了一遍，署上自己的名字。',
+        grade: 2,
+        include: 'EVT?[52902]',
+        exclude: 'EVT?[52903]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 52904,
+        event: '你获得了诺贝尔奖。',
+        grade: 3,
+        include: 'EVT?[52903]',
+        exclude: 'EVT?[52904]',
+        effect: { MNY: 1, SPR: 2 },
+    },
+    {
+        id: 52911,
+        event: '成绩单发下来，你看了很久。',
+        grade: 0,
+        include: 'EVT?[10237]',
+        exclude: 'EVT?[52911]',
+    },
+    {
+        id: 52912,
+        event: '你回到了十八岁。',
+        grade: 2,
+        include: 'EVT?[52911]&EVT?[11469]',
+        exclude: 'EVT?[52912]',
+    },
+    {
+        id: 52913,
+        event: '你把志愿表重新填了一遍。',
+        grade: 2,
+        include: 'EVT?[52912]',
+        exclude: 'EVT?[52913]',
+        branch: [
+            { condition: 'INT>=9', event: 52313 },
+            { condition: 'INT<9', event: 52314 },
+        ],
+    },
+    {
+        id: 52921,
+        event: '你把比赛录像看了很多遍。',
+        grade: 0,
+        include: 'EVT?[10192]',
+        exclude: 'EVT?[52921]',
+    },
+    {
+        id: 52922,
+        event: '你回到了赛季开始前。',
+        grade: 1,
+        include: 'EVT?[52921]&EVT?[11468]',
+        exclude: 'EVT?[52922]',
+    },
+    {
+        id: 52923,
+        event: '你重新打进了决赛。',
+        grade: 1,
+        include: 'EVT?[52922]',
+        exclude: 'EVT?[52923]',
+        branch: [
+            { condition: 'TLT?[1039]|SPR>6', event: 10193 },
+            { condition: 'TLT![1039]&SPR<=6', event: 52925 },
+        ],
+    },
+    {
+        id: 52925,
+        event: '你还是输了。这次你打得比上次好。',
+        grade: 0,
+        NoRandom: true,
+        effect: { SPR: 1 },
+    },
+    {
+        id: 52931,
+        event: '你记得上一世。',
+        grade: 2,
+        include: 'EVT?[20409]&INT>=15',
+        exclude: 'EVT?[52931]',
+        effect: { INT: 2, SPR: 1 },
+        postEvent: '你从很小就开始等一个人。',
+    },
+    {
+        id: 52932,
+        event: '你按记忆里的地址找过去。',
+        grade: 1,
+        include: 'EVT?[52931]&AGE>=20',
+        exclude: 'EVT?[52932]',
+        effect: { SPR: 2 },
+        postEvent: '他把你也认出来了。',
+    },
+    {
+        id: 52941,
+        event: '你在一百年前醒来。',
+        grade: 2,
+        include: 'EVT?[20390]',
+        exclude: 'EVT?[52941]',
+        effect: { SPR: 1 },
+        postEvent: '你知道这一百年会发生什么。',
+    },
+```
+
+权重表（追加在 `[52804, 6],` 之后）：
+```
+    [52901, 6],
+    [52902, 8],
+    [52903, 8],
+    [52904, 8],
+    [52911, 8],
+    [52912, 8],
+    [52913, 8],
+    [52921, 8],
+    [52922, 8],
+    [52923, 8],
+    [52931, 6],
+    [52932, 6],
+    [52941, 6],
+```
+（52925 是 `NoRandom` 子事件，不进权重表。）
+
+成就（追加在 962 之后）：
+```
+    { id: 963, name: '抄来的', description: '获奖论文你早就背下来了', grade: 2, condition: 'EVT?[52903]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 964, name: '重来一次', description: '志愿表重新填了一遍', grade: 2, condition: 'EVT?[52912]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 965, name: '重赛', description: '决赛又打了一场', grade: 1, condition: 'EVT?[52923]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 966, name: '记得', description: '你从很小就开始等一个人', grade: 2, condition: 'EVT?[52931]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 967, name: '先知', description: '你知道这一百年会发生什么', grade: 2, condition: 'EVT?[52941]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+---
+
 ## 2026-12-05 10:07 · 复活风味收紧：孩子去世并入护士兜底，删掉 52734 独占分叉
 
 改了 `packages/data/src/extensions.ts`。原版词条一个字没动。

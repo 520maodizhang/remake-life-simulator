@@ -181,7 +181,7 @@ export const extendedEvents: Event[] = [
         id: 52720,
         event: '诺贝尔的亡灵从奖章里出来，借走了你的身体。',
         grade: 3,
-        include: 'EVT?[10679,10680,10681]',
+        include: 'EVT?[10679,10680,10681,52904]',
         exclude: 'EVT?[52720,52721]',
         effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
         postEvent: '从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。',
@@ -190,7 +190,7 @@ export const extendedEvents: Event[] = [
         id: 52721,
         event: '你把诺贝尔奖章连带着诺贝尔老不死的灵魂咬下来一块，吞了。',
         grade: 2,
-        include: 'EVT?[10679,10680,10681]',
+        include: 'EVT?[10679,10680,10681,52904]',
         exclude: 'EVT?[52720,52721]',
         effect: { CHR: 5, INT: 6, STR: 3, MNY: 6 },
         postEvent: '从此打嗝都带着火药味。',
@@ -336,6 +336,132 @@ export const extendedEvents: Event[] = [
         effect: { SPR: -1 },
         postEvent: '你再也高兴不起来了。',
     },
+
+    /* -------------------------------------------------------------- *
+     * 时间倒流联动（52901~52941）
+     * 四条倒流节点各挂一条线，全部读原版事件/天赋当锚点，原版零改动：
+     *  - 11468 AGE-5（1133 时光倒流）→ 诺奖抄论文 / 电竞重赛
+     *  - 11469 AGE-50（1132 返老还童）→ 高考重考
+     *  - 20390 AGE-100（10387 时间大道）→ 先知风味
+     *  - 20409 AGE-500（1134 转世重修）→ 转世带记忆
+     * 倒流不清 EVT，所以"见过"会一直留着，这是联动的基础。
+     * -------------------------------------------------------------- */
+    {
+        id: 52901,
+        event: '你在电视上看完了诺贝尔奖颁奖典礼。',
+        grade: 2,
+        include: 'INT>=15&AGE>=25',
+        exclude: 'EVT?[52901]',
+        effect: { SPR: 1 },
+        postEvent: '获奖论文你记住了。',
+    },
+    {
+        id: 52902,
+        event: '你回到了颁奖之前。',
+        grade: 2,
+        include: 'EVT?[52901]&EVT?[11468]&INT>=15',
+        exclude: 'EVT?[52902]',
+    },
+    {
+        id: 52903,
+        event: '你把那篇论文抄了一遍，署上自己的名字。',
+        grade: 2,
+        include: 'EVT?[52902]',
+        exclude: 'EVT?[52903]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 52904,
+        event: '你获得了诺贝尔奖。',
+        grade: 3,
+        include: 'EVT?[52903]',
+        exclude: 'EVT?[52904]',
+        effect: { MNY: 1, SPR: 2 },
+    },
+    {
+        id: 52911,
+        event: '成绩单发下来，你看了很久。',
+        grade: 0,
+        include: 'EVT?[10237]',
+        exclude: 'EVT?[52911]',
+    },
+    {
+        id: 52912,
+        event: '你回到了十八岁。',
+        grade: 2,
+        include: 'EVT?[52911]&EVT?[11469]',
+        exclude: 'EVT?[52912]',
+    },
+    {
+        id: 52913,
+        event: '你把志愿表重新填了一遍。',
+        grade: 2,
+        include: 'EVT?[52912]',
+        exclude: 'EVT?[52913]',
+        branch: [
+            { condition: 'INT>=9', event: 52313 },
+            { condition: 'INT<9', event: 52314 },
+        ],
+    },
+    {
+        id: 52921,
+        event: '你把比赛录像看了很多遍。',
+        grade: 0,
+        include: 'EVT?[10192]',
+        exclude: 'EVT?[52921]',
+    },
+    {
+        id: 52922,
+        event: '你回到了赛季开始前。',
+        grade: 1,
+        include: 'EVT?[52921]&EVT?[11468]',
+        exclude: 'EVT?[52922]',
+    },
+    {
+        id: 52923,
+        event: '你重新打进了决赛。',
+        grade: 1,
+        include: 'EVT?[52922]',
+        exclude: 'EVT?[52923]',
+        branch: [
+            { condition: 'TLT?[1039]|SPR>6', event: 10193 },
+            { condition: 'TLT![1039]&SPR<=6', event: 52925 },
+        ],
+    },
+    {
+        id: 52925,
+        event: '你还是输了。这次你打得比上次好。',
+        grade: 0,
+        NoRandom: true,
+        effect: { SPR: 1 },
+    },
+    {
+        id: 52931,
+        event: '你记得上一世。',
+        grade: 2,
+        include: 'EVT?[20409]&INT>=15',
+        exclude: 'EVT?[52931]',
+        effect: { INT: 2, SPR: 1 },
+        postEvent: '你从很小就开始等一个人。',
+    },
+    {
+        id: 52932,
+        event: '你按记忆里的地址找过去。',
+        grade: 1,
+        include: 'EVT?[52931]&AGE>=20',
+        exclude: 'EVT?[52932]',
+        effect: { SPR: 2 },
+        postEvent: '他把你也认出来了。',
+    },
+    {
+        id: 52941,
+        event: '你在一百年前醒来。',
+        grade: 2,
+        include: 'EVT?[20390]',
+        exclude: 'EVT?[52941]',
+        effect: { SPR: 1 },
+        postEvent: '你知道这一百年会发生什么。',
+    },
 ]
 
 /**
@@ -397,6 +523,20 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52802, 8],
     [52803, 8],
     [52804, 6],
+    // 倒流联动只在原版锚点命中后进池；INT>=15 的诺奖链不稀释别人。
+    [52901, 6],
+    [52902, 8],
+    [52903, 8],
+    [52904, 8],
+    [52911, 8],
+    [52912, 8],
+    [52913, 8],
+    [52921, 8],
+    [52922, 8],
+    [52923, 8],
+    [52931, 6],
+    [52932, 6],
+    [52941, 6],
 ])
 
 /**
@@ -424,4 +564,9 @@ export const extendedAchievements: Achievement[] = [
     { id: 960, name: '教子有方', description: '孩子的成绩慢慢跟了上来', grade: 1, condition: 'EVT?[52801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 961, name: '望子成龙', description: '家里不宽裕，钱都花在孩子的功课上', grade: 1, condition: 'EVT?[52803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 962, name: '管不了', description: '孩子不听你的话，你也没能力管教', grade: 0, condition: 'EVT?[52802]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 963, name: '抄来的', description: '获奖论文你早就背下来了', grade: 2, condition: 'EVT?[52903]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 964, name: '重来一次', description: '志愿表重新填了一遍', grade: 2, condition: 'EVT?[52912]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 965, name: '重赛', description: '决赛又打了一场', grade: 1, condition: 'EVT?[52923]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 966, name: '记得', description: '你从很小就开始等一个人', grade: 2, condition: 'EVT?[52931]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 967, name: '先知', description: '你知道这一百年会发生什么', grade: 2, condition: 'EVT?[52941]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
