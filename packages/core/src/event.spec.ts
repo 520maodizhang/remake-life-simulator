@@ -450,7 +450,7 @@ describe('北京户口四阶段判定（社区扩展 53001~53036）', () => {
     })
 })
 
-describe('红的传承绑定、王炸线与官员线（9332 / 53301~53523）', () => {
+describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', () => {
     const profile = {
         times: 0,
         talents: new Set([]),
@@ -504,12 +504,14 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53523）', (
         expect(check(53407, stateWith([10946], { age: 15, talents: [9332, 1010] }), profile)).toBe(true)
     })
 
-    test('红传承高位只挂 9332，不挂天龙人或 1116', () => {
+    test('红传承高位只挂 9332，议事会/议事令/出访逐级进池', () => {
         expect(check(53305, stateWith([], { age: 30, talents: [9332] }), profile)).toBe(true)
         expect(check(53305, stateWith([], { age: 30, talents: [1010] }), profile)).toBe(false)
         expect(check(53305, stateWith([], { age: 30, talents: [1116] }), profile)).toBe(false)
+        expect(check(53306, stateWith([53305], { age: 39, talents: [9332] }), profile)).toBe(true)
         expect(check(53307, stateWith([53306], { age: 46, talents: [9332] }), profile)).toBe(true)
         expect(check(53308, stateWith([53307], { age: 53, talents: [9332] }), profile)).toBe(true)
+        expect(check(53309, stateWith([53308], { age: 56, talents: [9332] }), profile)).toBe(true)
     })
 
     test('官员线入口挂 1116 + 考上公务员 11127，按属性分三条上升路或留在基层', () => {
@@ -517,18 +519,21 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53523）', (
         expect(check(53501, stateWith([11127], { talents: [] }), profile)).toBe(false)
         const byMoney = trigger(53501, stateWith([11127], { talents: [1116], money: 8 }), profile)
         expect(byMoney.triggers).toEqual([53501, 53513])
-        const byCharm = trigger(53501, stateWith([11127], { talents: [1116], charm: 9, money: 0 }), profile)
-        expect(byCharm.triggers).toEqual([53501, 53516])
+        const maleCharm = trigger(53501, stateWith([11127, 10001], { talents: [1116], charm: 9, money: 0 }), profile)
+        expect(maleCharm.triggers).toEqual([53501, 53516])
+        const femaleCharm = trigger(53501, stateWith([11127, 10002], { talents: [1116], charm: 9, money: 0 }), profile)
+        expect(femaleCharm.triggers).toEqual([53501, 53537])
         const bySeniority = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 8, charm: 7, money: 0 }), profile)
         expect(bySeniority.triggers).toEqual([53501, 53502])
         const stayed = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 6, charm: 7, money: 0 }), profile)
         expect(stayed.triggers).toEqual([53501, 53523])
-        // 三条路互斥：走了送钱就不会再被算进熬资历
+        // 三条路互斥：走了送钱或上司赏识就不会再被算进熬资历
         expect(check(53502, stateWith([53501, 53513]), profile)).toBe(false)
+        expect(check(53502, stateWith([53501, 53537]), profile)).toBe(false)
         expect(check(53502, stateWith([53501]), profile)).toBe(true)
     })
 
-    test('熬资历逐年进池，最高只到借调/闲职，不到现实高位', () => {
+    test('熬资历逐年进池，最高只到借调/退休金，不到现实高位', () => {
         expect(check(53503, stateWith([53502], { age: 26 }), profile)).toBe(true)
         expect(check(53503, stateWith([53502], { age: 25 }), profile)).toBe(false)
         expect(check(53503, stateWith([], { age: 30 }), profile)).toBe(false)
@@ -539,18 +544,46 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53523）', (
         expect(check(53508, stateWith([53505], { age: 55 }), profile)).toBe(true)
         expect(check(53508, stateWith([53505, 53506], { age: 55 }), profile)).toBe(false)
         expect(check(53509, stateWith([53507], { age: 58 }), profile)).toBe(true)
+        expect(check(53526, stateWith([53509], { age: 65 }), profile)).toBe(true)
     })
 
-    test('送钱与上司赏识都会进举报线，举报不是自动触发', () => {
+    test('9007 社交牛人：每次升官换高权重副本，普通版在天赋命中时退出', () => {
+        expect(check(53505, stateWith([53504], { age: 35, talents: [9007] }), profile)).toBe(false)
+        expect(check(53531, stateWith([53504], { age: 35, talents: [9007] }), profile)).toBe(true)
+        expect(check(53531, stateWith([53504], { age: 35 }), profile)).toBe(false)
+        expect(check(53506, stateWith([53531], { age: 45, intelligence: 9, talents: [9007] }), profile)).toBe(false)
+        expect(check(53532, stateWith([53531], { age: 45, intelligence: 9, talents: [9007] }), profile)).toBe(true)
+        expect(check(53508, stateWith([53531], { age: 55 }), profile)).toBe(true)
+        expect(check(53534, stateWith([53533], { age: 58, talents: [9007] }), profile)).toBe(true)
+        expect(check(53514, stateWith([53513], { age: 30, talents: [9007] }), profile)).toBe(false)
+        expect(check(53535, stateWith([53513], { age: 30, talents: [9007] }), profile)).toBe(true)
+        expect(check(53518, stateWith([53517], { age: 32, talents: [9007] }), profile)).toBe(false)
+        expect(check(53536, stateWith([53517], { age: 32, talents: [9007] }), profile)).toBe(true)
+    })
+
+    test('男女上司文案分叉：男走女上司 53516/53517，女走男上司 53537/53538', () => {
+        expect(check(53516, stateWith([53501, 10001], { charm: 9 }), profile)).toBe(true)
+        expect(check(53516, stateWith([53501, 10002], { charm: 9 }), profile)).toBe(false)
+        expect(check(53537, stateWith([53501, 10002], { charm: 9 }), profile)).toBe(true)
+        expect(check(53537, stateWith([53501, 10001], { charm: 9 }), profile)).toBe(false)
+        expect(check(53517, stateWith([53516], { age: 28 }), profile)).toBe(true)
+        expect(check(53538, stateWith([53537], { age: 28 }), profile)).toBe(true)
+        expect(check(53518, stateWith([53538], { age: 32 }), profile)).toBe(true)
+        expect(check(53519, stateWith([53538, 10229], { age: 33 }), profile)).toBe(true)
+    })
+
+    test('送钱与上司赏识都会进举报线，开除公职后判刑，出狱后回归日常', () => {
         expect(check(53513, stateWith([53501], { money: 8 }), profile)).toBe(true)
         expect(check(53513, stateWith([53501], { money: 6 }), profile)).toBe(false)
-        expect(check(53516, stateWith([53501], { charm: 9 }), profile)).toBe(true)
-        expect(check(53516, stateWith([53501], { charm: 7 }), profile)).toBe(false)
         expect(check(53510, stateWith([53514], { age: 40 }), profile)).toBe(true)
+        expect(check(53510, stateWith([53535], { age: 40 }), profile)).toBe(true)
         expect(check(53510, stateWith([53517], { age: 40 }), profile)).toBe(true)
+        expect(check(53510, stateWith([53538], { age: 40 }), profile)).toBe(true)
         expect(check(53510, stateWith([53502], { age: 40 }), profile)).toBe(false)
         expect(check(53511, stateWith([53510]), profile)).toBe(true)
         expect(check(53512, stateWith([53511]), profile)).toBe(true)
+        expect(check(53524, stateWith([53512]), profile)).toBe(true)
+        expect(check(53525, stateWith([53524]), profile)).toBe(true)
         expect(check(53511, stateWith([53510, 53511]), profile)).toBe(false)
     })
 

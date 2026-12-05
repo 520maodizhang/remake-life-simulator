@@ -2,6 +2,693 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:21 · 社交牛人加成、男女上司分叉、红传承大场面与服务线后果
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求——9007「社交牛人」增加每一次升官概率；异性上司线先按男女分叉、文案不同；红传承风味要学美国线的大场面，但按既定边界改成虚构最高议事会/议事令/出访友邦；服务线退休就是领退休金度日，被举报后开除公职、判刑、出狱后世界变化再回归日常。原版词条零改动。
+
+改动前原文（`extensions.ts` 红传承高位 + 官员线 53305~53523）：
+```
+    // ——— 红传承高位线（53305~53308）———
+    // 只写虚构单位与职级，不写现实政治头衔。关键岗位留给 9332，
+    // 1116 的普通人线最高只到科室负责人/借调/闲职。
+    {
+        id: 53305,
+        event: '家里给你安排了一个关键岗位。',
+        grade: 3,
+        include: 'TLT?[9332]&AGE>=28',
+        exclude: 'EVT?[53305]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53306,
+        event: '会上没人问你的意见，但都看向你。',
+        grade: 3,
+        include: 'EVT?[53305]&AGE>=38',
+        exclude: 'EVT?[53306]',
+        effect: { CHR: 2 },
+    },
+    {
+        id: 53307,
+        event: '你成了那个最后拍板的人。',
+        grade: 3,
+        include: 'EVT?[53306]&AGE>=45',
+        exclude: 'EVT?[53307]',
+        effect: { MNY: 3, SPR: 2 },
+    },
+    {
+        id: 53308,
+        event: '文件递上来，你签了字。',
+        grade: 3,
+        include: 'EVT?[53307]&AGE>=52',
+        exclude: 'EVT?[53308]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+
+    // ——— 官员线（53501~53523）———
+    // 天赋 1116 为人民服务专属，与红的传承无关。
+    // 原版 11127 考上公务员是入口；普通人只有三条上升路：
+    // 熬资历、送钱、被异性上司赏识。中途会被举报或被伴侣发现，
+    // 伴侣原谅和不原谅都掉快乐，只是掉的多少不同。
+    // 全程用虚构单位与职级，不写现实政治头衔。
+    {
+        id: 53501,
+        event: '你被分到了基层。',
+        grade: 2,
+        include: 'TLT?[1116]&EVT?[11127]',
+        exclude: 'EVT?[53501]',
+        effect: { SPR: 1 },
+        branch: [
+            { condition: 'MNY>=7', event: 53513 },
+            { condition: 'CHR>=8', event: 53516 },
+            { condition: 'INT>=7', event: 53502 },
+            { condition: 'MNY<7&CHR<8&INT<7', event: 53523 },
+        ],
+    },
+    // 熬资历：最慢，但最干净。每一级挂前一级 + 年龄/属性，逐年进池。
+    {
+        id: 53502,
+        event: '基层两年，你见了不少人。',
+        grade: 2,
+        include: 'EVT?[53501]&EVT![53513,53516,53523]',
+        exclude: 'EVT?[53502]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53503,
+        event: '有人问你愿不愿意去更难的地方。',
+        grade: 2,
+        include: 'EVT?[53502]&AGE>=26',
+        exclude: 'EVT?[53503]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53504,
+        event: '你被列进了后备名单。',
+        grade: 2,
+        include: 'EVT?[53503]&AGE>=30',
+        exclude: 'EVT?[53504]',
+    },
+    {
+        id: 53505,
+        event: '你熬成了科室负责人。',
+        grade: 2,
+        include: 'EVT?[53504]&AGE>=35',
+        exclude: 'EVT?[53505]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53506,
+        event: '上级单位借调你帮忙。',
+        grade: 2,
+        include: 'EVT?[53505]&AGE>=45&INT>=9',
+        exclude: 'EVT?[53506]',
+        effect: { MNY: 1 },
+    },
+    {
+        id: 53507,
+        event: '你在借调的岗位上留了下来。',
+        grade: 2,
+        include: 'EVT?[53506]&AGE>=50',
+        exclude: 'EVT?[53507]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 53508,
+        event: '你没等到借调，成了单位里最老的那个人。',
+        grade: 2,
+        include: 'EVT?[53505]&AGE>=55&EVT![53506]',
+        exclude: 'EVT?[53508]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53509,
+        event: '退休那天，单位给你开了个小会。',
+        grade: 2,
+        include: 'EVT?[53507]&AGE>=58',
+        exclude: 'EVT?[53509]',
+        effect: { SPR: 2 },
+    },
+    // 送钱：起步快，旧账也来得快。
+    {
+        id: 53513,
+        event: '你把奖金装进信封，放在桌上。',
+        grade: 2,
+        include: 'EVT?[53501]&MNY>=7',
+        exclude: 'EVT?[53513]',
+        effect: { MNY: -2, SPR: -1 },
+    },
+    {
+        id: 53514,
+        event: '你被调去了好一点的岗位。',
+        grade: 2,
+        include: 'EVT?[53513]&AGE>=30',
+        exclude: 'EVT?[53514]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53515,
+        event: '有人开始翻旧账。',
+        grade: 2,
+        include: 'EVT?[53514]&AGE>=38',
+        exclude: 'EVT?[53515]',
+        effect: { SPR: -1 },
+    },
+    // 上司赏识：不说破，但都知道是怎么回事。
+    {
+        id: 53516,
+        event: '异性上司总在下班后找你谈话。',
+        grade: 2,
+        include: 'EVT?[53501]&CHR>=8',
+        exclude: 'EVT?[53516]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53517,
+        event: '你知道他要看的不是报表。',
+        grade: 2,
+        include: 'EVT?[53516]&AGE>=28',
+        exclude: 'EVT?[53517]',
+        effect: { MNY: 1, SPR: -1 },
+    },
+    {
+        id: 53518,
+        event: '你被调到了上司身边。',
+        grade: 3,
+        include: 'EVT?[53517]&AGE>=32',
+        exclude: 'EVT?[53518]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53519,
+        event: '伴侣看到了那条消息。',
+        grade: 2,
+        include: 'EVT?[53517]&EVT?[10229,10235,10236,10611,10612,11093,11171]&AGE>=33',
+        exclude: 'EVT?[53519]',
+        effect: { SPR: -2 },
+        branch: [
+            { condition: 'CHR>=8', event: 53521 },
+            { condition: 'CHR<8', event: 53522 },
+        ],
+    },
+    {
+        id: 53521,
+        event: '对方说，先别告诉你妈。',
+        grade: 1,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53521]',
+        effect: { SPR: -1 },
+    },
+    {
+        id: 53522,
+        event: '你把手机摔了，谁也没再提。',
+        grade: 0,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53522]',
+        effect: { SPR: -3, CHR: -1 },
+    },
+    // 举报：送钱与上司赏识两条捷径共用，都是真风险，不是冤枉。
+    {
+        id: 53510,
+        event: '有人举报了你。',
+        grade: 2,
+        include: '(EVT?[53514]|EVT?[53517])&AGE>=40',
+        exclude: 'EVT?[53510]',
+        effect: { SPR: -2 },
+    },
+    {
+        id: 53511,
+        event: '查了半年，有些事说不清。',
+        grade: 2,
+        include: 'EVT?[53510]',
+        exclude: 'EVT?[53511]',
+        effect: { SPR: -3, MNY: -2, CHR: -1 },
+    },
+    {
+        id: 53512,
+        event: '你被调去了清闲岗位。',
+        grade: 1,
+        include: 'EVT?[53511]',
+        exclude: 'EVT?[53512]',
+        effect: { SPR: -2, MNY: -2 },
+    },
+    // 没本钱也没门路：留在原地，也是一种现实。
+    {
+        id: 53523,
+        event: '你在基层一待就是十年。',
+        grade: 1,
+        include: 'EVT?[53501]&MNY<7&CHR<8&INT<7',
+        exclude: 'EVT?[53523]',
+        effect: { SPR: -1 },
+    },
+]
+```
+
+改动后原文（`extensions.ts` 红传承高位 + 官员线 53305~53538）：
+```
+    // ——— 红传承高位线（53305~53309）———
+    // 只写虚构单位与职级，不写现实政治头衔。关键岗位留给 9332，
+    // 1116 的普通人线最高只到科室负责人/借调/闲职。
+    // 写法学原版美国线的大场面，但机构、职务、出访对象全部虚构。
+    {
+        id: 53305,
+        event: '家里给你安排了一个关键岗位。',
+        grade: 3,
+        include: 'TLT?[9332]&AGE>=28',
+        exclude: 'EVT?[53305]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53306,
+        event: '你主持了一次最高议事会。',
+        grade: 3,
+        include: 'EVT?[53305]&AGE>=38',
+        exclude: 'EVT?[53306]',
+        effect: { CHR: 2 },
+    },
+    {
+        id: 53307,
+        event: '你签发了第一道议事令。',
+        grade: 3,
+        include: 'EVT?[53306]&AGE>=45',
+        exclude: 'EVT?[53307]',
+        effect: { MNY: 3, SPR: 2 },
+    },
+    {
+        id: 53308,
+        event: '你出访了一个遥远的友邦。',
+        grade: 3,
+        include: 'EVT?[53307]&AGE>=52',
+        exclude: 'EVT?[53308]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+    {
+        id: 53309,
+        event: '回国那天，门口站满了人。',
+        grade: 3,
+        include: 'EVT?[53308]&AGE>=55',
+        exclude: 'EVT?[53309]',
+        effect: { SPR: 2, CHR: 1 },
+    },
+
+    // ——— 官员线（53501~53538）———
+    // 天赋 1116 为人民服务专属，与红的传承无关。
+    // 原版 11127 考上公务员是入口；普通人只有三条上升路：
+    // 熬资历、送钱、被异性上司赏识。中途会被举报或被伴侣发现，
+    // 伴侣原谅和不原谅都掉快乐，只是掉的多少不同。
+    // 全程用虚构单位与职级，不写现实政治头衔。
+    // 9007 社交牛人给每次升官一个高权重副本，普通版本在天赋命中时退出。
+    {
+        id: 53501,
+        event: '你被分到了基层。',
+        grade: 2,
+        include: 'TLT?[1116]&EVT?[11127]',
+        exclude: 'EVT?[53501]',
+        effect: { SPR: 1 },
+        branch: [
+            { condition: 'MNY>=7', event: 53513 },
+            { condition: 'CHR>=8&EVT?[10001]', event: 53516 },
+            { condition: 'CHR>=8&EVT?[10002]', event: 53537 },
+            { condition: 'INT>=7', event: 53502 },
+            { condition: 'MNY<7&CHR<8&INT<7', event: 53523 },
+        ],
+    },
+    // 熬资历：最慢，但最干净。每一级挂前一级 + 年龄/属性，逐年进池。
+    {
+        id: 53502,
+        event: '基层两年，你见了不少人。',
+        grade: 2,
+        include: 'EVT?[53501]&EVT![53513,53516,53523,53537]',
+        exclude: 'EVT?[53502]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53503,
+        event: '有人问你愿不愿意去更难的地方。',
+        grade: 2,
+        include: 'EVT?[53502]&AGE>=26',
+        exclude: 'EVT?[53503]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53504,
+        event: '你被列进了后备名单。',
+        grade: 2,
+        include: 'EVT?[53503]&AGE>=30',
+        exclude: 'EVT?[53504]',
+    },
+    {
+        id: 53505,
+        event: '你熬成了科室负责人。',
+        grade: 2,
+        include: 'EVT?[53504]&AGE>=35',
+        exclude: 'EVT?[53505]|TLT?[9007]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53506,
+        event: '上级单位借调你帮忙。',
+        grade: 2,
+        include: 'EVT?[53505,53531]&AGE>=45&INT>=9',
+        exclude: 'EVT?[53506]|TLT?[9007]',
+        effect: { MNY: 1 },
+    },
+    {
+        id: 53507,
+        event: '你在借调的岗位上留了下来。',
+        grade: 2,
+        include: 'EVT?[53506,53532]&AGE>=50',
+        exclude: 'EVT?[53507]|TLT?[9007]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 53508,
+        event: '你没等到借调，成了单位里最老的那个人。',
+        grade: 2,
+        include: 'EVT?[53505,53531]&AGE>=55&EVT![53506,53532]',
+        exclude: 'EVT?[53508]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53509,
+        event: '你领着退休金，日子一天天过。',
+        grade: 2,
+        include: 'EVT?[53507,53533]&AGE>=58',
+        exclude: 'EVT?[53509]|TLT?[9007]',
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53526,
+        event: '世界变得很快，你只看得懂新闻标题。',
+        grade: 1,
+        include: 'EVT?[53509,53534]&AGE>=65',
+        exclude: 'EVT?[53526]',
+        effect: { SPR: 1 },
+    },
+    // 送钱：起步快，旧账也来得快。
+    {
+        id: 53513,
+        event: '你把奖金装进信封，放在桌上。',
+        grade: 2,
+        include: 'EVT?[53501]&MNY>=7',
+        exclude: 'EVT?[53513]',
+        effect: { MNY: -2, SPR: -1 },
+    },
+    {
+        id: 53514,
+        event: '你被调去了好一点的岗位。',
+        grade: 2,
+        include: 'EVT?[53513]&AGE>=30',
+        exclude: 'EVT?[53514]|TLT?[9007]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53515,
+        event: '有人开始翻旧账。',
+        grade: 2,
+        include: 'EVT?[53514,53535]&AGE>=38',
+        exclude: 'EVT?[53515]',
+        effect: { SPR: -1 },
+    },
+    // 上司赏识：先看男女，上司性别相反，文案也分开写。
+    {
+        id: 53516,
+        event: '女上司总在下班后找你谈话。',
+        grade: 2,
+        include: 'EVT?[53501]&CHR>=8&EVT?[10001]',
+        exclude: 'EVT?[53516]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53537,
+        event: '男上司总在下班后找你谈话。',
+        grade: 2,
+        include: 'EVT?[53501]&CHR>=8&EVT?[10002]',
+        exclude: 'EVT?[53537]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53517,
+        event: '你知道她要看的不是报表。',
+        grade: 2,
+        include: 'EVT?[53516]&AGE>=28',
+        exclude: 'EVT?[53517]',
+        effect: { MNY: 1, SPR: -1 },
+    },
+    {
+        id: 53538,
+        event: '你知道他要看的不是报表。',
+        grade: 2,
+        include: 'EVT?[53537]&AGE>=28',
+        exclude: 'EVT?[53538]',
+        effect: { MNY: 1, SPR: -1 },
+    },
+    {
+        id: 53518,
+        event: '你被调到了上司身边。',
+        grade: 3,
+        include: 'EVT?[53517,53538]&AGE>=32',
+        exclude: 'EVT?[53518]|TLT?[9007]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53519,
+        event: '伴侣看到了那条消息。',
+        grade: 2,
+        include: 'EVT?[53517,53538]&EVT?[10229,10235,10236,10611,10612,11093,11171]&AGE>=33',
+        exclude: 'EVT?[53519]',
+        effect: { SPR: -2 },
+        branch: [
+            { condition: 'CHR>=8', event: 53521 },
+            { condition: 'CHR<8', event: 53522 },
+        ],
+    },
+    {
+        id: 53521,
+        event: '对方说，先别告诉你妈。',
+        grade: 1,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53521]',
+        effect: { SPR: -1 },
+    },
+    {
+        id: 53522,
+        event: '你把手机摔了，谁也没再提。',
+        grade: 0,
+        include: 'EVT?[53519]',
+        exclude: 'EVT?[53522]',
+        effect: { SPR: -3, CHR: -1 },
+    },
+    // 举报：送钱与上司赏识两条捷径共用，都是真风险，不是冤枉。
+    {
+        id: 53510,
+        event: '有人举报了你。',
+        grade: 2,
+        include: '(EVT?[53514,53535]|EVT?[53517,53538])&AGE>=40',
+        exclude: 'EVT?[53510]',
+        effect: { SPR: -2 },
+    },
+    {
+        id: 53511,
+        event: '查了半年，你被开除了公职。',
+        grade: 2,
+        include: 'EVT?[53510]',
+        exclude: 'EVT?[53511]',
+        effect: { SPR: -3, MNY: -2, CHR: -2 },
+    },
+    {
+        id: 53512,
+        event: '你被判了两年。',
+        grade: 1,
+        include: 'EVT?[53511]',
+        exclude: 'EVT?[53512]',
+        effect: { SPR: -2, MNY: -2 },
+    },
+    {
+        id: 53524,
+        event: '你出来了，街上的招牌换了一批。',
+        grade: 1,
+        include: 'EVT?[53512]',
+        exclude: 'EVT?[53524]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53525,
+        event: '你找了份工作，日子又和从前一样。',
+        grade: 1,
+        include: 'EVT?[53524]',
+        exclude: 'EVT?[53525]',
+    },
+    // 没本钱也没门路：留在原地，也是一种现实。
+    {
+        id: 53523,
+        event: '你在基层一待就是十年。',
+        grade: 1,
+        include: 'EVT?[53501]&MNY<7&CHR<8&INT<7',
+        exclude: 'EVT?[53523]',
+        effect: { SPR: -1 },
+    },
+    // 社交牛人副本：每次升官都多一条高权重事件，普通版在天赋命中时不进池。
+    {
+        id: 53531,
+        event: '你熬成了科室负责人。',
+        grade: 2,
+        include: 'EVT?[53504]&AGE>=35&TLT?[9007]',
+        exclude: 'EVT?[53531,53505]',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53532,
+        event: '上级单位借调你帮忙。',
+        grade: 2,
+        include: 'EVT?[53505,53531]&AGE>=45&INT>=9&TLT?[9007]',
+        exclude: 'EVT?[53532,53506]',
+        effect: { MNY: 1 },
+    },
+    {
+        id: 53533,
+        event: '你在借调的岗位上留了下来。',
+        grade: 2,
+        include: 'EVT?[53506,53532]&AGE>=50&TLT?[9007]',
+        exclude: 'EVT?[53533,53507]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 53534,
+        event: '你领着退休金，日子一天天过。',
+        grade: 2,
+        include: 'EVT?[53507,53533]&AGE>=58&TLT?[9007]',
+        exclude: 'EVT?[53534,53509]',
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53535,
+        event: '你被调去了好一点的岗位。',
+        grade: 2,
+        include: 'EVT?[53513]&AGE>=30&TLT?[9007]',
+        exclude: 'EVT?[53535,53514]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+    {
+        id: 53536,
+        event: '你被调到了上司身边。',
+        grade: 3,
+        include: 'EVT?[53517,53538]&AGE>=32&TLT?[9007]',
+        exclude: 'EVT?[53536,53518]',
+        effect: { MNY: 2, SPR: -1 },
+    },
+]
+```
+
+改动前原文（权重表相关行）：
+```
+    [53305, 2500],
+    [53306, 2500],
+    [53307, 2500],
+    [53308, 2500],
+```
+```
+    [53501, 2500],
+    [53502, 2500],
+    [53503, 2500],
+    [53504, 2500],
+    [53505, 2500],
+    [53506, 2500],
+    [53507, 2500],
+    [53508, 2500],
+    [53509, 2500],
+    [53510, 2500],
+    [53511, 2500],
+    [53512, 2500],
+    [53513, 2500],
+    [53514, 2500],
+    [53515, 2500],
+    [53516, 2500],
+    [53517, 2500],
+    [53518, 2500],
+    [53519, 2500],
+    [53521, 2500],
+    [53522, 2500],
+    [53523, 2500],
+```
+
+改动后原文（权重表相关行）：
+```
+    [53305, 2500],
+    [53306, 2500],
+    [53307, 2500],
+    [53308, 2500],
+    [53309, 2500],
+```
+```
+    [53501, 2500],
+    [53502, 2500],
+    [53503, 2500],
+    [53504, 2500],
+    [53505, 2500],
+    [53506, 2500],
+    [53507, 2500],
+    [53508, 2500],
+    [53509, 2500],
+    [53510, 2500],
+    [53511, 2500],
+    [53512, 2500],
+    [53513, 2500],
+    [53514, 2500],
+    [53515, 2500],
+    [53516, 2500],
+    [53517, 2500],
+    [53518, 2500],
+    [53519, 2500],
+    [53521, 2500],
+    [53522, 2500],
+    [53523, 2500],
+    [53524, 2500],
+    [53525, 2500],
+    [53526, 2500],
+    [53537, 2500],
+    [53538, 2500],
+    // 9007 社交牛人：升官副本权重 7500，普通版本 2500 且天赋命中时退出。
+    [53531, 7500],
+    [53532, 7500],
+    [53533, 7500],
+    [53534, 7500],
+    [53535, 7500],
+    [53536, 7500],
+```
+
+改动前原文（成就表相关行）：
+```
+    // 红传承高位只给 9332；1116 普通人最高只到虚构的科室负责人/借调/闲职。
+    { id: 983, name: '关键岗位', description: '家里给你安排了一个关键岗位', grade: 3, condition: 'EVT?[53305]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '拍板', description: '你成了那个最后拍板的人', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
+    { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 981, name: '借调', description: '上级单位借调你帮忙', grade: 2, condition: 'EVT?[53506]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 982, name: '查实', description: '查了半年，有些事说不清', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 985, name: '信封', description: '你把奖金装进信封，放在桌上', grade: 1, condition: 'EVT?[53513]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 987, name: '崩', description: '你把手机摔了，谁也没再提', grade: 0, condition: 'EVT?[53522]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+改动后原文（成就表相关行）：
+```
+    // 红传承高位只给 9332；1116 普通人最高只到虚构的科室负责人/借调/闲职。
+    { id: 983, name: '议事会', description: '你主持了一次最高议事会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '议事令', description: '你签发了第一道议事令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 989, name: '友邦', description: '你出访了一个遥远的友邦', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
+    // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
+    { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 981, name: '借调', description: '上级单位借调你帮忙', grade: 2, condition: 'EVT?[53506,53532]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 982, name: '除名', description: '查了半年，你被开除了公职', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 985, name: '信封', description: '你把奖金装进信封，放在桌上', grade: 1, condition: 'EVT?[53513]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 987, name: '崩', description: '你把手机摔了，谁也没再提', grade: 0, condition: 'EVT?[53522]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 988, name: '世道变了', description: '你出来了，街上的招牌换了一批', grade: 1, condition: 'EVT?[53524]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:10 · 官员线改写：1116 普通人三路，红传承保留高位
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
