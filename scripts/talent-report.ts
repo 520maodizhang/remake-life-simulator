@@ -83,7 +83,70 @@ const rows = all.map(t => {
     }
 })
 
-if (process.argv.includes('--refs')) {
+/** 条件表达式里的英文键译成中文，便于直读 */
+const PROP_CN: Record<string, string> = {
+    MNY: '家境', STR: '体质', INT: '智力', CHR: '颜值', SPR: '快乐',
+    RND: '随机属性', LIF: '寿命', AGE: '年龄', TMS: '轮回数',
+    EVT: '事件', TLT: '天赋', AEVT: '已历事件', ATLT: '已得天赋',
+}
+const GRADE_CN = ['白', '蓝', '紫', '橙'] as const
+const cnExpr = (s: string) =>
+    s.replace(/\b(MNY|STR|INT|CHR|SPR|RND|LIF|AGE|TMS|EVT|TLT|AEVT|ATLT)\b/g, m => PROP_CN[m] ?? m)
+
+/** 把天赋的全部机制字段翻成一句中文效果，覆盖 effect 之外的 points/replacement/exclusive/exclude */
+function effectCN(t: (typeof all)[number]): string {
+    const parts: string[] = []
+    const e = t.effect as Record<string, number> | undefined
+    if (e && Object.keys(e).length) {
+        const eff = Object.entries(e)
+            .map(([k, v]) =>
+                k === 'RND'
+                    ? `随机一项属性+${v}`
+                    : `${PROP_CN[k] ?? k}${v >= 0 ? '+' : ''}${v}`)
+            .join(' ')
+        const cond = t.condition ? `，满足 ${cnExpr(String(t.condition))} 时` : ''
+        const max = (t as unknown as { max?: number }).max ?? 1
+        const times = max > 1 ? `，触发 ${max} 次` : ''
+        parts.push(`触发${cond}：${eff}${times}`)
+    }
+    const raw = t as unknown as {
+        points?: number
+        replacement?: { grade?: number; talent?: [number, number][] }
+        exclusive?: boolean
+        exclude?: number[]
+        max?: number
+    }
+    if (raw.points) parts.push(`开局可用属性点${raw.points > 0 ? '+' : ''}${raw.points}`)
+    if (raw.replacement) {
+        if (raw.replacement.grade !== undefined) {
+            parts.push(`开局额外抽一个随机${GRADE_CN[raw.replacement.grade] ?? raw.replacement.grade}天赋（原天赋保留）`)
+        } else if (raw.replacement.talent) {
+            const list = raw.replacement.talent
+                .map(([id, w]) => `${talents.get(id)?.name ?? id}${w > 1 ? `×${w}` : ''}`)
+                .join('、')
+            parts.push(`开局额外抽一个：${list}（原天赋保留）`)
+        }
+    }
+    if (raw.exclusive) parts.push('专属（普通抽取抽不到，只能靠替换获得）')
+    if (raw.exclude?.length) {
+        parts.push(`与 ${raw.exclude.map(id => talents.get(id)?.name ?? id).join('、')} 互斥`)
+    }
+    if (raw.condition && !e) parts.push(`满足 ${cnExpr(String(raw.condition))} 时生效`)
+    if (!parts.length) parts.push('无数值效果，靠事件开门或纯文案')
+    return parts.join('；')
+}
+
+if (process.argv.includes('--effect')) {
+    console.log(`# 全天赋中文效果解析 ${talents.size} 条 | 含原版文案与全部机制字段`)
+    console.log('| id | 名称 | 原版文案 | 中文效果解析 |')
+    console.log('|---|---|---|---|')
+    for (const r of rows) {
+        const t = talents.get(r.id)!
+        const desc = String((t as unknown as { description?: string }).description ?? '—')
+            .replace(/\|/g, '\\|')
+        console.log(`| ${r.id} | ${r.name} | ${desc} | ${effectCN(t)} |`)
+    }
+} else if (process.argv.includes('--refs')) {
     console.log(`# 明细：天赋总数 ${talents.size} | 被引用 ${refs.size} 条 | 事件总数 ${events.size}`)
     for (const r of rows) {
         const refStr = r.list.length
