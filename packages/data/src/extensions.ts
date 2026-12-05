@@ -867,7 +867,7 @@ export const extendedEvents: Event[] = [
     // ——— 红传承高位线（53305~53309）———
     // 只写虚构单位与职级，不写现实政治头衔。关键岗位留给 9332，
     // 1116 的普通人线最高只到科室负责人/借调/闲职。
-    // 写法学原版美国线的大场面，但机构、职务、出访对象全部虚构。
+    // 写法学原版美国线的大场面：机构、职务虚构；按用户要求，53308 出访对象写实为美国。
     {
         id: 53305,
         event: '家里给你安排了一个关键岗位。',
@@ -894,7 +894,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53308,
-        event: '你出访了一个遥远的友邦。',
+        event: '你出访了美国，并和美国总统签订了联合公报。',
         grade: 3,
         include: 'EVT?[53307]&AGE>=52',
         exclude: 'EVT?[53308]',
@@ -1394,7 +1394,7 @@ export const extendedAchievements: Achievement[] = [
     // 红传承高位只给 9332；1116 普通人最高只到虚构的科室负责人/借调/闲职。
     { id: 983, name: '议事会', description: '你主持了一次最高议事会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 984, name: '议事令', description: '你签发了第一道议事令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 989, name: '友邦', description: '你出访了一个遥远的友邦', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 989, name: '联合公报', description: '你出访了美国，并和美国总统签订了联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },

@@ -2,6 +2,44 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:26 · 红传承出访事件改为出访美国、签联合公报
+
+改动文件：`packages/data/src/extensions.ts`
+
+为什么改：用户要求把红传承线 53308 的出访对象从虚构「遥远的友邦」写实为美国，并与美国总统签订联合公报。属于外国元首与外交公报的白描剧情，不写现实政治立场。原版词条零改动。
+
+改动前原文（`extensions.ts`）：
+```
+    // 写法学原版美国线的大场面，但机构、职务、出访对象全部虚构。
+...
+    {
+        id: 53308,
+        event: '你出访了一个遥远的友邦。',
+        grade: 3,
+        include: 'EVT?[53307]&AGE>=52',
+        exclude: 'EVT?[53308]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+...
+    { id: 989, name: '友邦', description: '你出访了一个遥远的友邦', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+```
+
+改动后原文（`extensions.ts`）：
+```
+    // 写法学原版美国线的大场面：机构、职务虚构；按用户要求，53308 出访对象写实为美国。
+...
+    {
+        id: 53308,
+        event: '你出访了美国，并和美国总统签订了联合公报。',
+        grade: 3,
+        include: 'EVT?[53307]&AGE>=52',
+        exclude: 'EVT?[53308]',
+        effect: { MNY: 2, CHR: 1 },
+    },
+...
+    { id: 989, name: '联合公报', description: '你出访了美国，并和美国总统签订了联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:21 · 社交牛人加成、男女上司分叉、红传承大场面与服务线后果
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
