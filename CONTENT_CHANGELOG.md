@@ -2,6 +2,134 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:48 · 红二代幼儿期与当选主席/总书记线
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求幼儿时期大胆反映红二代真实情况，并新增借助家族政治力量和人脉全票当选主席、当选总书记的事件。全部按用户原文写实写。原版词条零改动。
+
+改动前原文（`extensions.ts`，53304 之后直接接王炸线）：
+```
+    {
+        id: 53304,
+        event: '家里的事，你从不往外说。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=18',
+        exclude: 'EVT?[53304]',
+        effect: { SPR: 1 },
+    },
+
+    // ——— 王炸线（53401~53412）———
+```
+
+改动后原文（`extensions.ts`，插入红二代幼儿期四条）：
+```
+    {
+        id: 53304,
+        event: '家里的事，你从不往外说。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=18',
+        exclude: 'EVT?[53304]',
+        effect: { SPR: 1 },
+    },
+
+    // ——— 红二代幼儿期（53314~53317）———
+    // 只挂 9332，按年龄窗口可抽。用户要大胆反映真实情况：幼儿园的差别、
+    // 出门的排场、家里来往的人、学校里没人敢惹，都是白描，不加评论。
+    {
+        id: 53314,
+        event: '幼儿园的阿姨记得你爸妈的单位，对你格外客气。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53314]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53315,
+        event: '你小时候坐的车，从来不按喇叭。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53315]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53316,
+        event: '家里来往的人，你从小就知道该叫叔叔还是伯伯。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=6&AGE<16',
+        exclude: 'EVT?[53316]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53317,
+        event: '别的小孩抢不过你，没人告诉你是为什么。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=6&AGE<14',
+        exclude: 'EVT?[53317]',
+        effect: { CHR: 1, SPR: 1 },
+    },
+
+    // ——— 王炸线（53401~53412）———
+```
+
+当选链改动前原文（`extensions.ts`）：
+```
+    {
+        id: 53307,
+        event: '你签发了第一道主席令。',
+        grade: 3,
+        include: 'EVT?[53306]&AGE>=45',
+        exclude: 'EVT?[53307]',
+        effect: { MNY: 3, SPR: 2 },
+    },
+```
+
+当选链改动后原文（`extensions.ts`，53306 人大与 53307 主席令之间插入两条）：
+```
+    {
+        id: 53318,
+        event: '借助你和你家族的政治力量和人脉，你以全票当选了中华人民共和国主席。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53306]&AGE>=40',
+        exclude: 'EVT?[53318]',
+        effect: { SPR: 5, CHR: 3, MNY: 3 },
+    },
+    {
+        id: 53319,
+        event: '你成功当选了党中央总书记。',
+        grade: 3,
+        include: 'EVT?[53318]&AGE>=43',
+        exclude: 'EVT?[53319]',
+        effect: { SPR: 4, CHR: 2, MNY: 2 },
+    },
+    {
+        id: 53307,
+        event: '你签发了第一道主席令。',
+        grade: 3,
+        include: 'EVT?[53306,53318,53319]&AGE>=45',
+        exclude: 'EVT?[53307]',
+        effect: { MNY: 3, SPR: 2 },
+    },
+```
+
+权重表新增（改动前无，改动后）：
+```
+    [53314, 2500],
+    [53315, 2500],
+    [53316, 2500],
+    [53317, 2500],
+    [53318, 2500],
+    [53319, 2500],
+```
+
+成就新增（改动前无，改动后）：
+```
+    { id: 994, name: '格外客气', description: '幼儿园的阿姨记得你爸妈的单位', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 995, name: '没人敢惹', description: '别的小孩抢不过你，没人告诉你是为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 997, name: '总书记', description: '你成功当选了党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:42 · 写实词改回与治国线数值调整
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

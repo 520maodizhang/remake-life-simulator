@@ -514,6 +514,40 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53309, stateWith([53308], { age: 56, talents: [9332] }), profile)).toBe(true)
     })
 
+    test('红二代幼儿期 53314~53317 只在对应年龄窗口、只挂 9332', () => {
+        expect(check(53314, stateWith([], { age: 6, talents: [9332] }), profile)).toBe(true)
+        expect(check(53314, stateWith([], { age: 3, talents: [9332] }), profile)).toBe(false)
+        expect(check(53314, stateWith([], { age: 12, talents: [9332] }), profile)).toBe(false)
+        expect(check(53314, stateWith([], { age: 6, talents: [1010] }), profile)).toBe(false)
+        expect(check(53315, stateWith([], { age: 10, talents: [9332] }), profile)).toBe(true)
+        expect(check(53316, stateWith([], { age: 14, talents: [9332] }), profile)).toBe(true)
+        expect(check(53316, stateWith([], { age: 16, talents: [9332] }), profile)).toBe(false)
+        expect(check(53317, stateWith([], { age: 8, talents: [9332] }), profile)).toBe(true)
+        expect(check(53317, stateWith([], { age: 14, talents: [9332] }), profile)).toBe(false)
+    })
+
+    test('当选主席 53318 与总书记 53319 逐级进池，主席令同时认三条前级', () => {
+        expect(check(53318, stateWith([53306], { age: 40, talents: [9332] }), profile)).toBe(true)
+        expect(check(53318, stateWith([53306], { age: 39, talents: [9332] }), profile)).toBe(false)
+        expect(check(53318, stateWith([53306], { age: 40, talents: [1116] }), profile)).toBe(false)
+        expect(check(53319, stateWith([53318], { age: 43, talents: [9332] }), profile)).toBe(true)
+        expect(check(53319, stateWith([53306], { age: 43, talents: [9332] }), profile)).toBe(false)
+        expect(check(53307, stateWith([53319], { age: 46, talents: [9332] }), profile)).toBe(true)
+        expect(check(53307, stateWith([53318], { age: 46, talents: [9332] }), profile)).toBe(true)
+        expect(check(53307, stateWith([53306], { age: 46, talents: [9332] }), profile)).toBe(true)
+    })
+
+    test('当选链数值：全票主席 SPR+5/CHR+3/MNY+3，总书记 SPR+4/CHR+2/MNY+2', () => {
+        const president = trigger(53318, stateWith([53306], { age: 40, talents: [9332], spirit: 5, charm: 5, money: 5 }), profile)
+        expect(president.state.props.current.spirit).toBe(10)
+        expect(president.state.props.current.charm).toBe(8)
+        expect(president.state.props.current.money).toBe(8)
+        const secretary = trigger(53319, stateWith([53318], { age: 43, talents: [9332], spirit: 5, charm: 5, money: 5 }), profile)
+        expect(secretary.state.props.current.spirit).toBe(9)
+        expect(secretary.state.props.current.charm).toBe(7)
+        expect(secretary.state.props.current.money).toBe(7)
+    })
+
     test('治国线 53310~53313 挂红传承、逐级进池，年龄不够不进池', () => {
         expect(check(53310, stateWith([53309], { age: 58, talents: [9332] }), profile)).toBe(true)
         expect(check(53310, stateWith([53309], { age: 57, talents: [9332] }), profile)).toBe(false)

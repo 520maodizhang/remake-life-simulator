@@ -763,6 +763,42 @@ export const extendedEvents: Event[] = [
         effect: { SPR: 1 },
     },
 
+    // ——— 红二代幼儿期（53314~53317）———
+    // 只挂 9332，按年龄窗口可抽。用户要大胆反映真实情况：幼儿园的差别、
+    // 出门的排场、家里来往的人、学校里没人敢惹，都是白描，不加评论。
+    {
+        id: 53314,
+        event: '幼儿园的阿姨记得你爸妈的单位，对你格外客气。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53314]',
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53315,
+        event: '你小时候坐的车，从来不按喇叭。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53315]',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53316,
+        event: '家里来往的人，你从小就知道该叫叔叔还是伯伯。',
+        grade: 1,
+        include: 'TLT?[9332]&AGE>=6&AGE<16',
+        exclude: 'EVT?[53316]',
+        effect: { INT: 1 },
+    },
+    {
+        id: 53317,
+        event: '别的小孩抢不过你，没人告诉你是为什么。',
+        grade: 2,
+        include: 'TLT?[9332]&AGE>=6&AGE<14',
+        exclude: 'EVT?[53317]',
+        effect: { CHR: 1, SPR: 1 },
+    },
+
     // ——— 王炸线（53401~53412）———
     // 红传承 + 天龙人双钥匙。绑定后天龙人必在，但条件仍写双钥匙，
     // 让这条线的归属在条件串里一眼可见。原版词条一个字不动。
@@ -864,11 +900,12 @@ export const extendedEvents: Event[] = [
         effect: { SPR: 2 },
     },
 
-    // ——— 红传承高位线（53305~53313）———
+    // ——— 红传承高位线（53305~53319）———
     // 关键岗位和后半段治国事件都只留给 9332，
     // 1116 的普通人线最高只到科室负责人/借调/闲职。
-    // 这是本地小游戏，词只为风味：53306 人大、53307 主席令、53308 出访美国签联合公报，
-    // 53310~53313 写治国题材：反腐败、超级大国、思潮渗透、生育率，胜利与代价都配数值。
+    // 这是本地小游戏，词只为风味：53306 人大、53318 全票当选主席、53319 总书记、
+    // 53307 主席令、53308 出访美国签联合公报；53310~53313 写治国题材，
+    // 反腐败、超级大国、思潮渗透、生育率，胜利与代价都配数值。
     {
         id: 53305,
         event: '家里给你安排了一个关键岗位。',
@@ -886,10 +923,26 @@ export const extendedEvents: Event[] = [
         effect: { CHR: 2 },
     },
     {
+        id: 53318,
+        event: '借助你和你家族的政治力量和人脉，你以全票当选了中华人民共和国主席。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53306]&AGE>=40',
+        exclude: 'EVT?[53318]',
+        effect: { SPR: 5, CHR: 3, MNY: 3 },
+    },
+    {
+        id: 53319,
+        event: '你成功当选了党中央总书记。',
+        grade: 3,
+        include: 'EVT?[53318]&AGE>=43',
+        exclude: 'EVT?[53319]',
+        effect: { SPR: 4, CHR: 2, MNY: 2 },
+    },
+    {
         id: 53307,
         event: '你签发了第一道主席令。',
         grade: 3,
-        include: 'EVT?[53306]&AGE>=45',
+        include: 'EVT?[53306,53318,53319]&AGE>=45',
         exclude: 'EVT?[53307]',
         effect: { MNY: 3, SPR: 2 },
     },
@@ -1327,8 +1380,14 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53302, 2500],
     [53303, 2500],
     [53304, 2500],
+    [53314, 2500],
+    [53315, 2500],
+    [53316, 2500],
+    [53317, 2500],
     [53305, 2500],
     [53306, 2500],
+    [53318, 2500],
+    [53319, 2500],
     [53307, 2500],
     [53308, 2500],
     [53309, 2500],
@@ -1441,6 +1500,10 @@ export const extendedAchievements: Achievement[] = [
     { id: 991, name: '超级大国', description: '中国成为世界上唯一的超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 992, name: '忧心', description: '你对西方白左思想的渗透感到担忧', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 993, name: '头疼', description: '年轻人不愿结婚生育，社会矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 994, name: '格外客气', description: '幼儿园的阿姨记得你爸妈的单位', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 995, name: '没人敢惹', description: '别的小孩抢不过你，没人告诉你是为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 997, name: '总书记', description: '你成功当选了党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
