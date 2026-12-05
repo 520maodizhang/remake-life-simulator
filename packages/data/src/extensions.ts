@@ -228,6 +228,50 @@ export const extendedEvents: Event[] = [
         effect: { MNY: 2 },
         postEvent: '袋子里有些散碎银钱。',
     },
+    // 通用复活风味：三种复活（死者苏生/恶魔交易/诺贝尔）共用。
+    // 主文案统一「你复活了。」；风味只写吓一跳 + 亲子互动，不写动作细节。
+    // 儿女都有时四条同权重互斥，引擎按权重随机抽一条；只有一方或都没有时走对应分支。
+    // 亲子好坏用原版 10283「孩子经常和你吵架」判定：吵过 → 脸色不好看，没吵过 → 高兴地抱住你。
+    {
+        id: 52730,
+        event: '你复活了。',
+        grade: 2,
+        include: 'EVT?[20000,20001,11504]&EVT?[10268]&EVT![10283]',
+        exclude: 'EVT?[52730,52731,52732,52733,52734]',
+        postEvent: '女儿吓了一跳。她高兴地抱住你。',
+    },
+    {
+        id: 52731,
+        event: '你复活了。',
+        grade: 2,
+        include: 'EVT?[20000,20001,11504]&EVT?[10268]&EVT?[10283]',
+        exclude: 'EVT?[52730,52731,52732,52733,52734]',
+        postEvent: '女儿吓了一跳。她脸色不太好看。',
+    },
+    {
+        id: 52732,
+        event: '你复活了。',
+        grade: 2,
+        include: 'EVT?[20000,20001,11504]&EVT?[10269]&EVT![10283]',
+        exclude: 'EVT?[52730,52731,52732,52733,52734]',
+        postEvent: '儿子吓了一跳。他高兴地抱住你。',
+    },
+    {
+        id: 52733,
+        event: '你复活了。',
+        grade: 2,
+        include: 'EVT?[20000,20001,11504]&EVT?[10269]&EVT?[10283]',
+        exclude: 'EVT?[52730,52731,52732,52733,52734]',
+        postEvent: '儿子吓了一跳。他脸色不太好看。',
+    },
+    {
+        id: 52734,
+        event: '你复活了。',
+        grade: 2,
+        include: 'EVT?[20000,20001,11504]&EVT![10268,10269]',
+        exclude: 'EVT?[52730,52731,52732,52733,52734]',
+        postEvent: '护士吓了一跳。',
+    },
 ]
 
 /**
@@ -277,6 +321,11 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52722, 4],
     [52723, 6],
     [52724, 4],
+    [52730, 4],
+    [52731, 4],
+    [52732, 4],
+    [52733, 4],
+    [52734, 4],
 ])
 
 /**
@@ -299,4 +348,5 @@ export const extendedAchievements: Achievement[] = [
     { id: 955, name: '炸药艺术家', description: 'Explosion är konst（爆炸就是艺术）', grade: 3, condition: '(EVT?[52721])&(EVT?[52723])', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 956, name: '诺贝尔飞升', description: '一个十九世纪的瑞典人，成了仙', grade: 3, condition: '(EVT?[52721])&(EVT?[10409,40050])', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 957, name: '爆炸就是艺术', description: '炸死一个筑基修士，搜走他的财物', grade: 2, condition: 'EVT?[52724]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 958, name: '诈尸', description: '你复活了，他们吓了一跳', grade: 2, condition: 'EVT?[52730,52731,52732,52733,52734]', hide: true, opportunity: AchievementOpportunity.Trajectory },
 ]
