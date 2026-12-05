@@ -147,6 +147,24 @@ describe('属性判定分支（社区扩展 50020）', () => {
         })
         expect(check(50020, aged, profile)).toBe(true)
     })
+
+    test('一生只高考一次：原版清北/名校或任一自创录取后，三条自创高考入口都退出', () => {
+        const withEvent = (age: number, evt: number) =>
+            produce(stateWith(10, 0, 0), draft => {
+                draft.props.current.age = age
+                draft.events = new Set([evt])
+            })
+        // 原版北大 11072 已录取：50020 / 53021 都不再进池
+        expect(check(50020, withEvent(18, 11072), profile)).toBe(false)
+        expect(check(53021, withEvent(20, 11072), profile)).toBe(false)
+        // 原版清华 11071 已录取：52312 出分线也退出
+        expect(check(52312, withEvent(18, 11071), profile)).toBe(false)
+        // 自创录取 52313 已触发：50020 / 53021 退出
+        expect(check(50020, withEvent(18, 52313), profile)).toBe(false)
+        expect(check(53021, withEvent(20, 52313), profile)).toBe(false)
+        // 没有任何录取时仍可进池
+        expect(check(50020, withEvent(18, 10101), profile)).toBe(true)
+    })
 })
 
 describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737）', () => {
@@ -620,6 +638,23 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53312, stateWith([53311], { age: 62, talents: [9332] }), profile)).toBe(true)
         expect(check(53313, stateWith([53312], { age: 64, talents: [9332] }), profile)).toBe(true)
         expect(check(53313, stateWith([53312], { age: 63, talents: [9332] }), profile)).toBe(false)
+    })
+
+    test('修仙延寿后不再抽世俗政治：所有红传承政治/外交事件 90 岁截止', () => {
+        // 治国线：89 岁仍可抽，90 岁退出
+        expect(check(53310, stateWith([53309], { age: 89, talents: [9332] }), profile)).toBe(true)
+        expect(check(53310, stateWith([53309], { age: 90, talents: [9332] }), profile)).toBe(false)
+        expect(check(53337, stateWith([53312], { age: 89, talents: [9332] }), profile)).toBe(true)
+        expect(check(53337, stateWith([53312], { age: 90, talents: [9332] }), profile)).toBe(false)
+        expect(check(53338, stateWith([53337], { age: 89, talents: [9332] }), profile)).toBe(true)
+        expect(check(53338, stateWith([53337], { age: 90, talents: [9332] }), profile)).toBe(false)
+        // 外交线：截图里 102/103 岁的否决票与抱怨不再出现
+        expect(check(53346, stateWith([53344], { age: 89, talents: [9332] }), profile)).toBe(true)
+        expect(check(53346, stateWith([53344], { age: 102, talents: [9332] }), profile)).toBe(false)
+        expect(check(53350, stateWith([53348], { age: 89, talents: [9332] }), profile)).toBe(true)
+        expect(check(53350, stateWith([53348], { age: 103, talents: [9332] }), profile)).toBe(false)
+        // 高位链同样截止
+        expect(check(53305, stateWith([], { age: 90, talents: [9332] }), profile)).toBe(false)
     })
 
     test('晚年治国线 53337/53338：抱怨不关心、取消任期有人不满，逐级进池', () => {
