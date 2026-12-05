@@ -2,6 +2,24 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 13:22 · 53337/53338 快乐改为下降
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求这两条掉快乐，不要跟着快乐涨。文案与触发不变，只调 effect。
+
+改动前：
+```
+        effect: { SPR: 1, CHR: -1 },   // 53337
+        effect: { SPR: 2, CHR: -2 },   // 53338
+```
+
+改动后：
+```
+        effect: { SPR: -1, CHR: -1 },  // 53337
+        effect: { SPR: -2, CHR: -2 },  // 53338
+```
+
 ## 2026-12-05 13:19 · 晚年治国线补两条：抱怨不关心、取消任期
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

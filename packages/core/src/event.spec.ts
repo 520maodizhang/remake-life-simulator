@@ -630,10 +630,10 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53338, stateWith([53337], { age: 71, talents: [9332] }), profile)).toBe(false)
         expect(check(53338, stateWith([53312], { age: 73, talents: [9332] }), profile)).toBe(false)
         const ignore = trigger(53337, stateWith([53312], { age: 68, talents: [9332], spirit: 5, charm: 5 }), profile)
-        expect(ignore.state.props.current.spirit).toBe(6)
+        expect(ignore.state.props.current.spirit).toBe(4)
         expect(ignore.state.props.current.charm).toBe(4)
         const cancel = trigger(53338, stateWith([53337], { age: 72, talents: [9332], spirit: 5, charm: 5 }), profile)
-        expect(cancel.state.props.current.spirit).toBe(7)
+        expect(cancel.state.props.current.spirit).toBe(3)
         expect(cancel.state.props.current.charm).toBe(3)
     })
 

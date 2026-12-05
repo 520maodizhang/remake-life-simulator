@@ -1154,7 +1154,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'EVT?[53312]&AGE>=68',
         exclude: 'EVT?[53337]',
-        effect: { SPR: 1, CHR: -1 },
+        effect: { SPR: -1, CHR: -1 },
     },
     {
         id: 53338,
@@ -1162,7 +1162,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'EVT?[53337]&AGE>=72',
         exclude: 'EVT?[53338]',
-        effect: { SPR: 2, CHR: -2 },
+        effect: { SPR: -2, CHR: -2 },
     },
 
     // ——— 官员线（53501~53538）———
