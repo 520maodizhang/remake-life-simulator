@@ -56,6 +56,7 @@ export const extendedTalents: Talent[] = [
     // ——— 剧情线钥匙（E1 天才少年 / E5 航天）———
     { id: 9329, name: '航天苗子', description: '体检医生说你适合上天，体质+8 智力+10', grade: 2, max: 1, effect: { INT: 10, STR: 8 } },
     { id: 9330, name: '神童', description: '五岁就能看懂说明书，智力+5', grade: 2, max: 1, effect: { INT: 5 } },
+    { id: 9331, name: '超忆症', description: '什么都忘不掉，智力+2 快乐-4。时光倒流后，你记得彩票的开奖号码', grade: 1, max: 1, effect: { INT: 2, SPR: -4 } },
 ]
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
@@ -397,10 +398,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[52912]',
         exclude: 'EVT?[52913]',
-        branch: [
-            { condition: 'INT>=9', event: 52313 },
-            { condition: 'INT<9', event: 52314 },
-        ],
+        branch: [{ condition: 'EVT?[52912]', event: 52314 }],
     },
     {
         id: 52921,
@@ -422,16 +420,23 @@ export const extendedEvents: Event[] = [
         grade: 1,
         include: 'EVT?[52922]',
         exclude: 'EVT?[52923]',
-        branch: [
-            { condition: 'TLT?[1039]|SPR>6', event: 10193 },
-            { condition: 'TLT![1039]&SPR<=6', event: 52925 },
-        ],
+    },
+    // 重赛不再稳赢：赢/输拆成两条可随机事件，权重 6:4（赢六成、输四成），
+    // 两条互斥。赢的那条仍跳原版 10193「连续夺得大奖。」，接回原版退役链。
+    {
+        id: 52924,
+        event: '你又赢了。',
+        grade: 1,
+        include: 'EVT?[52923]',
+        exclude: 'EVT?[52924,52925]',
+        branch: [{ condition: 'EVT?[52923]', event: 10193 }],
     },
     {
         id: 52925,
         event: '你还是输了。这次你打得比上次好。',
         grade: 0,
-        NoRandom: true,
+        include: 'EVT?[52923]',
+        exclude: 'EVT?[52924,52925]',
         effect: { SPR: 1 },
     },
     {
@@ -465,9 +470,9 @@ export const extendedEvents: Event[] = [
      * 每条挂一条原版倒流做入口，再联动一个原版锚点，不碰原版词条。 */
     {
         id: 52951,
-        event: '你记得中奖号码。',
+        event: '由于你的逆天记忆，你记得中奖号码。',
         grade: 2,
-        include: 'EVT?[11468,11469,20390,20409]&AGE>=18',
+        include: 'TLT?[9331]&EVT?[11468,11469,20390,20409]&AGE>=18',
         exclude: 'EVT?[52951]',
         effect: { MNY: 5 },
         postEvent: '你买了两注，中了奖。',
@@ -581,6 +586,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52921, 8],
     [52922, 8],
     [52923, 8],
+    [52924, 6],
+    [52925, 4],
     [52931, 6],
     [52932, 6],
     [52941, 6],

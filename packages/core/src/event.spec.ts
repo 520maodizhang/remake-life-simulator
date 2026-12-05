@@ -255,18 +255,23 @@ describe('时间倒流联动（社区扩展 52901~52941）', () => {
         expect(check(52721, won, profile)).toBe(true)
     })
 
-    test('高考重考：失利 10237 + 倒流 11469 才能重填志愿，并按智力接清华/好大学', () => {
+    test('高考重考：失利 10237 + 倒流 11469 才能重填志愿，重考直接升好大学 52314', () => {
         expect(check(52912, stateWith([10237, 52911, 11469]), profile)).toBe(true)
         expect(check(52912, stateWith([10237, 11469]), profile)).toBe(false)
-        expect(trigger(52913, stateWith([52912], { intelligence: 9 }), profile).triggers).toEqual([52913, 52313])
-        expect(trigger(52913, stateWith([52912], { intelligence: 8 }), profile).triggers).toEqual([52913, 52314])
+        expect(trigger(52913, stateWith([52912], { intelligence: 9 }), profile).triggers).toEqual([52913, 52314])
+        expect(trigger(52913, stateWith([52912], { intelligence: 20 }), profile).triggers).toEqual([52913, 52314])
     })
 
-    test('电竞重赛：打过比赛 10192 + 倒流 11468，有永远的神就接原版夺冠 10193', () => {
+    test('电竞重赛：进决赛后赢/输按权重抽，赢仍接原版夺冠 10193', () => {
         expect(check(52922, stateWith([10192, 52921, 11468]), profile)).toBe(true)
         expect(check(52922, stateWith([10192, 11468]), profile)).toBe(false)
-        expect(trigger(52923, stateWith([52922], { talents: [1039] }), profile).triggers).toEqual([52923, 10193])
-        expect(trigger(52923, stateWith([52922], { spirit: 3 }), profile).triggers).toEqual([52923, 52925])
+        // 52923 只进决赛，不再按天赋/快乐稳赢
+        expect(trigger(52923, stateWith([52922], { talents: [1039] }), profile).triggers).toEqual([52923])
+        // 赢/输两条进池、互斥，赢的那条跳原版夺冠
+        expect(check(52924, stateWith([52923]), profile)).toBe(true)
+        expect(check(52925, stateWith([52923]), profile)).toBe(true)
+        expect(check(52924, stateWith([52923, 52925]), profile)).toBe(false)
+        expect(trigger(52924, stateWith([52923]), profile).triggers).toEqual([52924, 10193])
     })
 
     test('转世带记忆：20409 + INT>=15；时间大道 20390 单独挂先知风味', () => {
@@ -293,11 +298,21 @@ describe('倒流风味（社区扩展 52951~52953）', () => {
             },
         )
 
-    test('彩票只挂倒流且成年后，每个倒流事件都能开入口', () => {
+    test('彩票要超忆症 + 倒流 + 成年，缺一不可', () => {
+        const keyed = produce(
+            createState({ charm: 0, intelligence: 0, strength: 0, money: 0, spirit: 5 }, [9331]),
+            draft => {
+                draft.props.current.age = 30
+                draft.events = new Set([11468])
+            },
+        )
+        expect(check(52951, keyed, profile)).toBe(true)
         for (const rewind of [11468, 11469, 20390, 20409]) {
-            expect(check(52951, stateWith([rewind], 30), profile)).toBe(true)
+            const s = produce(keyed, draft => { draft.events = new Set([rewind]) })
+            expect(check(52951, s, profile)).toBe(true)
         }
-        expect(check(52951, stateWith([11468], 17), profile)).toBe(false)
+        expect(check(52951, stateWith([11468], 30), profile)).toBe(false)
+        expect(check(52951, produce(keyed, draft => { draft.props.current.age = 17 }), profile)).toBe(false)
         expect(check(52951, stateWith([], 30), profile)).toBe(false)
     })
 

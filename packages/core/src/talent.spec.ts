@@ -135,4 +135,11 @@ describe('天赋效果应用', () => {
         expect(res.triggers).toEqual([9108])
         expect(res.state.props.current.intelligence).toBe(3)
     })
+
+    test('9331 超忆症：智力 +2 快乐 -4', () => {
+        const res = trigger(mk([9331], { intelligence: 2, spirit: 5 }), empty)
+        expect(res.triggers).toEqual([9331])
+        expect(res.state.props.current.intelligence).toBe(4)
+        expect(res.state.props.current.spirit).toBe(1)
+    })
 })
