@@ -191,9 +191,9 @@ describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737�
         expect(trigger(52804, state, profile).state.props.current.spirit).toBe(4)
     })
 
-    test('复活风味：孩子去世独占分叉，不再落回高兴抱住你', () => {
+    test('复活风味：孩子去世与没孩子一样走护士线', () => {
         const dead = stateWith([20000, 11240, 11311], 30)
-        expect(check(52734, dead, profile)).toBe(true)
+        expect(check(52737, dead, profile)).toBe(true)
         expect(check(52730, dead, profile)).toBe(false)
         expect(check(52735, dead, profile)).toBe(false)
     })

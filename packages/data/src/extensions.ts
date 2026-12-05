@@ -231,15 +231,15 @@ export const extendedEvents: Event[] = [
     // 通用复活风味：三种复活（死者苏生/恶魔交易/诺贝尔）共用。
     // 主文案统一「你复活了。」；风味只写吓一跳 + 亲子互动，不写动作细节。
     // 儿女都有时同权重互斥，引擎按权重随机抽一条；只有一方或都没有时走对应分支。
-    // 亲子好坏仍用原版 10283「孩子经常和你吵架」判定；新增 11311「你的孩子去世」
-    // 单独分叉——孩子都不在了，就不能再写「高兴地抱住你」。
+    // 亲子好坏仍用原版 10283「孩子经常和你吵架」判定；孩子去世（11311）与
+    // 不婚不育没孩子一样走护士兜底——没有活着的孩子来吓一跳。
     // 无性别的孩子来源（11240/10272/10621）也补了分支，不再错落到护士身上。
     {
         id: 52730,
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10268]&EVT![10283,11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '女儿吓了一跳。她高兴地抱住你。',
     },
     {
@@ -247,7 +247,7 @@ export const extendedEvents: Event[] = [
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10268]&EVT?[10283]&EVT![11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '女儿吓了一跳。她脸色不太好看。',
     },
     {
@@ -255,7 +255,7 @@ export const extendedEvents: Event[] = [
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10269]&EVT![10283,11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '儿子吓了一跳。他高兴地抱住你。',
     },
     {
@@ -263,23 +263,15 @@ export const extendedEvents: Event[] = [
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10269]&EVT?[10283]&EVT![11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '儿子吓了一跳。他脸色不太好看。',
-    },
-    {
-        id: 52734,
-        event: '你复活了。',
-        grade: 2,
-        include: 'EVT?[20000,20001,11504]&EVT?[11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
-        postEvent: '孩子已经不在了。没有人吓一跳。',
     },
     {
         id: 52735,
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10272,11240,10621]&EVT![10268,10269,10283,11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '孩子吓了一跳。抱住你。',
     },
     {
@@ -287,15 +279,15 @@ export const extendedEvents: Event[] = [
         event: '你复活了。',
         grade: 2,
         include: 'EVT?[20000,20001,11504]&EVT?[10272,11240,10621]&EVT?[10283]&EVT![11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '孩子吓了一跳。脸色不太好看。',
     },
     {
         id: 52737,
         event: '你复活了。',
         grade: 2,
-        include: 'EVT?[20000,20001,11504]&EVT![10268,10269,10272,11240,10621,11311]',
-        exclude: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]',
+        include: 'EVT?[20000,20001,11504]&(EVT![10268,10269,10272,11240,10621]|EVT?[11311])',
+        exclude: 'EVT?[52730,52731,52732,52733,52735,52736,52737]',
         postEvent: '护士吓了一跳。',
     },
 
@@ -397,7 +389,6 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52731, 4],
     [52732, 4],
     [52733, 4],
-    [52734, 4],
     [52735, 4],
     [52736, 4],
     [52737, 4],
@@ -428,7 +419,7 @@ export const extendedAchievements: Achievement[] = [
     { id: 955, name: '炸药艺术家', description: 'Explosion är konst（爆炸就是艺术）', grade: 3, condition: '(EVT?[52721])&(EVT?[52723])', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 956, name: '诺贝尔飞升', description: '一个十九世纪的瑞典人，成了仙', grade: 3, condition: '(EVT?[52721])&(EVT?[10409,40050])', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 957, name: '爆炸就是艺术', description: '炸死一个筑基修士，搜走他的财物', grade: 2, condition: 'EVT?[52724]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 958, name: '诈尸', description: '你复活了，他们吓了一跳', grade: 2, condition: 'EVT?[52730,52731,52732,52733,52734,52735,52736,52737]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 958, name: '诈尸', description: '你复活了，他们吓了一跳', grade: 2, condition: 'EVT?[52730,52731,52732,52733,52735,52736,52737]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 959, name: '白发人送黑发人', description: '孩子先你一步走了', grade: 2, condition: 'EVT?[11311]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 960, name: '教子有方', description: '孩子的成绩慢慢跟了上来', grade: 1, condition: 'EVT?[52801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 961, name: '望子成龙', description: '家里不宽裕，钱都花在孩子的功课上', grade: 1, condition: 'EVT?[52803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
