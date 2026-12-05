@@ -1559,6 +1559,231 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[53536,53518]',
         effect: { MNY: 2, SPR: -1 },
     },
+
+    /* -------------------------------------------------------------- *
+     * 电竞线扩展（53601~53641）
+     *
+     * 原版电竞线只有农村入口：10188/10194/10190 全挂 10009。
+     * 这里从自创侧补城市入口，仍用原版天赋 1039 当钥匙；
+     * 没有 1039 的人，智力/体质/颜值/快乐任一项够高也能挨门，
+     * 判定阈值与下面六个项目的分流条件一一对应，不靠玩家点选。
+     * 9332 红传承线排除在外，免得王炸人生稀释到职业比赛。
+     *
+     * 项目不设玩家选项：53610 按属性自动分流到六个 NoRandom 旗标，
+     * 每个旗标再开自己的联赛结果。原版 10191/10192/10193 仍是共同主线。
+     * -------------------------------------------------------------- */
+    {
+        id: 53601,
+        event: '同学把手机递过来，你在排位里打了一晚上。',
+        grade: 0,
+        include: 'EVT?[10010]&AGE>=10&AGE<16&(TLT?[1039]|(INT>=9&STR>=3)|(STR>=9)|(STR>=7&CHR>=8)|(CHR>=8)|(SPR>=8))',
+        exclude: 'TLT?[9332]|EVT?[53601,10188,10194,10190,10191,10192,10942]',
+        effect: { SPR: 1 },
+        postEvent: '你开始在游戏里熬夜。',
+    },
+    {
+        id: 53602,
+        event: '你用攒下的零花钱买了台二手电脑。',
+        grade: 0,
+        include: 'EVT?[53601]&AGE>=12&AGE<19',
+        exclude: 'EVT?[53602]',
+        effect: { MNY: -1, SPR: 1 },
+    },
+    {
+        id: 53603,
+        event: '你在网赛里打出了名次，战队教练加了你。',
+        grade: 1,
+        include: 'EVT?[53602]&EVT![10191]&AGE>=15&AGE<21',
+        exclude: 'EVT?[53603]',
+        branch: [{ condition: 'EVT?[53602]', event: 10191 }],
+    },
+    {
+        id: 53610,
+        event: '训练室墙上贴着赛程表，你的名字在首发名单里。',
+        grade: 1,
+        include: 'EVT?[10191]&AGE>=17&AGE<25',
+        exclude: 'EVT?[53610,53611,53612,53613,53614,53615,53616]',
+        postEvent: '教练把项目表推过来，指着其中一行。',
+        branch: [
+            { condition: 'INT>=11&STR>=8', event: 53611 },
+            { condition: 'INT>=9', event: 53612 },
+            { condition: 'STR>=9', event: 53613 },
+            { condition: 'STR>=7&CHR>=8', event: 53614 },
+            { condition: 'CHR>=8|SPR>=8', event: 53615 },
+            { condition: 'EVT?[10191]', event: 53616 },
+        ],
+    },
+    // 六个项目旗标只由 53610 的 branch 触发，不进随机池。
+    {
+        id: 53611,
+        event: '你开始打 DOTA2。',
+        grade: 1,
+        NoRandom: true,
+        postEvent: '训练赛从晚上打到天亮。',
+        effect: { SPR: -1 },
+    },
+    {
+        id: 53612,
+        event: '你开始打英雄联盟。',
+        grade: 1,
+        NoRandom: true,
+        postEvent: '教练让你把每一波兵线背下来。',
+        effect: { INT: 1, SPR: -1 },
+    },
+    {
+        id: 53613,
+        event: '你开始打无畏契约。',
+        grade: 1,
+        NoRandom: true,
+        postEvent: '每天五百次压枪，手腕肿了。',
+        effect: { STR: 1, SPR: -1 },
+    },
+    {
+        id: 53614,
+        event: '你开始打 CS2。',
+        grade: 1,
+        NoRandom: true,
+        postEvent: '你对着墙练了一年爆头线。',
+        effect: { STR: 1, SPR: -1 },
+    },
+    {
+        id: 53615,
+        event: '你开始打王者荣耀。',
+        grade: 0,
+        NoRandom: true,
+        postEvent: '手机屏幕上磨出了茧。',
+        effect: { SPR: 1, STR: -1 },
+    },
+    {
+        id: 53616,
+        event: '你开始打和平精英。',
+        grade: 0,
+        NoRandom: true,
+        postEvent: '你把每张地图的跳点都背熟了。',
+        effect: { STR: 1, SPR: -1 },
+    },
+    // 英雄联盟：LPL
+    {
+        id: 53621,
+        event: '你打进了 LPL。',
+        grade: 2,
+        include: 'EVT?[53612]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53621]',
+        postEvent: '常规赛第七周，你第一次首发。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53622,
+        event: 'LPL 的决赛打满了五局。',
+        grade: 3,
+        include: 'EVT?[53612]&EVT?[53621]&EVT?[10193]&AGE>=20&AGE<36',
+        exclude: 'EVT?[53622]',
+        postEvent: '你在赛后采访里说，下次还来。',
+        effect: { SPR: 2 },
+    },
+    // 王者荣耀：KPL
+    {
+        id: 53623,
+        event: '你打进了 KPL。',
+        grade: 2,
+        include: 'EVT?[53615]&AGE>=18&AGE<30',
+        exclude: 'EVT?[53623]',
+        postEvent: '比赛在城里打，场馆坐满了人。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53624,
+        event: 'KPL 的年度总决赛在成都打。',
+        grade: 3,
+        include: 'EVT?[53615]&EVT?[53623]&EVT?[10193]&AGE>=19&AGE<35',
+        exclude: 'EVT?[53624]',
+        postEvent: '你听了三遍主持人念你的名字。',
+        effect: { SPR: 2 },
+    },
+    // 无畏契约：VCT CN
+    {
+        id: 53625,
+        event: '你打进了 VCT CN。',
+        grade: 2,
+        include: 'EVT?[53613]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53625]',
+        postEvent: '第一场国际赛，你打出了两张地图。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53626,
+        event: 'VCT CN 的赛季结束了。',
+        grade: 3,
+        include: 'EVT?[53613]&EVT?[53625]&EVT?[10193]&AGE>=20&AGE<35',
+        exclude: 'EVT?[53626]',
+        postEvent: '你把比赛录像看了三遍。',
+        effect: { SPR: 2 },
+    },
+    // DOTA2：TI
+    {
+        id: 53627,
+        event: '你拿到了 TI 的门票。',
+        grade: 2,
+        include: 'EVT?[53611]&AGE>=19&AGE<34',
+        exclude: 'EVT?[53627]',
+        postEvent: '门票开售几分钟就没了。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53628,
+        event: 'TI 的小组赛打完了。',
+        grade: 3,
+        include: 'EVT?[53611]&EVT?[53627]&EVT?[10193]&AGE>=20&AGE<38',
+        exclude: 'EVT?[53628]',
+        postEvent: '你在休息室里睡了一觉。',
+        effect: { SPR: 2 },
+    },
+    // CS2：国际邀请赛
+    {
+        id: 53629,
+        event: '你开始打 CS2 的职业比赛。',
+        grade: 2,
+        include: 'EVT?[53614]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53629]',
+        postEvent: '队伍去了欧洲打邀请赛。',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    {
+        id: 53630,
+        event: '你在 CS2 邀请赛上打进了淘汰赛。',
+        grade: 3,
+        include: 'EVT?[53614]&EVT?[53629]&EVT?[10193]&AGE>=20&AGE<35',
+        exclude: 'EVT?[53630]',
+        postEvent: '回去的飞机上，你一直在看回放。',
+        effect: { SPR: 2 },
+    },
+    // 和平精英：PEL
+    {
+        id: 53631,
+        event: '你打进了 PEL。',
+        grade: 2,
+        include: 'EVT?[53616]&AGE>=18&AGE<30',
+        exclude: 'EVT?[53631]',
+        postEvent: '比赛打到深夜，你还在复盘跳点。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53632,
+        event: 'PEL 的决赛打到了最后一局。',
+        grade: 3,
+        include: 'EVT?[53616]&EVT?[53631]&EVT?[10193]&AGE>=19&AGE<35',
+        exclude: 'EVT?[53632]',
+        postEvent: '结算画面停了很久。',
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53641,
+        event: '退役后你开了直播，弹幕还在问那场比赛。',
+        grade: 1,
+        include: 'EVT?[53611,53612,53613,53614,53615,53616]&EVT?[10195,10197]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53641]',
+        effect: { MNY: 1, SPR: 1 },
+    },
 ]
 
 /**
@@ -1750,6 +1975,26 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53534, 7500],
     [53535, 7500],
     [53536, 7500],
+    // 电竞扩展：城市入口只在 10010 + 属性/1039 命中时进池，不稀释别人。
+    // 项目旗标 53611~53616 由 53610 的 branch 直接触发，不进池。
+    // 联赛结果都挂了对应旗标，只有走过那条线的人才看得见。
+    [53601, 15000],
+    [53602, 15000],
+    [53603, 15000],
+    [53610, 15000],
+    [53621, 12000],
+    [53622, 8000],
+    [53623, 12000],
+    [53624, 8000],
+    [53625, 12000],
+    [53626, 8000],
+    [53627, 12000],
+    [53628, 8000],
+    [53629, 12000],
+    [53630, 8000],
+    [53631, 12000],
+    [53632, 8000],
+    [53641, 6000],
 ])
 
 /**
@@ -1847,4 +2092,13 @@ export const extendedAchievements: Achievement[] = [
     { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 987, name: '崩', description: '你把手机摔了，谁也没再提', grade: 0, condition: 'EVT?[53522]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 988, name: '世道变了', description: '你出来了，街上的招牌换了一批', grade: 1, condition: 'EVT?[53524]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 电竞扩展：城市入口与六个项目的联赛门票。原版「我们是冠军」仍认 10193。
+    { id: 1027, name: '城里来的', description: '家里有电脑，你照样打了进去', grade: 1, condition: 'EVT?[53601]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1028, name: 'LPL', description: '你站上了 LPL 的赛场', grade: 2, condition: 'EVT?[53621]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1029, name: 'KPL', description: '你站上了 KPL 的赛场', grade: 2, condition: 'EVT?[53623]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1030, name: 'VCT CN', description: '你站上了 VCT CN 的赛场', grade: 2, condition: 'EVT?[53625]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1031, name: 'TI', description: '你拿到了 TI 的门票', grade: 3, condition: 'EVT?[53627]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1032, name: 'CS2', description: '你打上了 CS2 的职业比赛', grade: 2, condition: 'EVT?[53629]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1033, name: 'PEL', description: '你站上了 PEL 的赛场', grade: 2, condition: 'EVT?[53631]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1034, name: '又赢一次', description: '你在项目决赛里又举了一次奖杯', grade: 3, condition: 'EVT?[53622,53624,53626,53628,53630,53632]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

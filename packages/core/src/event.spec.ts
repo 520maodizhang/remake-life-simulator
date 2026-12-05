@@ -792,3 +792,89 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(broken.state.props.current.spirit).toBe(0)
     })
 })
+
+describe('电竞线扩展：城市入口与项目分流（53601~53641）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (
+        events: number[],
+        opts: {
+            age?: number
+            intelligence?: number
+            strength?: number
+            charm?: number
+            money?: number
+            spirit?: number
+            talents?: number[]
+        } = {},
+    ) =>
+        produce(
+            createState(
+                {
+                    charm: opts.charm ?? 0,
+                    intelligence: opts.intelligence ?? 0,
+                    strength: opts.strength ?? 0,
+                    money: opts.money ?? 0,
+                    spirit: opts.spirit ?? 5,
+                },
+                opts.talents ?? [],
+            ),
+            draft => {
+                draft.props.current.age = opts.age ?? 30
+                draft.events = new Set(events)
+            },
+        )
+
+    test('城市入口：10010 + 属性或 1039，农村与红传承不进', () => {
+        expect(check(53601, stateWith([10010], { age: 12, intelligence: 9, strength: 3 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, strength: 9 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, strength: 7, charm: 8 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, charm: 8 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, spirit: 8 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, talents: [1039], intelligence: 2, strength: 0 }), profile)).toBe(true)
+        expect(check(53601, stateWith([10010], { age: 12, intelligence: 8, strength: 3 }), profile)).toBe(false)
+        expect(check(53601, stateWith([10009], { age: 12, intelligence: 9, strength: 3 }), profile)).toBe(false)
+        expect(check(53601, stateWith([10010], { age: 12, intelligence: 9, strength: 3, talents: [9332] }), profile)).toBe(false)
+        expect(check(53601, stateWith([10010], { age: 16, intelligence: 9, strength: 3 }), profile)).toBe(false)
+        expect(check(53601, stateWith([10010, 10191], { age: 12, intelligence: 9, strength: 3 }), profile)).toBe(false)
+    })
+
+    test('城市链路接回原版 10191，不重复发掘', () => {
+        expect(trigger(53603, stateWith([53602], { age: 17 }), profile).triggers).toEqual([53603, 10191])
+        expect(check(53603, stateWith([53602, 10191], { age: 17 }), profile)).toBe(false)
+    })
+
+    test('项目按属性自动分流，六个旗标不会自己进随机池', () => {
+        expect(check(53610, stateWith([10191], { age: 20 }), profile)).toBe(true)
+        expect(check(53610, stateWith([], { age: 20 }), profile)).toBe(false)
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 11, strength: 8 }), profile).triggers).toEqual([53610, 53611])
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 9, strength: 2 }), profile).triggers).toEqual([53610, 53612])
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 9 }), profile).triggers).toEqual([53610, 53613])
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 7, charm: 8 }), profile).triggers).toEqual([53610, 53614])
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 2, charm: 8 }), profile).triggers).toEqual([53610, 53615])
+        expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 2, charm: 2 }), profile).triggers).toEqual([53610, 53616])
+        expect(check(53611, stateWith([10191], { age: 20 }), profile)).toBe(false)
+    })
+
+    test('联赛结果只认对应项目，夺冠结果仍挂原版 10193', () => {
+        expect(check(53621, stateWith([53612], { age: 20 }), profile)).toBe(true)
+        expect(check(53621, stateWith([53611], { age: 20 }), profile)).toBe(false)
+        expect(check(53622, stateWith([53612, 53621], { age: 21 }), profile)).toBe(false)
+        expect(check(53622, stateWith([53612, 53621, 10193], { age: 21 }), profile)).toBe(true)
+        expect(check(53627, stateWith([53611], { age: 20 }), profile)).toBe(true)
+        expect(check(53627, stateWith([53612], { age: 20 }), profile)).toBe(false)
+        expect(check(53631, stateWith([53616], { age: 19 }), profile)).toBe(true)
+        expect(check(53631, stateWith([53616], { age: 35 }), profile)).toBe(false)
+    })
+
+    test('退役直播风味接原版退役节点，且不到年龄不出现', () => {
+        expect(check(53641, stateWith([53612, 10195], { age: 30 }), profile)).toBe(true)
+        expect(check(53641, stateWith([53612, 10197], { age: 30 }), profile)).toBe(true)
+        expect(check(53641, stateWith([53612], { age: 30 }), profile)).toBe(false)
+        expect(check(53641, stateWith([53612, 10195], { age: 24 }), profile)).toBe(false)
+    })
+})
