@@ -363,3 +363,88 @@ describe('比特币与彩票的收益时点（社区扩展 52951 / 52954 / 52955
         expect(trigger(52955, stateWith([52954], 25), profile).state.props.current.money).toBe(5)
     })
 })
+
+describe('北京户口四阶段判定（社区扩展 53001~53036）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (
+        age: number,
+        opts: {
+            money?: number
+            intelligence?: number
+            charm?: number
+            spirit?: number
+            talents?: number[]
+        } = {},
+    ) =>
+        produce(
+            createState(
+                {
+                    charm: opts.charm ?? 0,
+                    intelligence: opts.intelligence ?? 0,
+                    strength: 0,
+                    money: opts.money ?? 0,
+                    spirit: opts.spirit ?? 5,
+                },
+                opts.talents ?? [],
+            ),
+            draft => {
+                draft.props.current.age = age
+            },
+        )
+
+    test('四个判定入口只在天龙人 + 对应年龄区间进池', () => {
+        expect(check(53001, stateWith(8, { talents: [1010] }), profile)).toBe(true)
+        expect(check(53001, stateWith(12, { talents: [1010] }), profile)).toBe(false)
+        expect(check(53011, stateWith(15, { talents: [1010] }), profile)).toBe(true)
+        expect(check(53011, stateWith(18, { talents: [1010] }), profile)).toBe(false)
+        expect(check(53021, stateWith(20, { talents: [1010] }), profile)).toBe(true)
+        expect(check(53021, stateWith(25, { talents: [1010] }), profile)).toBe(false)
+        expect(check(53031, stateWith(35, { talents: [1010] }), profile)).toBe(true)
+        expect(check(53031, stateWith(45, { talents: [1010] }), profile)).toBe(false)
+        expect(check(53031, stateWith(35), profile)).toBe(false)
+    })
+
+    test('入园判定按 家境>智力>颜值>快乐>兜底 自动分流', () => {
+        const rich = stateWith(8, { talents: [1010], money: 7, intelligence: 9 })
+        expect(trigger(53001, rich, profile).triggers).toEqual([53001, 53002])
+        const smart = stateWith(8, { talents: [1010], intelligence: 7, charm: 9 })
+        expect(trigger(53001, smart, profile).triggers).toEqual([53001, 53003])
+        const pretty = stateWith(8, { talents: [1010], charm: 7, spirit: 9 })
+        expect(trigger(53001, pretty, profile).triggers).toEqual([53001, 53004])
+        const happy = stateWith(8, { talents: [1010], spirit: 7 })
+        expect(trigger(53001, happy, profile).triggers).toEqual([53001, 53005])
+        const plain = stateWith(8, { talents: [1010] })
+        expect(trigger(53001, plain, profile).triggers).toEqual([53001, 53006])
+    })
+
+    test('中考智力档接原版人大附中 10946，高考智力档接清华 11071', () => {
+        const zhongkao = stateWith(15, { talents: [1010], intelligence: 7 })
+        expect(trigger(53011, zhongkao, profile).triggers).toEqual([53011, 53013, 10946])
+        const gaokao = stateWith(20, { talents: [1010], intelligence: 9 })
+        expect(trigger(53021, gaokao, profile).triggers).toEqual([53021, 53023, 11071])
+        const gaokaoLow = stateWith(20, { talents: [1010], intelligence: 8 })
+        expect(trigger(53021, gaokaoLow, profile).triggers).not.toContain(53023)
+    })
+
+    test('三十岁五档结局按属性分流，家境档买房快乐+3', () => {
+        const rich = stateWith(35, { talents: [1010], money: 8 })
+        const res = trigger(53031, rich, profile)
+        expect(res.triggers).toEqual([53031, 53032])
+        expect(res.state.props.current.spirit).toBe(8)
+        const smart = stateWith(35, { talents: [1010], intelligence: 9 })
+        expect(trigger(53031, smart, profile).triggers).toEqual([53031, 53033])
+        const plain = stateWith(35, { talents: [1010] })
+        expect(trigger(53031, plain, profile).triggers).toEqual([53031, 53036])
+    })
+
+    test('结果事件 NoRandom，不会进随机池', () => {
+        for (const id of [53002, 53003, 53006, 53013, 53023, 53032, 53036]) {
+            expect(check(id, stateWith(35, { talents: [1010] }), profile)).toBe(false)
+        }
+    })
+})

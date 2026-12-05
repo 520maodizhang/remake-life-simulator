@@ -517,6 +517,211 @@ export const extendedEvents: Event[] = [
         effect: { MNY: 5 },
         postEvent: '你把比特币卖了。',
     },
+
+    // ——— 北京户口线（53001~53036）———
+    // 天赋 1010 天龙人是钥匙。原版铺了幼儿园→双语→人大附中→清北，
+    // 但三十岁之后是空的。这里按四个年龄段各做一次判定：
+    // 入园(4~11) / 中考(12~17) / 高考(18~24) / 三十岁(30~44)。
+    // 每阶段一条可抽入口 + 五条 NoRandom 结果，按 家境>智力>颜值>快乐>兜底
+    // 的顺序由系统自动分流，玩家不参与选择。智力档接原版人大附中 10946
+    // 与清华 11071，原版词条一个字不动词。
+    {
+        id: 53001,
+        event: '你到了入园的年纪。',
+        grade: 1,
+        include: 'TLT?[1010]&AGE>=4&AGE<12',
+        exclude: 'EVT?[53001]',
+        branch: [
+            { condition: 'MNY>=7', event: 53002 },
+            { condition: 'INT>=7', event: 53003 },
+            { condition: 'CHR>=7', event: 53004 },
+            { condition: 'SPR>=7', event: 53005 },
+            { condition: 'EVT?[53001]', event: 53006 },
+        ],
+    },
+    {
+        id: 53002,
+        event: '你家在学区买了房。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 1 },
+        postEvent: '对口一所好幼儿园。',
+    },
+    {
+        id: 53003,
+        event: '老师让你跳了一级。',
+        grade: 1,
+        NoRandom: true,
+        effect: { INT: 1 },
+    },
+    {
+        id: 53004,
+        event: '你被选去拍幼儿园的宣传照。',
+        grade: 1,
+        NoRandom: true,
+        effect: { CHR: 1 },
+    },
+    {
+        id: 53005,
+        event: '你在幼儿园里玩得很开心。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53006,
+        event: '你上了一家普通的幼儿园。',
+        grade: 1,
+        NoRandom: true,
+    },
+    {
+        id: 53011,
+        event: '你能在北京参加中考。',
+        grade: 1,
+        include: 'TLT?[1010]&AGE>=12&AGE<18',
+        exclude: 'EVT?[53011]',
+        branch: [
+            { condition: 'MNY>=7', event: 53012 },
+            { condition: 'INT>=7', event: 53013 },
+            { condition: 'CHR>=7', event: 53014 },
+            { condition: 'SPR>=7', event: 53015 },
+            { condition: 'EVT?[53011]', event: 53016 },
+        ],
+    },
+    {
+        id: 53012,
+        event: '家里给你报了最贵的补习班。',
+        grade: 1,
+        NoRandom: true,
+        effect: { INT: 1 },
+    },
+    {
+        id: 53013,
+        event: '你的分数够了。',
+        grade: 2,
+        NoRandom: true,
+        branch: [{ condition: 'EVT?[53013]', event: 10946 }],
+    },
+    {
+        id: 53014,
+        event: '你在学校里很受欢迎。',
+        grade: 1,
+        NoRandom: true,
+        effect: { CHR: 1, SPR: 1 },
+    },
+    {
+        id: 53015,
+        event: '你没怎么补课，过得很快活。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53016,
+        event: '你上了一所普通的中学。',
+        grade: 1,
+        NoRandom: true,
+    },
+    {
+        id: 53021,
+        event: '你能在北京参加高考。',
+        grade: 1,
+        include: 'TLT?[1010]&AGE>=18&AGE<25',
+        exclude: 'EVT?[53021]',
+        branch: [
+            { condition: 'MNY>=7', event: 53022 },
+            { condition: 'INT>=9', event: 53023 },
+            { condition: 'CHR>=7', event: 53024 },
+            { condition: 'SPR>=7', event: 53025 },
+            { condition: 'EVT?[53021]', event: 53026 },
+        ],
+    },
+    {
+        id: 53022,
+        event: '家里出钱，你去了国外读书。',
+        grade: 2,
+        NoRandom: true,
+        effect: { INT: 2, MNY: -2 },
+    },
+    {
+        id: 53023,
+        event: '你的分数够上清华。',
+        grade: 3,
+        NoRandom: true,
+        branch: [{ condition: 'EVT?[53023]', event: 11071 }],
+    },
+    {
+        id: 53024,
+        event: '你在大学里谈了一场恋爱。',
+        grade: 1,
+        NoRandom: true,
+        effect: { CHR: 1, SPR: 1 },
+    },
+    {
+        id: 53025,
+        event: '你上了一所离家近的大学。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53026,
+        event: '你上了一所普通的大学。',
+        grade: 1,
+        NoRandom: true,
+    },
+    {
+        id: 53031,
+        event: '你三十岁了，户口还在北京。',
+        grade: 1,
+        include: 'TLT?[1010]&AGE>=30&AGE<45',
+        exclude: 'EVT?[53031]',
+        branch: [
+            { condition: 'MNY>=8', event: 53032 },
+            { condition: 'INT>=9', event: 53033 },
+            { condition: 'CHR>=8', event: 53034 },
+            { condition: 'SPR>=8', event: 53035 },
+            { condition: 'EVT?[53031]', event: 53036 },
+        ],
+    },
+    {
+        id: 53032,
+        event: '家里凑了首付，你在北京买了房。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: -3, SPR: 3 },
+        postEvent: '从此你不用再解释户口的事。',
+    },
+    {
+        id: 53033,
+        event: '你靠学历留在了北京。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: 1, SPR: 1 },
+        postEvent: '租的房子离公司很近。',
+    },
+    {
+        id: 53034,
+        event: '你结了婚，对方也是北京人。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 2 },
+    },
+    {
+        id: 53035,
+        event: '你觉得在哪都一样，回了老家。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: 2, MNY: -1 },
+        postEvent: '户口本还留着。',
+    },
+    {
+        id: 53036,
+        event: '你住在燕郊，每天通勤两小时去北京上班。',
+        grade: 1,
+        NoRandom: true,
+        effect: { SPR: -2 },
+    },
 ]
 
 /**
@@ -599,6 +804,13 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52953, 5],
     [52954, 5],
     [52955, 5],
+    // 北京户口线只在 TLT?[1010] 命中时进池，不稀释别人。
+    // 四个判定入口给 2500（和 E1 天才少年同档），抽到天龙人的人多半会经历。
+    // 结果事件 NoRandom，只由 branch 触发，不进随机池。
+    [53001, 2500],
+    [53011, 2500],
+    [53021, 2500],
+    [53031, 2500],
 ])
 
 /**
@@ -631,4 +843,12 @@ export const extendedAchievements: Achievement[] = [
     { id: 965, name: '重赛', description: '决赛又打了一场', grade: 1, condition: 'EVT?[52923]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 966, name: '记得', description: '你从很小就开始等一个人', grade: 2, condition: 'EVT?[52931]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 967, name: '先知', description: '你知道这一百年会发生什么', grade: 2, condition: 'EVT?[52941]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 968, name: '学区房', description: '你家在学区买了房', grade: 1, condition: 'EVT?[53002]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 969, name: '人大附中', description: '你的分数够了', grade: 2, condition: 'EVT?[53013]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 970, name: '出国', description: '家里出钱，你去了国外读书', grade: 1, condition: 'EVT?[53022]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 971, name: '够上清华', description: '你的分数够上清华', grade: 2, condition: 'EVT?[53023]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 972, name: '有房', description: '家里凑了首付，你在北京买了房', grade: 2, condition: 'EVT?[53032]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 973, name: '留下', description: '你靠学历留在了北京', grade: 2, condition: 'EVT?[53033]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 974, name: '回老家', description: '户口本还留着', grade: 1, condition: 'EVT?[53035]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 975, name: '燕郊', description: '每天通勤两小时去北京上班', grade: 1, condition: 'EVT?[53036]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
