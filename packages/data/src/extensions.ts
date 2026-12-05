@@ -348,16 +348,15 @@ export const extendedEvents: Event[] = [
      * -------------------------------------------------------------- */
     {
         id: 52901,
-        event: '你在电视上看完了诺贝尔奖颁奖典礼。',
+        event: '电视里在直播诺贝尔奖颁奖。',
         grade: 2,
         include: 'INT>=15&AGE>=25',
         exclude: 'EVT?[52901]',
-        effect: { SPR: 1 },
         postEvent: '获奖论文你记住了。',
     },
     {
         id: 52902,
-        event: '你回到了颁奖之前。',
+        event: '你还记得那篇论文。',
         grade: 2,
         include: 'EVT?[52901]&EVT?[11468]&INT>=15',
         exclude: 'EVT?[52902]',
@@ -380,14 +379,14 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 52911,
-        event: '成绩单发下来，你看了很久。',
+        event: '成绩单发下来了。',
         grade: 0,
         include: 'EVT?[10237]',
         exclude: 'EVT?[52911]',
     },
     {
         id: 52912,
-        event: '你回到了十八岁。',
+        event: '你记得那张成绩单。',
         grade: 2,
         include: 'EVT?[52911]&EVT?[11469]',
         exclude: 'EVT?[52912]',
@@ -405,14 +404,14 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 52921,
-        event: '你把比赛录像看了很多遍。',
+        event: '那场比赛的录像还在。',
         grade: 0,
         include: 'EVT?[10192]',
         exclude: 'EVT?[52921]',
     },
     {
         id: 52922,
-        event: '你回到了赛季开始前。',
+        event: '你还记得那场比赛。',
         grade: 1,
         include: 'EVT?[52921]&EVT?[11468]',
         exclude: 'EVT?[52922]',
