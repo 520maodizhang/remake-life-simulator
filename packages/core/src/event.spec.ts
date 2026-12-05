@@ -276,3 +276,41 @@ describe('时间倒流联动（社区扩展 52901~52941）', () => {
         expect(check(52941, stateWith([20390]), profile)).toBe(true)
     })
 })
+
+describe('倒流风味（社区扩展 52951~52953）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (events: number[], age = 30) =>
+        produce(
+            createState({ charm: 0, intelligence: 0, strength: 0, money: 0, spirit: 5 }, []),
+            draft => {
+                draft.props.current.age = age
+                draft.events = new Set(events)
+            },
+        )
+
+    test('彩票只挂倒流且成年后，每个倒流事件都能开入口', () => {
+        for (const rewind of [11468, 11469, 20390, 20409]) {
+            expect(check(52951, stateWith([rewind], 30), profile)).toBe(true)
+        }
+        expect(check(52951, stateWith([11468], 17), profile)).toBe(false)
+        expect(check(52951, stateWith([], 30), profile)).toBe(false)
+    })
+
+    test('提前做题联动上学线 10101，提前避病联动原版重病 10003', () => {
+        expect(check(52952, stateWith([11468, 10101]), profile)).toBe(true)
+        expect(check(52952, stateWith([11468]), profile)).toBe(false)
+        expect(check(52953, stateWith([11468, 10003]), profile)).toBe(true)
+        expect(check(52953, stateWith([11468]), profile)).toBe(false)
+    })
+
+    test('风味事件只带属性，各自自锁', () => {
+        const state = stateWith([11468, 10101])
+        expect(trigger(52952, state, profile).state.props.current.intelligence).toBe(2)
+        expect(check(52952, trigger(52952, state, profile).state, profile)).toBe(false)
+    })
+})

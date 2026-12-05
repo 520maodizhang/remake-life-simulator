@@ -404,7 +404,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 52921,
-        event: '那场比赛的录像还在。',
+        event: '比赛结束，你在网吧坐了很久。',
         grade: 0,
         include: 'EVT?[10192]',
         exclude: 'EVT?[52921]',
@@ -460,6 +460,34 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[52941]',
         effect: { SPR: 1 },
         postEvent: '你知道这一百年会发生什么。',
+    },
+    /* 倒流风味：只有记忆跟着你回去，外面的东西都还没发生。
+     * 每条挂一条原版倒流做入口，再联动一个原版锚点，不碰原版词条。 */
+    {
+        id: 52951,
+        event: '你记得下一期彩票的号码。',
+        grade: 2,
+        include: 'EVT?[11468,11469,20390,20409]&AGE>=18',
+        exclude: 'EVT?[52951]',
+        effect: { MNY: 5 },
+        postEvent: '你买了两注。',
+    },
+    {
+        id: 52952,
+        event: '你把那年的考题提前做了一遍。',
+        grade: 1,
+        include: 'EVT?[11468,11469,20390,20409]&EVT?[10101]',
+        exclude: 'EVT?[52952]',
+        effect: { INT: 2, SPR: 1 },
+    },
+    {
+        id: 52953,
+        event: '你记得那场病是怎么来的。',
+        grade: 1,
+        include: 'EVT?[11468,11469,20390,20409]&EVT?[10003]',
+        exclude: 'EVT?[52953]',
+        effect: { STR: 2, SPR: 1 },
+        postEvent: '那一年你没病。',
     },
 ]
 
@@ -536,6 +564,9 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52931, 6],
     [52932, 6],
     [52941, 6],
+    [52951, 5],
+    [52952, 5],
+    [52953, 5],
 ])
 
 /**
