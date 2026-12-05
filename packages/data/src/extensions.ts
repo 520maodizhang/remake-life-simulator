@@ -179,16 +179,16 @@ export const extendedEvents: Event[] = [
     // 吃到 = 在他的基础上叠加。触发条件只挂"得过奖"，不强制天赋 2024。
     {
         id: 52720,
-        event: '诺贝尔的亡灵从奖章里出来，借走了你的身体。',
+        event: '从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。',
         grade: 3,
         include: 'EVT?[10679,10680,10681]',
         exclude: 'EVT?[52720,52721]',
         effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
-        postEvent: '从此你像一个十九世纪的瑞典人那样活着。',
+        postEvent: '这副身体，他没打算还。',
     },
     {
         id: 52721,
-        event: '你把诺贝尔奖章连带着诺贝尔老不死的灵魂咬下来一块，吞了。从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。',
+        event: '你把诺贝尔奖章连带着诺贝尔老不死的灵魂咬下来一块，吞了。',
         grade: 2,
         include: 'EVT?[10679,10680,10681]',
         exclude: 'EVT?[52720,52721]',
@@ -207,14 +207,26 @@ export const extendedEvents: Event[] = [
     },
     // 诺贝尔修仙线：吞了诺贝尔（52721）之后若走上修仙，他会用炸药继续修行。
     // 挂"吞了诺贝尔 + 已在修仙途中"，不动原版修仙词条。
+    // 数值按一次正经修炼给（金丹一层 10345 是 INT+2 STR+20，无垢筑基 40010 是 STR+20），
+    // 否则玩家为了走这条彩蛋线，反而比寻常修仙少拿一大截。
     {
         id: 52723,
         event: '你在洞府里配出一种黄色粉末，点着了。整座山都响了一声。',
         grade: 3,
         include: 'EVT?[52721]&(EVT?[10345,10361,40010,40028])',
         exclude: 'EVT?[52723]',
-        effect: { INT: 5, STR: 5 },
+        effect: { INT: 2, STR: 20 },
         postEvent: 'Explosion är konst（爆炸就是艺术）。',
+    },
+    // 炸药的实战用途：炸死修士，搜走他的财物。家境按原版斩杀修士"少量资源"的惯例给 +2。
+    {
+        id: 52724,
+        event: '你用炸药炸死了一个筑基修士，拿走了他的储物袋。',
+        grade: 2,
+        include: 'EVT?[52723]',
+        exclude: 'EVT?[52724]',
+        effect: { MNY: 2 },
+        postEvent: '袋子里有些散碎银钱。',
     },
 ]
 
@@ -264,6 +276,7 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52721, 3],
     [52722, 4],
     [52723, 6],
+    [52724, 4],
 ])
 
 /**
@@ -285,4 +298,5 @@ export const extendedAchievements: Achievement[] = [
     { id: 954, name: '不肯让你死', description: '他还需要这副身体', grade: 3, condition: 'EVT?[52722]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 955, name: '炸药艺术家', description: 'Explosion är konst（爆炸就是艺术）', grade: 3, condition: '(EVT?[52721])&(EVT?[52723])', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 956, name: '诺贝尔飞升', description: '一个十九世纪的瑞典人，成了仙', grade: 3, condition: '(EVT?[52721])&(EVT?[10409,40050])', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 957, name: '爆炸就是艺术', description: '炸死一个筑基修士，搜走他的财物', grade: 2, condition: 'EVT?[52724]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
