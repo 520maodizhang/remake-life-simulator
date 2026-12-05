@@ -2,6 +2,34 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 13:01 · 53322 文案改为最高权力斗争中被现任主席以贪污罪拿下
+
+改动文件：`packages/data/src/extensions.ts`
+
+为什么改：用户要求把 53322 的前半句改成具体的权力斗争与罪名表述。原版词条零改动，仅改文案，数值与触发条件不变。
+
+事件改动前：
+```
+        id: 53322,
+        event: '新官上任三把火，第一个被拿下的就是你。',
+```
+
+事件改动后：
+```
+        id: 53322,
+        event: '在一场关于中国最高权力的斗争中，你作为省长/省党委书记被现任主席以贪污罪拿下。',
+```
+
+成就改动前：
+```
+    { id: 999, name: '被拿下', description: '新官上任三把火，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+成就改动后：
+```
+    { id: 999, name: '被拿下', description: '你作为省长/省党委书记被现任主席以贪污罪拿下', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:58 · 被拿下重扣，续私人监狱→被看管→下半辈子（53322 / 53324~53326）
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

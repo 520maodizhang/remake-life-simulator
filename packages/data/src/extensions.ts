@@ -939,7 +939,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53322,
-        event: '新官上任三把火，第一个被拿下的就是你。',
+        event: '在一场关于中国最高权力的斗争中，你作为省长/省党委书记被现任主席以贪污罪拿下。',
         grade: 2,
         NoRandom: true,
         effect: { MNY: -5, CHR: -3, SPR: -5 },
@@ -1574,7 +1574,7 @@ export const extendedAchievements: Achievement[] = [
     { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 997, name: '总书记', description: '你成功当选了党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 998, name: '封疆', description: '你做上了省委书记，一方水土都归你管', grade: 2, condition: 'EVT?[53320]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 999, name: '被拿下', description: '新官上任三把火，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 999, name: '被拿下', description: '你作为省长/省党委书记被现任主席以贪污罪拿下', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1000, name: '私人监狱', description: '你被送进了一座私人监狱', grade: 1, condition: 'EVT?[53324]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1001, name: '被看管', description: '你走到哪儿都有人跟着', grade: 0, condition: 'EVT?[53325]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1002, name: '下半辈子', description: '日子一天天地过，没有什么事发生', grade: 0, condition: 'EVT?[53326]', hide: false, opportunity: AchievementOpportunity.Trajectory },
