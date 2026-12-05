@@ -848,7 +848,7 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(check(53603, stateWith([53602, 10191], { age: 17 }), profile)).toBe(false)
     })
 
-    test('项目按属性自动分流，六个旗标不会自己进随机池', () => {
+    test('项目按属性自动分流，七个旗标不会自己进随机池', () => {
         expect(check(53610, stateWith([10191], { age: 20 }), profile)).toBe(true)
         expect(check(53610, stateWith([], { age: 20 }), profile)).toBe(false)
         expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 11, strength: 8 }), profile).triggers).toEqual([53610, 53611])
@@ -858,6 +858,29 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 2, charm: 8 }), profile).triggers).toEqual([53610, 53615])
         expect(trigger(53610, stateWith([10191], { age: 20, intelligence: 5, strength: 2, charm: 2 }), profile).triggers).toEqual([53610, 53616])
         expect(check(53611, stateWith([10191], { age: 20 }), profile)).toBe(false)
+    })
+
+    test('女性职业选手只走第五人格：10002 优先于所有属性分支', () => {
+        expect(trigger(53610, stateWith([10191, 10002], { age: 20, intelligence: 11, strength: 9 }), profile).triggers).toEqual([53610, 53617])
+        expect(trigger(53610, stateWith([10191, 10001], { age: 20, intelligence: 11, strength: 9 }), profile).triggers).toEqual([53610, 53611])
+        expect(check(53617, stateWith([10191], { age: 20 }), profile)).toBe(false)
+    })
+
+    test('第五人格线接 IVL 与亚运金牌，只挂 53617', () => {
+        expect(check(53633, stateWith([53617], { age: 19 }), profile)).toBe(true)
+        expect(check(53633, stateWith([53612], { age: 19 }), profile)).toBe(false)
+        expect(check(53634, stateWith([53617, 53633], { age: 20 }), profile)).toBe(false)
+        expect(check(53634, stateWith([53617, 53633, 10193], { age: 20 }), profile)).toBe(true)
+        const won = trigger(53634, stateWith([53617, 53633, 10193], { age: 20, spirit: 5 }), profile).state
+        expect(won.props.current.spirit).toBe(8)
+    })
+
+    test('项目成绩风味按事实写：TI 十年无冠、LOL 等五年、CS2 无 Major 冠军', () => {
+        expect(check(53651, stateWith([53611], { age: 25 }), profile)).toBe(true)
+        expect(check(53651, stateWith([53612], { age: 25 }), profile)).toBe(false)
+        expect(check(53652, stateWith([53612], { age: 25 }), profile)).toBe(true)
+        expect(check(53653, stateWith([53614], { age: 25 }), profile)).toBe(true)
+        expect(check(53653, stateWith([53614], { age: 19 }), profile)).toBe(false)
     })
 
     test('联赛结果只认对应项目，夺冠结果仍挂原版 10193', () => {
@@ -873,7 +896,7 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
 
     test('退役直播风味接原版退役节点，且不到年龄不出现', () => {
         expect(check(53641, stateWith([53612, 10195], { age: 30 }), profile)).toBe(true)
-        expect(check(53641, stateWith([53612, 10197], { age: 30 }), profile)).toBe(true)
+        expect(check(53641, stateWith([53617, 10197], { age: 30 }), profile)).toBe(true)
         expect(check(53641, stateWith([53612], { age: 30 }), profile)).toBe(false)
         expect(check(53641, stateWith([53612, 10195], { age: 24 }), profile)).toBe(false)
     })

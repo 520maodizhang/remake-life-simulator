@@ -2,6 +2,151 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 08:00 · 电竞线补项目成绩风味 + 第五人格女性线
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户问「永远的神还有啥用」，并要求给不同项目加风味——DOTA2 好久没夺冠、LOL 也是、CS2 也是；再增加第五人格，「这是唯一可以女性进入电竞行业的路」。查新闻后按事实写：DOTA2 自 2016 Wings 后十年无 TI 冠军（TI15 上海三队全未进八强）；LOL 在 2021 EDG 后等了五年，2026 BLG 刚夺 S16，不能写成至今无冠；CS2 中国队至今无 Major 冠军，天禄 2018 进过传奇组、2026 科隆止步第二阶段。第五人格按用户设定做成女性唯一职业路，现实锚点是 IVL 现役唯一女首发穆欣月（桃晚安）夺 2026 亚运金牌，不把现实人名写进游戏。原版词条零改动，不新增玩家选择点。
+
+改动前原文（53610 分流与 53641 退役风味）：
+```ts
+    {
+        id: 53610,
+        event: '训练室墙上贴着赛程表，你的名字在首发名单里。',
+        grade: 1,
+        include: 'EVT?[10191]&AGE>=17&AGE<25',
+        exclude: 'EVT?[53610,53611,53612,53613,53614,53615,53616]',
+        postEvent: '教练把项目表推过来，指着其中一行。',
+        branch: [
+            { condition: 'INT>=11&STR>=8', event: 53611 },
+            { condition: 'INT>=9', event: 53612 },
+            { condition: 'STR>=9', event: 53613 },
+            { condition: 'STR>=7&CHR>=8', event: 53614 },
+            { condition: 'CHR>=8|SPR>=8', event: 53615 },
+            { condition: 'EVT?[10191]', event: 53616 },
+        ],
+    },
+    {
+        id: 53641,
+        event: '退役后你开了直播，弹幕还在问那场比赛。',
+        grade: 1,
+        include: 'EVT?[53611,53612,53613,53614,53615,53616]&EVT?[10195,10197]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53641]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+// 改动前没有 53617、53633、53634、53651、53652、53653，也没有成就 1035/1036。
+```
+
+改动后原文（53610 分流与 53641 退役风味）：
+```ts
+    {
+        id: 53610,
+        event: '训练室墙上贴着赛程表，你的名字在首发名单里。',
+        grade: 1,
+        include: 'EVT?[10191]&AGE>=17&AGE<25',
+        exclude: 'EVT?[53610,53611,53612,53613,53614,53615,53616,53617]',
+        postEvent: '教练把项目表推过来，指着其中一行。',
+        // 按用户设定：本局里女性职业选手只走第五人格线。
+        // 现实对应是 IVL 现役唯一的女首发穆欣月（桃晚安），
+        // 不把这些现实人名写进游戏，只写这条线的位置。
+        branch: [
+            { condition: 'EVT?[10002]', event: 53617 },
+            { condition: 'INT>=11&STR>=8', event: 53611 },
+            { condition: 'INT>=9', event: 53612 },
+            { condition: 'STR>=9', event: 53613 },
+            { condition: 'STR>=7&CHR>=8', event: 53614 },
+            { condition: 'CHR>=8|SPR>=8', event: 53615 },
+            { condition: 'EVT?[10191]', event: 53616 },
+        ],
+    },
+    {
+        id: 53641,
+        event: '退役后你开了直播，弹幕还在问那场比赛。',
+        grade: 1,
+        include: 'EVT?[53611,53612,53613,53614,53615,53616,53617]&EVT?[10195,10197]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53641]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+```
+
+改动后原文（新增第五人格旗标、IVL 与亚运结果）：
+```ts
+    {
+        id: 53617,
+        event: '你开始打第五人格。',
+        grade: 1,
+        NoRandom: true,
+        postEvent: '你练的是求生者，机械师。',
+        effect: { SPR: 1 },
+    },
+    // 第五人格：IVL。女性在本局里只能走这条线。
+    {
+        id: 53633,
+        event: '你打进了 IVL。',
+        grade: 2,
+        include: 'EVT?[53617]&AGE>=18&AGE<30',
+        exclude: 'EVT?[53633]',
+        postEvent: '队里只有你一个女首发。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53634,
+        event: '你拿了亚运金牌。',
+        grade: 3,
+        include: 'EVT?[53617]&EVT?[53633]&EVT?[10193]&AGE>=19&AGE<35',
+        exclude: 'EVT?[53634]',
+        postEvent: '赛后采访里，你说自己只是普通职业选手。',
+        effect: { SPR: 3, CHR: 1 },
+    },
+```
+
+改动后原文（新增三个项目成绩风味）：
+```ts
+    // 各项目的成绩风味：只挂对应旗标，按新闻事实写，不替项目吹牛。
+    // DOTA2：2016 年 Wings 之后，中国队再没举起过 TI 神盾。
+    {
+        id: 53651,
+        event: '中国队已经十年没举起 TI 的神盾了。',
+        grade: 1,
+        include: 'EVT?[53611]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53651]',
+        postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
+        effect: { SPR: -1 },
+    },
+    // LOL：2021 EDG 之后等了五年，2026 BLG 才把奖杯拿回来。
+    {
+        id: 53652,
+        event: '等了五年，BLG 把召唤师杯拿回来了。',
+        grade: 1,
+        include: 'EVT?[53612]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你看了决赛，又翻出 EDG 那一年的录像。',
+        effect: { SPR: 1 },
+    },
+    // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。
+    {
+        id: 53653,
+        event: '中国队还没拿过 CS 的 Major 冠军。',
+        grade: 1,
+        include: 'EVT?[53614]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53653]',
+        postEvent: '天禄在科隆赢过 Astralis，最后还是止步第二阶段。',
+        effect: { SPR: -1 },
+    },
+```
+
+改动后原文（新增权重与成就）：
+```ts
+    [53633, 12000],
+    [53634, 8000],
+    // 成绩风味只挂对应项目旗标，过 20 岁才进池。
+    [53651, 8000],
+    [53652, 8000],
+    [53653, 8000],
+    { id: 1035, name: '女首发', description: 'IVL 里只有你一个女选手', grade: 3, condition: 'EVT?[53633]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1036, name: '亚运金牌', description: '你说自己只是普通职业选手', grade: 3, condition: 'EVT?[53634]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-06 07:58 · 扩展电竞线：城市入口 + 六个热门项目职业线
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
