@@ -1169,6 +1169,8 @@ export const extendedEvents: Event[] = [
     // 接在出访美国 53308 之后。用户要的手法：按新闻上的大场面白描短句，
     // 峰会、巨头会面、五常、联合国，不评论、不加感情词。只挂 9332，
     // 按年龄逐级进池，引用原版 11432「印度成为联合国第六常」，原版一字不动。
+    // 秘书长机制按事实写：安理会推荐、联大任命，五常各有一票否决；
+    // 按地区轮换惯例秘书长一般不出自五常，所以主角不当秘书长，只行使否决权。
     {
         id: 53339,
         event: '你出席了二十国集团峰会，坐在第一排。',
@@ -1227,7 +1229,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53346,
-        event: '你成了联合国里说话最算数的人。',
+        event: '安理会上，你手里有一张否决票。',
         grade: 3,
         include: 'EVT?[53344]&AGE>=68',
         exclude: 'EVT?[53346]',
@@ -1235,7 +1237,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53347,
-        event: '新秘书长的人选报上来时，几个国家先来问你的意见。',
+        event: '秘书长的遴选卡住了，五个常任理事国各有一张否决票。',
         grade: 3,
         include: 'EVT?[53346]&AGE>=70',
         exclude: 'EVT?[53347]',
@@ -1243,7 +1245,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53348,
-        event: '名单最后定了三个人，你投了其中一个。',
+        event: '有个候选人只差你一张票，你没点头。',
         grade: 3,
         include: 'EVT?[53347]&AGE>=72',
         exclude: 'EVT?[53348]',
@@ -1807,9 +1809,9 @@ export const extendedAchievements: Achievement[] = [
     { id: 1019, name: '记在日程表', description: '几个常任理事国先后打来电话，你让秘书记在日程表上', grade: 3, condition: 'EVT?[53343]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1020, name: '翻纸的声音', description: '你在联合国大会发言，会场安静得能听见翻纸', grade: 3, condition: 'EVT?[53344]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1021, name: '第六常', description: '印度成为联合国第六常，你投了赞成票', grade: 3, condition: 'EVT?[53345]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1022, name: '说话最算数', description: '你成了联合国里说话最算数的人', grade: 3, condition: 'EVT?[53346]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1023, name: '先来问你', description: '新秘书长的人选报上来时，几个国家先来问你的意见', grade: 3, condition: 'EVT?[53347]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1024, name: '投了一个', description: '名单最后定了三个人，你投了其中一个', grade: 3, condition: 'EVT?[53348]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1022, name: '否决票', description: '安理会上，你手里有一张否决票', grade: 3, condition: 'EVT?[53346]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1023, name: '遴选卡住', description: '秘书长的遴选卡住了，五个常任理事国各有一张否决票', grade: 3, condition: 'EVT?[53347]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1024, name: '没点头', description: '有个候选人只差你一张票，你没点头', grade: 3, condition: 'EVT?[53348]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1025, name: '登在报纸上', description: '你出访的行程，提前一周就登在了报纸上', grade: 3, condition: 'EVT?[53349]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1026, name: '没有卸任', description: '任期取消后，你没再有卸任那天，会照旧开，日子照旧过', grade: 3, condition: 'EVT?[53350]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 994, name: '格外客气', description: '幼儿园的阿姨记得你爸妈的单位', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
