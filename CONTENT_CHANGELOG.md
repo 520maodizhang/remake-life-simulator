@@ -2,6 +2,94 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:35 · 新增治国线 53310~53313（红传承后半段）
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求再写几个跟治国有关的事件——反腐败清理地方大员、中国成唯一超级大国与世界和平、担忧西方白左思想渗透、年轻人结婚生育意愿下降社会矛盾加剧，并按胜利/代价加减数值。全部按用户给的原文写，不虚构。挂在红传承 53309 之后，只给 9332，逐级进池。原版词条零改动。
+
+改动前原文（`extensions.ts`，53309 之后直接接 53501 官员线）：
+```
+    {
+        id: 53309,
+        event: '回国那天，门口站满了人。',
+        grade: 3,
+        include: 'EVT?[53308]&AGE>=55',
+        exclude: 'EVT?[53309]',
+        effect: { SPR: 2, CHR: 1 },
+    },
+
+    // ——— 官员线（53501~53538）———
+```
+
+改动后原文（`extensions.ts`，新增治国线四条）：
+```
+    {
+        id: 53309,
+        event: '回国那天，门口站满了人。',
+        grade: 3,
+        include: 'EVT?[53308]&AGE>=55',
+        exclude: 'EVT?[53309]',
+        effect: { SPR: 2, CHR: 1 },
+    },
+
+    // ——— 治国线（53310~53313）———
+    // 红传承线后半段，按用户给的原文写，胜利与代价都配数值。
+    // 逐级挂前一级 + 年龄门槛，一年最多一件，不连锁跑完。
+    {
+        id: 53310,
+        event: '你领导了反腐败斗争，清理了一批地方大员。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53309]&AGE>=58',
+        exclude: 'EVT?[53310]',
+        effect: { SPR: 3, CHR: 1, MNY: -1 },
+    },
+    {
+        id: 53311,
+        event: '在你的英明领导下，中国成为世界上唯一的超级大国，形成了以中国为核心的世界和平局面。',
+        grade: 3,
+        include: 'EVT?[53310]&AGE>=60',
+        exclude: 'EVT?[53311]',
+        effect: { SPR: 4, CHR: 2, MNY: 2 },
+    },
+    {
+        id: 53312,
+        event: '你对西方白左思想的渗透感到担忧。',
+        grade: 3,
+        include: 'EVT?[53311]&AGE>=62',
+        exclude: 'EVT?[53312]',
+        effect: { SPR: -2, INT: 1 },
+    },
+    {
+        id: 53313,
+        event: '新一代年轻人的生育率和结婚意愿显著降低，社会矛盾加剧，你感到很头疼。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=64',
+        exclude: 'EVT?[53313]',
+        effect: { SPR: -3, INT: 2 },
+    },
+
+    // ——— 官员线（53501~53538）———
+```
+
+权重表新增（改动前无，改动后）：
+```
+    [53309, 2500],
+    [53310, 2500],
+    [53311, 2500],
+    [53312, 2500],
+    [53313, 2500],
+    [53401, 2500],
+```
+
+成就新增（改动前无，改动后）：
+```
+    { id: 990, name: '反腐败', description: '你领导了反腐败斗争，清理了一批地方大员', grade: 3, condition: 'EVT?[53310]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 991, name: '超级大国', description: '中国成为世界上唯一的超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 992, name: '忧心', description: '你对西方白左思想的渗透感到担忧', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 993, name: '头疼', description: '年轻人不愿结婚生育，社会矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:26 · 红传承出访事件改为出访美国、签联合公报
 
 改动文件：`packages/data/src/extensions.ts`

@@ -514,6 +514,30 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53309, stateWith([53308], { age: 56, talents: [9332] }), profile)).toBe(true)
     })
 
+    test('治国线 53310~53313 挂红传承、逐级进池，年龄不够不进池', () => {
+        expect(check(53310, stateWith([53309], { age: 58, talents: [9332] }), profile)).toBe(true)
+        expect(check(53310, stateWith([53309], { age: 57, talents: [9332] }), profile)).toBe(false)
+        expect(check(53310, stateWith([53309], { age: 58, talents: [1116] }), profile)).toBe(false)
+        expect(check(53311, stateWith([53310], { age: 60, talents: [9332] }), profile)).toBe(true)
+        expect(check(53311, stateWith([53309], { age: 60, talents: [9332] }), profile)).toBe(false)
+        expect(check(53312, stateWith([53311], { age: 62, talents: [9332] }), profile)).toBe(true)
+        expect(check(53313, stateWith([53312], { age: 64, talents: [9332] }), profile)).toBe(true)
+        expect(check(53313, stateWith([53312], { age: 63, talents: [9332] }), profile)).toBe(false)
+    })
+
+    test('治国线数值：反腐败加快乐减家境、超级大国大涨、担忧与头疼掉快乐', () => {
+        const anticorr = trigger(53310, stateWith([53309], { age: 58, talents: [9332], spirit: 5, money: 5 }), profile)
+        expect(anticorr.state.props.current.spirit).toBe(8)
+        expect(anticorr.state.props.current.money).toBe(4)
+        const superpower = trigger(53311, stateWith([53310], { age: 60, talents: [9332], spirit: 5, money: 5 }), profile)
+        expect(superpower.state.props.current.spirit).toBe(9)
+        expect(superpower.state.props.current.money).toBe(7)
+        const worry = trigger(53312, stateWith([53311], { age: 62, talents: [9332], spirit: 5 }), profile)
+        expect(worry.state.props.current.spirit).toBe(3)
+        const headache = trigger(53313, stateWith([53312], { age: 64, talents: [9332], spirit: 5 }), profile)
+        expect(headache.state.props.current.spirit).toBe(2)
+    })
+
     test('官员线入口挂 1116 + 考上公务员 11127，按属性分三条上升路或留在基层', () => {
         expect(check(53501, stateWith([11127], { talents: [1116] }), profile)).toBe(true)
         expect(check(53501, stateWith([11127], { talents: [] }), profile)).toBe(false)

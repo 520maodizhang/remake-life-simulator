@@ -864,10 +864,11 @@ export const extendedEvents: Event[] = [
         effect: { SPR: 2 },
     },
 
-    // ——— 红传承高位线（53305~53309）———
-    // 只写虚构单位与职级，不写现实政治头衔。关键岗位留给 9332，
+    // ——— 红传承高位线（53305~53313）———
+    // 关键岗位和后半段治国事件都只留给 9332，
     // 1116 的普通人线最高只到科室负责人/借调/闲职。
-    // 写法学原版美国线的大场面：机构、职务虚构；按用户要求，53308 出访对象写实为美国。
+    // 53305~53309 写法学原版美国线的大场面，机构与职务虚构，出访对象写实为美国；
+    // 53310~53313 按用户要求写治国题材：反腐败、超级大国、思潮渗透、生育率，都配了数值。
     {
         id: 53305,
         event: '家里给你安排了一个关键岗位。',
@@ -907,6 +908,42 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53308]&AGE>=55',
         exclude: 'EVT?[53309]',
         effect: { SPR: 2, CHR: 1 },
+    },
+
+    // ——— 治国线（53310~53313）———
+    // 红传承线后半段，按用户给的原文写，胜利与代价都配数值。
+    // 逐级挂前一级 + 年龄门槛，一年最多一件，不连锁跑完。
+    {
+        id: 53310,
+        event: '你领导了反腐败斗争，清理了一批地方大员。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53309]&AGE>=58',
+        exclude: 'EVT?[53310]',
+        effect: { SPR: 3, CHR: 1, MNY: -1 },
+    },
+    {
+        id: 53311,
+        event: '在你的英明领导下，中国成为世界上唯一的超级大国，形成了以中国为核心的世界和平局面。',
+        grade: 3,
+        include: 'EVT?[53310]&AGE>=60',
+        exclude: 'EVT?[53311]',
+        effect: { SPR: 4, CHR: 2, MNY: 2 },
+    },
+    {
+        id: 53312,
+        event: '你对西方白左思想的渗透感到担忧。',
+        grade: 3,
+        include: 'EVT?[53311]&AGE>=62',
+        exclude: 'EVT?[53312]',
+        effect: { SPR: -2, INT: 1 },
+    },
+    {
+        id: 53313,
+        event: '新一代年轻人的生育率和结婚意愿显著降低，社会矛盾加剧，你感到很头疼。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=64',
+        exclude: 'EVT?[53313]',
+        effect: { SPR: -3, INT: 2 },
     },
 
     // ——— 官员线（53501~53538）———
@@ -1295,6 +1332,10 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53307, 2500],
     [53308, 2500],
     [53309, 2500],
+    [53310, 2500],
+    [53311, 2500],
+    [53312, 2500],
+    [53313, 2500],
     [53401, 2500],
     [53402, 2500],
     [53403, 2500],
@@ -1395,6 +1436,11 @@ export const extendedAchievements: Achievement[] = [
     { id: 983, name: '议事会', description: '你主持了一次最高议事会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 984, name: '议事令', description: '你签发了第一道议事令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 989, name: '联合公报', description: '你出访了美国，并和美国总统签订了联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    // 治国线：成就挂对应事件，隐藏成就留给高位；胜利与代价都有记录。
+    { id: 990, name: '反腐败', description: '你领导了反腐败斗争，清理了一批地方大员', grade: 3, condition: 'EVT?[53310]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 991, name: '超级大国', description: '中国成为世界上唯一的超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 992, name: '忧心', description: '你对西方白左思想的渗透感到担忧', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 993, name: '头疼', description: '年轻人不愿结婚生育，社会矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     // 官员线：为人民服务专属，三条上升路各有代价；举报是风险，不是冤枉。
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
