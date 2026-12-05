@@ -147,3 +147,62 @@ describe('属性判定分支（社区扩展 50020）', () => {
         expect(check(50020, aged, profile)).toBe(true)
     })
 })
+
+describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (events: number[], age = 30, intelligence = 0, money = 0) =>
+        produce(
+            createState(
+                { charm: 0, intelligence, strength: 0, money, spirit: 5 },
+                [],
+            ),
+            draft => {
+                draft.props.current.age = age
+                draft.events = new Set(events)
+            },
+        )
+
+    test('教作业沿用 INT>6 门槛，且孩子去世后不再触发', () => {
+        expect(check(52801, stateWith([11240], 30, 7), profile)).toBe(true)
+        expect(check(52801, stateWith([11240], 30, 6), profile)).toBe(false)
+        expect(check(52801, stateWith([11240, 11311], 30, 7), profile)).toBe(false)
+    })
+
+    test('管教不了需要 INT<4 且吵过架', () => {
+        expect(check(52802, stateWith([11240, 10283], 30, 3), profile)).toBe(true)
+        expect(check(52802, stateWith([11240, 10283], 30, 4), profile)).toBe(false)
+        expect(check(52802, stateWith([11240], 30, 3), profile)).toBe(false)
+    })
+
+    test('家贫听话要求 MNY<4 且没吵过架', () => {
+        expect(check(52803, stateWith([11240], 30, 0, 3), profile)).toBe(true)
+        expect(check(52803, stateWith([11240], 30, 0, 4), profile)).toBe(false)
+        expect(check(52803, stateWith([11240, 10283], 30, 0, 3), profile)).toBe(false)
+    })
+
+    test('白发人送黑发人挂原版 11311，快乐再减一层', () => {
+        const state = stateWith([11240, 11311], 30)
+        expect(check(52804, state, profile)).toBe(true)
+        expect(trigger(52804, state, profile).state.props.current.spirit).toBe(4)
+    })
+
+    test('复活风味：孩子去世独占分叉，不再落回高兴抱住你', () => {
+        const dead = stateWith([20000, 11240, 11311], 30)
+        expect(check(52734, dead, profile)).toBe(true)
+        expect(check(52730, dead, profile)).toBe(false)
+        expect(check(52735, dead, profile)).toBe(false)
+    })
+
+    test('复活风味：无性别孩子来源与护士兜底都各自命中', () => {
+        const child = stateWith([20000, 11240], 30)
+        expect(check(52735, child, profile)).toBe(true)
+        expect(check(52737, child, profile)).toBe(false)
+        const nobody = stateWith([20000], 30)
+        expect(check(52737, nobody, profile)).toBe(true)
+    })
+})
