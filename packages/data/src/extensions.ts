@@ -179,12 +179,12 @@ export const extendedEvents: Event[] = [
     // 吃到 = 在他的基础上叠加。触发条件只挂"得过奖"，不强制天赋 2024。
     {
         id: 52720,
-        event: '从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。',
+        event: '诺贝尔的亡灵从奖章里出来，借走了你的身体。',
         grade: 3,
         include: 'EVT?[10679,10680,10681]',
         exclude: 'EVT?[52720,52721]',
         effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
-        postEvent: '这副身体，他没打算还。',
+        postEvent: '从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。',
     },
     {
         id: 52721,
