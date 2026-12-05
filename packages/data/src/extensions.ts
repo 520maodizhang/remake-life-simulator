@@ -179,21 +179,31 @@ export const extendedEvents: Event[] = [
     // 吃到 = 在他的基础上叠加。触发条件只挂"得过奖"，不强制天赋 2024。
     {
         id: 52720,
-        event: '奖杯里住着一位脾气不好的瑞典亡灵。他嫌你活得太复杂，没打招呼就接管了这具身体——从此你的才华、容貌、体质和钱包，全都变得和他生前一模一样。你试图抗议，但一个死了百年的人显然更有话语权。',
+        event: '诺贝尔的亡灵从奖章里出来，借走了你的身体。',
         grade: 3,
         include: 'EVT?[10679,10680,10681]',
         exclude: 'EVT?[52720,52721]',
         effect: { set: { CHR: 5, INT: 6, STR: 3, MNY: 6 } },
-        postEvent: '他翻了翻你的履历，皱眉：「就这？也配叫诺贝尔奖得主？」——然后把自己的分数填了进去。你从今天起活成了一座瑞典雕像，体面，且不太结实。',
+        postEvent: '从此你像一个十九世纪的瑞典人那样活着。',
     },
     {
         id: 52721,
-        event: '你盯着金灿灿的奖章看了很久，最后一口咬了下去。牙齿崩了，但你确实吸收了诺贝尔先生的一部分——他的头脑、他的家境、他那不太行的体质，全都成了你的。唯一的副作用是，从此打嗝都带点火药味。',
+        event: '你把诺贝尔奖章咬下来一块，吞了。',
         grade: 2,
         include: 'EVT?[10679,10680,10681]',
         exclude: 'EVT?[52720,52721]',
         effect: { CHR: 5, INT: 6, STR: 3, MNY: 6 },
-        postEvent: '奖章在胃里叮当作响。你隐约听见一个声音抱怨「现在的年轻人怎么什么都吃」，然后你的钱包莫名其妙鼓了一点，脑子也灵光了些——代价是体质那栏，他本人本来就没怎么点。',
+        postEvent: '从此打嗝都带着火药味。',
+    },
+    // 复活线：原版 11504「因为得过诺贝尔奖，你被复活了」之后补一段风味。
+    // 挂 EVT?[11504] 而非天赋 TLT?[2024]，因为只有真复活过才该见到亡灵。
+    {
+        id: 52722,
+        event: '你死过一次。诺贝尔的亡灵把你推了回来。',
+        grade: 2,
+        include: 'EVT?[11504]',
+        exclude: 'EVT?[52722]',
+        postEvent: '他还需要这副身体，暂时不肯让你死。',
     },
 ]
 
@@ -241,6 +251,7 @@ export const extendedEventWeights: Map<number, number> = new Map([
     // 附体是主线设定（亡灵找上门），给更高权重；吃到是偶发彩蛋，权重减半。
     [52720, 6],
     [52721, 3],
+    [52722, 4],
 ])
 
 /**
@@ -259,4 +270,5 @@ export const extendedAchievements: Achievement[] = [
     { id: 951, name: '停飞', description: '体检报告上写着脊柱的问题', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 952, name: '借尸还魂', description: '奖杯里那位瑞典人没打招呼就住了进来', grade: 3, condition: 'EVT?[52720]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 953, name: '火药味', description: '把诺贝尔奖章吃了，从此打嗝都带硝烟', grade: 2, condition: 'EVT?[52721]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 954, name: '不肯让你死', description: '他还需要这副身体', grade: 3, condition: 'EVT?[52722]', hide: true, opportunity: AchievementOpportunity.Trajectory },
 ]
