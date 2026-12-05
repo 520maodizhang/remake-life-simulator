@@ -2,6 +2,40 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 13:19 · 晚年治国线补两条：抱怨不关心、取消任期
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户要求补两条晚年风味——年轻人抱怨党和国家的声音传到你这边但你一点都不关心、取消任期制度让一些人不满意。原版词条零改动，按年龄逐级进池。
+
+改动前原文：53313 之后直接是官员线注释，无晚年这两条。
+
+改动后原文（`extensions.ts`，接在 53313 之后）：
+```
+    {
+        id: 53337,
+        event: '常有年轻人抱怨党和国家的声音传到耳边，你一点都不关心。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=68',
+        exclude: 'EVT?[53337]',
+        effect: { SPR: 1, CHR: -1 },
+    },
+    {
+        id: 53338,
+        event: '你取消了任期制度，国内有不少人很不满意。',
+        grade: 3,
+        include: 'EVT?[53337]&AGE>=72',
+        exclude: 'EVT?[53338]',
+        effect: { SPR: 2, CHR: -2 },
+    },
+```
+
+新增成就：
+```
+    { id: 1013, name: '不关心', description: '年轻人抱怨党和国家的声音传到耳边，你一点都不关心', grade: 3, condition: 'EVT?[53337]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1014, name: '取消任期', description: '你取消了任期制度，国内有不少人很不满意', grade: 3, condition: 'EVT?[53338]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 13:10 · 入园只入一次、出生北京、传承线家族政治风味
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

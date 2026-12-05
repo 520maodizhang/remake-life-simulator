@@ -1148,6 +1148,22 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[53313]',
         effect: { SPR: -3 },
     },
+    {
+        id: 53337,
+        event: '常有年轻人抱怨党和国家的声音传到耳边，你一点都不关心。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=68',
+        exclude: 'EVT?[53337]',
+        effect: { SPR: 1, CHR: -1 },
+    },
+    {
+        id: 53338,
+        event: '你取消了任期制度，国内有不少人很不满意。',
+        grade: 3,
+        include: 'EVT?[53337]&AGE>=72',
+        exclude: 'EVT?[53338]',
+        effect: { SPR: 2, CHR: -2 },
+    },
 
     // ——— 官员线（53501~53538）———
     // 天赋 1116 为人民服务专属，与红的传承无关。
@@ -1561,6 +1577,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53311, 2500],
     [53312, 2500],
     [53313, 2500],
+    [53337, 2500],
+    [53338, 2500],
     [53401, 2500],
     [53402, 2500],
     [53403, 2500],
@@ -1666,6 +1684,8 @@ export const extendedAchievements: Achievement[] = [
     { id: 991, name: '超级大国', description: '中国成为世界上唯一的超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 992, name: '忧心', description: '你对西方白左思想的渗透感到担忧', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 993, name: '头疼', description: '年轻人不愿结婚生育，社会矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1013, name: '不关心', description: '年轻人抱怨党和国家的声音传到耳边，你一点都不关心', grade: 3, condition: 'EVT?[53337]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1014, name: '取消任期', description: '你取消了任期制度，国内有不少人很不满意', grade: 3, condition: 'EVT?[53338]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 994, name: '格外客气', description: '幼儿园的阿姨记得你爸妈的单位', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 995, name: '没人敢惹', description: '别的小孩抢不过你，没人告诉你是为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },

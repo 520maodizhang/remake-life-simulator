@@ -622,6 +622,21 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53313, stateWith([53312], { age: 63, talents: [9332] }), profile)).toBe(false)
     })
 
+    test('晚年治国线 53337/53338：抱怨不关心、取消任期有人不满，逐级进池', () => {
+        expect(check(53337, stateWith([53312], { age: 68, talents: [9332] }), profile)).toBe(true)
+        expect(check(53337, stateWith([53312], { age: 67, talents: [9332] }), profile)).toBe(false)
+        expect(check(53337, stateWith([], { age: 69, talents: [9332] }), profile)).toBe(false)
+        expect(check(53338, stateWith([53337], { age: 72, talents: [9332] }), profile)).toBe(true)
+        expect(check(53338, stateWith([53337], { age: 71, talents: [9332] }), profile)).toBe(false)
+        expect(check(53338, stateWith([53312], { age: 73, talents: [9332] }), profile)).toBe(false)
+        const ignore = trigger(53337, stateWith([53312], { age: 68, talents: [9332], spirit: 5, charm: 5 }), profile)
+        expect(ignore.state.props.current.spirit).toBe(6)
+        expect(ignore.state.props.current.charm).toBe(4)
+        const cancel = trigger(53338, stateWith([53337], { age: 72, talents: [9332], spirit: 5, charm: 5 }), profile)
+        expect(cancel.state.props.current.spirit).toBe(7)
+        expect(cancel.state.props.current.charm).toBe(3)
+    })
+
     test('治国线数值：反腐家境+3、超级大国家境+2，四条都不加颜值，忧心与头疼不加智力', () => {
         const anticorr = trigger(53310, stateWith([53309], { age: 58, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
         expect(anticorr.state.props.current.spirit).toBe(8)
