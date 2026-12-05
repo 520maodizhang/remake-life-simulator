@@ -2,6 +2,89 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:58 · 被拿下重扣，续私人监狱→被看管→下半辈子（53322 / 53324~53326）
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户指出 53322 扣得太少、前半句不好，并要求被拿下后接私人监狱、被看管、无聊的下半辈子。原版词条零改动，仍是属性自动分叉，玩家不参与选择。
+
+改动前原文（`extensions.ts`）：
+```
+    {
+        id: 53322,
+        event: '现任上来后，第一个被拿下的就是你。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: -3, CHR: -2, SPR: -3 },
+    },
+    {
+        id: 53323,
+        event: '调查组进驻了你原来的办公室。',
+        grade: 2,
+        include: 'EVT?[53322]&AGE>=34',
+        exclude: 'EVT?[53323]',
+        effect: { SPR: -2, MNY: -2 },
+    },
+```
+
+改动后原文（`extensions.ts`）：
+```
+    {
+        id: 53322,
+        event: '新官上任三把火，第一个被拿下的就是你。',
+        grade: 2,
+        NoRandom: true,
+        effect: { MNY: -5, CHR: -3, SPR: -5 },
+    },
+    {
+        id: 53323,
+        event: '调查组进驻了你原来的办公室。',
+        grade: 2,
+        include: 'EVT?[53322]&AGE>=34',
+        exclude: 'EVT?[53323]',
+        effect: { SPR: -2, MNY: -2 },
+    },
+    // 被拿下之后：私人监狱、被看管、无聊的下半辈子。
+    // 这一段接在 53322 之后，和仕途上升链彻底分开，进不了人大。
+    {
+        id: 53324,
+        event: '你被送进了一座私人监狱。',
+        grade: 2,
+        include: 'EVT?[53323]&AGE>=36',
+        exclude: 'EVT?[53324]',
+        effect: { MNY: -3, CHR: -2, SPR: -3 },
+    },
+    {
+        id: 53325,
+        event: '有人看着你，你走到哪儿都有人跟着。',
+        grade: 1,
+        include: 'EVT?[53324]&AGE>=42',
+        exclude: 'EVT?[53325]',
+        effect: { SPR: -2, INT: -1 },
+    },
+    {
+        id: 53326,
+        event: '日子一天天地过，没有什么事发生。',
+        grade: 1,
+        include: 'EVT?[53325]&AGE>=50',
+        exclude: 'EVT?[53326]',
+        effect: { SPR: -4, CHR: -1 },
+    },
+```
+
+成就改动前：
+```
+    { id: 999, name: '被拿下', description: '现任上来后，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+成就改动后：
+```
+    { id: 999, name: '被拿下', description: '新官上任三把火，第一个被拿下的就是你', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1000, name: '私人监狱', description: '你被送进了一座私人监狱', grade: 1, condition: 'EVT?[53324]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1001, name: '被看管', description: '你走到哪儿都有人跟着', grade: 0, condition: 'EVT?[53325]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1002, name: '下半辈子', description: '日子一天天地过，没有什么事发生', grade: 0, condition: 'EVT?[53326]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:54 · 省委书记被现任拿下分支（53320~53323）
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

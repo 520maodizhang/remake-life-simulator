@@ -522,7 +522,11 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(safe.triggers).toEqual([53320, 53321])
         const caught = trigger(53320, stateWith([53305], { age: 32, talents: [9332], intelligence: 7, charm: 8 }), profile)
         expect(caught.triggers).toEqual([53320, 53322])
-        expect(caught.state.props.current.spirit).toBe(2)
+        // 被拿下重扣：家境-5、颜值-3、快乐-5（原来只扣 3/2/3）。
+        // 9332 自动补的天龙人 1010 自带家境+2、颜值+1，测试起始颜值 8，故净值为 6/-3/0。
+        expect(caught.state.props.current.spirit).toBe(0)
+        expect(caught.state.props.current.money).toBe(-3)
+        expect(caught.state.props.current.charm).toBe(6)
     })
 
     test('被现任拿下后进不了人大链，稳住才能继续往上', () => {
@@ -531,6 +535,21 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53323, stateWith([53322], { age: 34, talents: [9332] }), profile)).toBe(true)
         expect(check(53323, stateWith([53322], { age: 33, talents: [9332] }), profile)).toBe(false)
         expect(check(53323, stateWith([53321], { age: 34, talents: [9332] }), profile)).toBe(false)
+    })
+
+    test('被拿下后走私人监狱→被看管→无聊下半辈子，逐级进池', () => {
+        expect(check(53324, stateWith([53323], { age: 36, talents: [9332] }), profile)).toBe(true)
+        expect(check(53324, stateWith([53323], { age: 35, talents: [9332] }), profile)).toBe(false)
+        expect(check(53324, stateWith([53322], { age: 37, talents: [9332] }), profile)).toBe(false)
+        expect(check(53325, stateWith([53324], { age: 42, talents: [9332] }), profile)).toBe(true)
+        expect(check(53325, stateWith([53324], { age: 41, talents: [9332] }), profile)).toBe(false)
+        expect(check(53326, stateWith([53325], { age: 50, talents: [9332] }), profile)).toBe(true)
+        expect(check(53326, stateWith([53325], { age: 49, talents: [9332] }), profile)).toBe(false)
+        expect(check(53326, stateWith([53324], { age: 52, talents: [9332] }), profile)).toBe(false)
+        const prison = trigger(53324, stateWith([53323], { age: 36, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
+        expect(prison.state.props.current.spirit).toBe(2)
+        expect(prison.state.props.current.money).toBe(2)
+        expect(prison.state.props.current.charm).toBe(3)
     })
 
     test('红二代幼儿期 53314~53317 只在对应年龄窗口、只挂 9332', () => {
