@@ -867,8 +867,8 @@ export const extendedEvents: Event[] = [
     // ——— 红传承高位线（53305~53313）———
     // 关键岗位和后半段治国事件都只留给 9332，
     // 1116 的普通人线最高只到科室负责人/借调/闲职。
-    // 53305~53309 写法学原版美国线的大场面，机构与职务虚构，出访对象写实为美国；
-    // 53310~53313 按用户要求写治国题材：反腐败、超级大国、思潮渗透、生育率，都配了数值。
+    // 这是本地小游戏，词只为风味：53306 人大、53307 主席令、53308 出访美国签联合公报，
+    // 53310~53313 写治国题材：反腐败、超级大国、思潮渗透、生育率，胜利与代价都配数值。
     {
         id: 53305,
         event: '家里给你安排了一个关键岗位。',
@@ -879,7 +879,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53306,
-        event: '你主持了一次最高议事会。',
+        event: '你主持召开了一次全国人民代表大会。',
         grade: 3,
         include: 'EVT?[53305]&AGE>=38',
         exclude: 'EVT?[53306]',
@@ -887,7 +887,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53307,
-        event: '你签发了第一道议事令。',
+        event: '你签发了第一道主席令。',
         grade: 3,
         include: 'EVT?[53306]&AGE>=45',
         exclude: 'EVT?[53307]',
@@ -919,7 +919,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'TLT?[9332]&EVT?[53309]&AGE>=58',
         exclude: 'EVT?[53310]',
-        effect: { SPR: 3, CHR: 1, MNY: -1 },
+        effect: { SPR: 3, MNY: 3 },
     },
     {
         id: 53311,
@@ -927,7 +927,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'EVT?[53310]&AGE>=60',
         exclude: 'EVT?[53311]',
-        effect: { SPR: 4, CHR: 2, MNY: 2 },
+        effect: { SPR: 4, MNY: 2 },
     },
     {
         id: 53312,
@@ -935,7 +935,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'EVT?[53311]&AGE>=62',
         exclude: 'EVT?[53312]',
-        effect: { SPR: -2, INT: 1 },
+        effect: { SPR: -2 },
     },
     {
         id: 53313,
@@ -943,7 +943,7 @@ export const extendedEvents: Event[] = [
         grade: 3,
         include: 'EVT?[53312]&AGE>=64',
         exclude: 'EVT?[53313]',
-        effect: { SPR: -3, INT: 2 },
+        effect: { SPR: -3 },
     },
 
     // ——— 官员线（53501~53538）———
@@ -1145,7 +1145,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53511,
-        event: '查了半年，你被开除了公职。',
+        event: '查了半年，你被开除了党籍。',
         grade: 2,
         include: 'EVT?[53510]',
         exclude: 'EVT?[53511]',
@@ -1433,8 +1433,8 @@ export const extendedAchievements: Achievement[] = [
     { id: 978, name: '王炸', description: '户口和家世，你都有', grade: 3, condition: 'EVT?[53401]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 979, name: '跟当年一样', description: '你进了人大附中，孩子也进了最好的学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 红传承高位只给 9332；1116 普通人最高只到虚构的科室负责人/借调/闲职。
-    { id: 983, name: '议事会', description: '你主持了一次最高议事会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 984, name: '议事令', description: '你签发了第一道议事令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 983, name: '人大', description: '你主持召开了一次全国人民代表大会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '主席令', description: '你签发了第一道主席令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 989, name: '联合公报', description: '你出访了美国，并和美国总统签订了联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     // 治国线：成就挂对应事件，隐藏成就留给高位；胜利与代价都有记录。
     { id: 990, name: '反腐败', description: '你领导了反腐败斗争，清理了一批地方大员', grade: 3, condition: 'EVT?[53310]', hide: true, opportunity: AchievementOpportunity.Trajectory },
@@ -1445,7 +1445,7 @@ export const extendedAchievements: Achievement[] = [
     // 980/981 同时认社交牛人副本 53531/53532，否则抽到 9007 反而拿不到成就。
     { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 981, name: '借调', description: '上级单位借调你帮忙', grade: 2, condition: 'EVT?[53506,53532]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 982, name: '除名', description: '查了半年，你被开除了公职', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 982, name: '除名', description: '查了半年，你被开除了党籍', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 985, name: '信封', description: '你把奖金装进信封，放在桌上', grade: 1, condition: 'EVT?[53513]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 987, name: '崩', description: '你把手机摔了，谁也没再提', grade: 0, condition: 'EVT?[53522]', hide: false, opportunity: AchievementOpportunity.Trajectory },

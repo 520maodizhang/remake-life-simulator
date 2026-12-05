@@ -2,6 +2,122 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-05 12:42 · 写实词改回与治国线数值调整
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户明确这是本地模拟小游戏，词只为风味，坚决拥护党的领导，要求把之前被虚构化的现实词改回来（最高议事会→全国人民代表大会、议事令→主席令、开除公职→开除党籍），并按指定值调整治国线四条数值。原版词条零改动。
+
+改动前原文（`extensions.ts`）：
+```
+    // ——— 红传承高位线（53305~53313）———
+    // 关键岗位和后半段治国事件都只留给 9332，
+    // 1116 的普通人线最高只到科室负责人/借调/闲职。
+    // 53305~53309 写法学原版美国线的大场面，机构与职务虚构，出访对象写实为美国；
+    // 53310~53313 按用户要求写治国题材：反腐败、超级大国、思潮渗透、生育率，都配了数值。
+...
+        id: 53306,
+        event: '你主持了一次最高议事会。',
+...
+        id: 53307,
+        event: '你签发了第一道议事令。',
+...
+        id: 53310,
+        event: '你领导了反腐败斗争，清理了一批地方大员。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53309]&AGE>=58',
+        exclude: 'EVT?[53310]',
+        effect: { SPR: 3, CHR: 1, MNY: -1 },
+    },
+    {
+        id: 53311,
+        event: '在你的英明领导下，中国成为世界上唯一的超级大国，形成了以中国为核心的世界和平局面。',
+        grade: 3,
+        include: 'EVT?[53310]&AGE>=60',
+        exclude: 'EVT?[53311]',
+        effect: { SPR: 4, CHR: 2, MNY: 2 },
+    },
+    {
+        id: 53312,
+        event: '你对西方白左思想的渗透感到担忧。',
+        grade: 3,
+        include: 'EVT?[53311]&AGE>=62',
+        exclude: 'EVT?[53312]',
+        effect: { SPR: -2, INT: 1 },
+    },
+    {
+        id: 53313,
+        event: '新一代年轻人的生育率和结婚意愿显著降低，社会矛盾加剧，你感到很头疼。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=64',
+        exclude: 'EVT?[53313]',
+        effect: { SPR: -3, INT: 2 },
+    },
+...
+        id: 53511,
+        event: '查了半年，你被开除了公职。',
+...
+    { id: 983, name: '议事会', description: '你主持了一次最高议事会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '议事令', description: '你签发了第一道议事令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+...
+    { id: 982, name: '除名', description: '查了半年，你被开除了公职', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+改动后原文（`extensions.ts`）：
+```
+    // ——— 红传承高位线（53305~53313）———
+    // 关键岗位和后半段治国事件都只留给 9332，
+    // 1116 的普通人线最高只到科室负责人/借调/闲职。
+    // 这是本地小游戏，词只为风味：53306 人大、53307 主席令、53308 出访美国签联合公报，
+    // 53310~53313 写治国题材：反腐败、超级大国、思潮渗透、生育率，胜利与代价都配数值。
+...
+        id: 53306,
+        event: '你主持召开了一次全国人民代表大会。',
+...
+        id: 53307,
+        event: '你签发了第一道主席令。',
+...
+        id: 53310,
+        event: '你领导了反腐败斗争，清理了一批地方大员。',
+        grade: 3,
+        include: 'TLT?[9332]&EVT?[53309]&AGE>=58',
+        exclude: 'EVT?[53310]',
+        effect: { SPR: 3, MNY: 3 },
+    },
+    {
+        id: 53311,
+        event: '在你的英明领导下，中国成为世界上唯一的超级大国，形成了以中国为核心的世界和平局面。',
+        grade: 3,
+        include: 'EVT?[53310]&AGE>=60',
+        exclude: 'EVT?[53311]',
+        effect: { SPR: 4, MNY: 2 },
+    },
+    {
+        id: 53312,
+        event: '你对西方白左思想的渗透感到担忧。',
+        grade: 3,
+        include: 'EVT?[53311]&AGE>=62',
+        exclude: 'EVT?[53312]',
+        effect: { SPR: -2 },
+    },
+    {
+        id: 53313,
+        event: '新一代年轻人的生育率和结婚意愿显著降低，社会矛盾加剧，你感到很头疼。',
+        grade: 3,
+        include: 'EVT?[53312]&AGE>=64',
+        exclude: 'EVT?[53313]',
+        effect: { SPR: -3 },
+    },
+...
+        id: 53511,
+        event: '查了半年，你被开除了党籍。',
+...
+    { id: 983, name: '人大', description: '你主持召开了一次全国人民代表大会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 984, name: '主席令', description: '你签发了第一道主席令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+...
+    { id: 982, name: '除名', description: '查了半年，你被开除了党籍', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
 ## 2026-12-05 12:35 · 新增治国线 53310~53313（红传承后半段）
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

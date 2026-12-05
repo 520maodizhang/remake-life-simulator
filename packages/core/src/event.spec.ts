@@ -504,7 +504,7 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53407, stateWith([10946], { age: 15, talents: [9332, 1010] }), profile)).toBe(true)
     })
 
-    test('红传承高位只挂 9332，议事会/议事令/出访逐级进池', () => {
+    test('红传承高位只挂 9332，人大/主席令/出访逐级进池', () => {
         expect(check(53305, stateWith([], { age: 30, talents: [9332] }), profile)).toBe(true)
         expect(check(53305, stateWith([], { age: 30, talents: [1010] }), profile)).toBe(false)
         expect(check(53305, stateWith([], { age: 30, talents: [1116] }), profile)).toBe(false)
@@ -525,17 +525,21 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53313, stateWith([53312], { age: 63, talents: [9332] }), profile)).toBe(false)
     })
 
-    test('治国线数值：反腐败加快乐减家境、超级大国大涨、担忧与头疼掉快乐', () => {
-        const anticorr = trigger(53310, stateWith([53309], { age: 58, talents: [9332], spirit: 5, money: 5 }), profile)
+    test('治国线数值：反腐家境+3、超级大国家境+2，四条都不加颜值，忧心与头疼不加智力', () => {
+        const anticorr = trigger(53310, stateWith([53309], { age: 58, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
         expect(anticorr.state.props.current.spirit).toBe(8)
-        expect(anticorr.state.props.current.money).toBe(4)
-        const superpower = trigger(53311, stateWith([53310], { age: 60, talents: [9332], spirit: 5, money: 5 }), profile)
+        expect(anticorr.state.props.current.money).toBe(8)
+        expect(anticorr.state.props.current.charm).toBe(5)
+        const superpower = trigger(53311, stateWith([53310], { age: 60, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
         expect(superpower.state.props.current.spirit).toBe(9)
         expect(superpower.state.props.current.money).toBe(7)
-        const worry = trigger(53312, stateWith([53311], { age: 62, talents: [9332], spirit: 5 }), profile)
+        expect(superpower.state.props.current.charm).toBe(5)
+        const worry = trigger(53312, stateWith([53311], { age: 62, talents: [9332], spirit: 5, intelligence: 5 }), profile)
         expect(worry.state.props.current.spirit).toBe(3)
-        const headache = trigger(53313, stateWith([53312], { age: 64, talents: [9332], spirit: 5 }), profile)
+        expect(worry.state.props.current.intelligence).toBe(5)
+        const headache = trigger(53313, stateWith([53312], { age: 64, talents: [9332], spirit: 5, intelligence: 5 }), profile)
         expect(headache.state.props.current.spirit).toBe(2)
+        expect(headache.state.props.current.intelligence).toBe(5)
     })
 
     test('官员线入口挂 1116 + 考上公务员 11127，按属性分三条上升路或留在基层', () => {
@@ -596,7 +600,7 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53519, stateWith([53538, 10229], { age: 33 }), profile)).toBe(true)
     })
 
-    test('送钱与上司赏识都会进举报线，开除公职后判刑，出狱后回归日常', () => {
+    test('送钱与上司赏识都会进举报线，开除党籍后判刑，出狱后回归日常', () => {
         expect(check(53513, stateWith([53501], { money: 8 }), profile)).toBe(true)
         expect(check(53513, stateWith([53501], { money: 6 }), profile)).toBe(false)
         expect(check(53510, stateWith([53514], { age: 40 }), profile)).toBe(true)
