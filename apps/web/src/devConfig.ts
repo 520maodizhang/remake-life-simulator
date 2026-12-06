@@ -35,7 +35,7 @@ export const LIMITS = {
     allocate: [1, 400],
     spirit: [0, 99],
     pullCount: [1, 60],
-    max: [0, 100],
+    max: [0, 999],
     min: [0, 20],
     lock: [0, 20],
     mode: [0, 9999],
