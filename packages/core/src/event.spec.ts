@@ -1,4 +1,5 @@
 import { expect, test, describe } from 'bun:test'
+import { events } from '@remake/data'
 import { createState } from './state'
 import { trigger, check } from './event'
 import { replacement } from './talent'
@@ -190,6 +191,16 @@ describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737�
         expect(check(52801, stateWith([11240], 30, 7), profile)).toBe(true)
         expect(check(52801, stateWith([11240], 30, 6), profile)).toBe(false)
         expect(check(52801, stateWith([11240, 11311], 30, 7), profile)).toBe(false)
+    })
+
+    test('育儿互动只到 49 岁：80 岁不再教孩子写作业、管教或望子成龙', () => {
+        expect(check(52801, stateWith([11240], 49, 7), profile)).toBe(true)
+        expect(check(52801, stateWith([11240], 50, 7), profile)).toBe(false)
+        expect(check(52801, stateWith([11240], 80, 7), profile)).toBe(false)
+        expect(check(52802, stateWith([11240, 10283], 80, 3), profile)).toBe(false)
+        expect(check(52803, stateWith([11240], 80, 0, 3), profile)).toBe(false)
+        // 白发人送黑发人与年龄无关，仍可触发
+        expect(check(52804, stateWith([11240, 11311], 80), profile)).toBe(true)
     })
 
     test('管教不了需要 INT<4 且吵过架', () => {
@@ -785,21 +796,18 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53525, stateWith([53524]), profile)).toBe(false)
     })
 
-    test('1116 保底考公：没上大学也能进考公线，考过的人不重复，红传承排除', () => {
-        expect(check(53540, stateWith([], { age: 22, talents: [1116] }), profile)).toBe(true)
-        expect(check(53540, stateWith([], { age: 30, talents: [1116] }), profile)).toBe(true)
-        expect(check(53540, stateWith([], { age: 21, talents: [1116] }), profile)).toBe(false)
-        expect(check(53540, stateWith([], { age: 40, talents: [1116] }), profile)).toBe(false)
-        // 没抽到 1116 的人没有这条保底入口
-        expect(check(53540, stateWith([], { age: 25 }), profile)).toBe(false)
-        // 已经考过/考上的人不再重复进池
-        for (const e of [11125, 11126, 11127]) {
-            expect(check(53540, stateWith([e], { age: 25, talents: [1116] }), profile)).toBe(false)
-        }
-        // 红传承 9332 排除
-        expect(check(53540, stateWith([], { age: 25, talents: [1116, 9332] }), profile)).toBe(false)
-        // 触发后直接接原版 11125 开始考公
-        expect(trigger(53540, stateWith([], { age: 25, talents: [1116] }), profile).triggers).toEqual([53540, 11125])
+    test('1116 只保底考上，不绕过大学门槛：考公仍走原版 11125', () => {
+        // 自创入口 53540 已撤回，词条表里也不再有这条
+        expect(events.has(53540)).toBe(false)
+        // 原版 11125 要求先考上大学；抽到 1116 也一样进不了门
+        expect(check(11125, stateWith([], { age: 25, talents: [1116] }), profile)).toBe(false)
+        expect(check(11125, stateWith([], { age: 25, talents: [] }), profile)).toBe(false)
+        // 原版大学录取旗标命中后，有没有 1116 都能开始考公
+        expect(check(11125, stateWith([11071], { age: 25, talents: [1116] }), profile)).toBe(true)
+        expect(check(11125, stateWith([11071], { age: 25, talents: [] }), profile)).toBe(true)
+        // 1116 的保底只在"开始考公"之后生效：没考上不再进打工人线
+        expect(check(11126, stateWith([11125], { talents: [1116] }), profile)).toBe(false)
+        expect(check(11126, stateWith([11125], { talents: [] }), profile)).toBe(true)
     })
 
     test('开除党籍后体制内升迁/资历链退场，只留判刑→出狱→找工作收尾', () => {

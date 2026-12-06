@@ -2,6 +2,101 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 10:00 · 撤回 53540 考公捷径，育儿互动不再高龄触发
+
+- 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`DEVELOPMENT_PLAN.md`。
+- 为什么：用户拍板「改回原版吧，因为原版考上大学能考公才是真实的」——上一轮新增的 53540 让 1116「为人民服务」绕过大学门槛直接开始考公，属于改原版规则，撤回。另据截图「80 岁：你经常教孩子写作业」，自创育儿事件年龄上限 `AGE<90` 太宽，压到 `AGE<50`，对齐原版辅导功课事件最晚 44 岁的窗口；52804「白发人送黑发人」不限年龄，保留。
+- 原版词条零改动；1116 仍保底考上（原版 11126 被天赋排除），但必须先考上大学才能进 11125。
+
+### 改动前原文
+
+```ts
+// packages/data/src/extensions.ts · 亲子互动
+        include: 'INT>6&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<90',
+        include: 'INT<4&EVT?[10283]&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<90',
+        include: 'MNY<4&EVT?[10268,10269,10272,11240,10621]&EVT![10283,11311]&AGE<90',
+
+// packages/data/src/extensions.ts · 官员线入口
+    // 1116 保底考公入口：原版 11125「开始考公」要先考上大学，没上大学的人
+    // 抽到了「为人民服务」也进不了门。这里给 1116 一条自创入口，22 岁起
+    // 直接接原版 11125；之后 1116 的保底（11126 被排除）自然让他考上。
+    // 已开始考公/已考上的人不再进池，9332 红传承排除。
+    {
+        id: 53540,
+        event: '你想起了为人民服务这四个字，去报了名。',
+        grade: 1,
+        include: 'TLT?[1116]&AGE>=22&AGE<35&EVT![11125,11126,11127]',
+        exclude: 'EVT?[53540]|TLT?[9332]',
+        branch: [{ condition: 'EVT?[53540]', event: 11125 }],
+    },
+
+// packages/data/src/extensions.ts · extendedEventWeights
+    // 官员线入口：考上公务员（11127）就能进，红传承 9332 除外。
+    [53540, 8000],
+
+// packages/core/src/event.spec.ts
+    test('1116 保底考公：没上大学也能进考公线，考过的人不重复，红传承排除', () => {
+        expect(check(53540, stateWith([], { age: 22, talents: [1116] }), profile)).toBe(true)
+        expect(check(53540, stateWith([], { age: 30, talents: [1116] }), profile)).toBe(true)
+        expect(check(53540, stateWith([], { age: 21, talents: [1116] }), profile)).toBe(false)
+        expect(check(53540, stateWith([], { age: 40, talents: [1116] }), profile)).toBe(false)
+        // 没抽到 1116 的人没有这条保底入口
+        expect(check(53540, stateWith([], { age: 25 }), profile)).toBe(false)
+        // 已经考过/考上的人不再重复进池
+        for (const e of [11125, 11126, 11127]) {
+            expect(check(53540, stateWith([e], { age: 25, talents: [1116] }), profile)).toBe(false)
+        }
+        // 红传承 9332 排除
+        expect(check(53540, stateWith([], { age: 25, talents: [1116, 9332] }), profile)).toBe(false)
+        // 触发后直接接原版 11125 开始考公
+        expect(trigger(53540, stateWith([], { age: 25, talents: [1116] }), profile).triggers).toEqual([53540, 11125])
+    })
+```
+
+### 改动后原文
+
+```ts
+// packages/data/src/extensions.ts · 亲子互动
+     * 前三条是"孩子还在上学"的育儿场景，年龄上限压到 50 岁前
+     * （原版同类辅导功课事件最晚也只到 44 岁），80 岁不再教作业。
+        include: 'INT>6&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<50',
+        include: 'INT<4&EVT?[10283]&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<50',
+        include: 'MNY<4&EVT?[10268,10269,10272,11240,10621]&EVT![10283,11311]&AGE<50',
+
+// packages/data/src/extensions.ts · 官员线入口
+    // 入口严格走原版 11125：必须先考上大学才能开始考公。1116「为人民服务」
+    // 只保底考上（排除 11126），不保底"能考"；没上大学的人不另开入口。
+
+// packages/data/src/extensions.ts · extendedEventWeights
+    // 官员线入口：原版 11125 先要考上大学，11127 考上公务员后才进 53501，红传承 9332 除外。
+    [53501, 2500],
+
+// packages/core/src/event.spec.ts
+    test('育儿互动只到 49 岁：80 岁不再教孩子写作业、管教或望子成龙', () => {
+        expect(check(52801, stateWith([11240], 49, 7), profile)).toBe(true)
+        expect(check(52801, stateWith([11240], 50, 7), profile)).toBe(false)
+        expect(check(52801, stateWith([11240], 80, 7), profile)).toBe(false)
+        expect(check(52802, stateWith([11240, 10283], 80, 3), profile)).toBe(false)
+        expect(check(52803, stateWith([11240], 80, 0, 3), profile)).toBe(false)
+        // 白发人送黑发人与年龄无关，仍可触发
+        expect(check(52804, stateWith([11240, 11311], 80), profile)).toBe(true)
+    })
+
+    test('1116 只保底考上，不绕过大学门槛：考公仍走原版 11125', () => {
+        // 自创入口 53540 已撤回，词条表里也不再有这条
+        expect(events.has(53540)).toBe(false)
+        // 原版 11125 要求先考上大学；抽到 1116 也一样进不了门
+        expect(check(11125, stateWith([], { age: 25, talents: [1116] }), profile)).toBe(false)
+        expect(check(11125, stateWith([], { age: 25, talents: [] }), profile)).toBe(false)
+        // 原版大学录取旗标命中后，有没有 1116 都能开始考公
+        expect(check(11125, stateWith([11071], { age: 25, talents: [1116] }), profile)).toBe(true)
+        expect(check(11125, stateWith([11071], { age: 25, talents: [] }), profile)).toBe(true)
+        // 1116 的保底只在"开始考公"之后生效：没考上不再进打工人线
+        expect(check(11126, stateWith([11125], { talents: [1116] }), profile)).toBe(false)
+        expect(check(11126, stateWith([11125], { talents: [] }), profile)).toBe(true)
+    })
+```
+
 ## 2026-12-06 09:35 · 考公/创业后电竞线退场，电竞内部收口
 
 - 改动文件：`packages/data/src/extensions.ts`（叙事屏蔽表）、`packages/core/src/event.spec.ts`（两条新测试）。
