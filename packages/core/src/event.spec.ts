@@ -875,24 +875,41 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(won.props.current.spirit).toBe(8)
     })
 
-    test('项目成绩风味按事实写：TI 十年无冠、LOL 等五年、CS2 无 Major 冠军', () => {
-        expect(check(53651, stateWith([53611], { age: 25 }), profile)).toBe(true)
-        expect(check(53651, stateWith([53612], { age: 25 }), profile)).toBe(false)
+    test('项目成绩风味按事实写，且都由本人上场触发', () => {
+        expect(check(53651, stateWith([53627], { age: 25 }), profile)).toBe(true)
+        expect(check(53651, stateWith([53611], { age: 25 }), profile)).toBe(false)
         expect(check(53652, stateWith([53612], { age: 25 }), profile)).toBe(false)
         expect(check(53652, stateWith([53622], { age: 25 }), profile)).toBe(true)
-        expect(check(53653, stateWith([53614], { age: 25 }), profile)).toBe(true)
-        expect(check(53653, stateWith([53614], { age: 19 }), profile)).toBe(false)
+        expect(check(53653, stateWith([53629], { age: 25 }), profile)).toBe(true)
+        expect(check(53653, stateWith([53614], { age: 25 }), profile)).toBe(false)
+        expect(check(53655, stateWith([53625], { age: 25 }), profile)).toBe(true)
+        expect(check(53656, stateWith([53624], { age: 25 }), profile)).toBe(true)
+        expect(check(53657, stateWith([53631], { age: 25 }), profile)).toBe(true)
+        expect(check(53657, stateWith([53631], { age: 19 }), profile)).toBe(false)
     })
 
     test('联赛结果只认对应项目，夺冠结果仍挂原版 10193', () => {
-        expect(check(53621, stateWith([53612], { age: 20 }), profile)).toBe(true)
-        expect(check(53621, stateWith([53611], { age: 20 }), profile)).toBe(false)
+        expect(check(53621, stateWith([53612], { age: 20 }), profile)).toBe(false)
+        expect(trigger(53642, stateWith([53612], { age: 20, spirit: 8, charm: 8 }), profile).triggers).toEqual([53642, 53621])
+        expect(trigger(53642, stateWith([53611], { age: 20 }), profile).triggers).not.toContain(53621)
         expect(check(53622, stateWith([53612, 53621], { age: 21 }), profile)).toBe(false)
         expect(check(53622, stateWith([53612, 53621, 10193], { age: 21 }), profile)).toBe(true)
+        expect(check(53622, stateWith([53612, 53643, 10193], { age: 21 }), profile)).toBe(true)
         expect(check(53627, stateWith([53611], { age: 20 }), profile)).toBe(true)
         expect(check(53627, stateWith([53612], { age: 20 }), profile)).toBe(false)
         expect(check(53631, stateWith([53616], { age: 19 }), profile)).toBe(true)
         expect(check(53631, stateWith([53616], { age: 35 }), profile)).toBe(false)
+    })
+
+    test('LPL 试训按属性自动分到五队，翻山线只挂 BLG', () => {
+        expect(trigger(53642, stateWith([53612], { age: 20, spirit: 8, charm: 8 }), profile).triggers).toEqual([53642, 53621])
+        expect(trigger(53642, stateWith([53612], { age: 20, intelligence: 11 }), profile).triggers).toEqual([53642, 53643])
+        expect(trigger(53642, stateWith([53612], { age: 20, strength: 9 }), profile).triggers).toEqual([53642, 53644])
+        expect(trigger(53642, stateWith([53612], { age: 20, charm: 9 }), profile).triggers).toEqual([53642, 53645])
+        expect(trigger(53642, stateWith([53612], { age: 20 }), profile).triggers).toEqual([53642, 53646])
+        expect(check(53654, stateWith([53621, 53622], { age: 25 }), profile)).toBe(true)
+        expect(check(53654, stateWith([53643, 53622], { age: 25 }), profile)).toBe(false)
+        expect(check(53654, stateWith([53621], { age: 25 }), profile)).toBe(false)
     })
 
     test('退役直播风味接原版退役节点，且不到年龄不出现', () => {

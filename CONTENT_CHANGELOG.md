@@ -2,6 +2,279 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 08:12 · 电竞线全项目本人视角 + LPL 五队分叉 + 跨过 T1 的山与河
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`DEVELOPMENT_PLAN.md`
+
+为什么改：用户要求其他几条链都按上一条 LOL 的标准过一遍——每个游戏要有自己的风味，成绩必须由“你上场”承受，不能写成看客；写队名之前必须先写“你加入了”；LPL 不能只可能加一个队。查新闻确认：BLG 在 S16 半决赛 3:1 击败 T1，这是 LPL 第一次在 S 赛 BO5 跨过 Faker/T1 这座“最高的山、最长的河”，决赛 3:1 击败 GEN.G；但 2026 BLG 阵中有韩援 Viper，所以不写“全华班”，只写你加入 BLG 后跨过 T1。另查到 2026 VCT CN 的 EDG 伦敦大师赛季军、XLG 六强；KPL 的 KSG 在巴黎 EWC 七局赢下 AG.AL；PMGC 截至 12 月 6 日尚未结束，AG 精英赛进总决赛，不能提前写冠军。原版词条零改动，不新增玩家选择点。
+
+改动前（53621 / 53622）：
+
+```ts
+    // 英雄联盟：LPL
+    {
+        id: 53621,
+        event: '你在 BLG 的试训名单里留到了最后。',
+        grade: 2,
+        include: 'EVT?[53612]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53621]',
+        postEvent: '冬季转会期结束，你的 ID 出现在首发名单上。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53622,
+        event: '夏季赛决赛第五局，你打满了最后一场团战。',
+        grade: 3,
+        include: 'EVT?[53612]&EVT?[53621]&EVT?[10193]&AGE>=20&AGE<36',
+        exclude: 'EVT?[53622]',
+        postEvent: '训练室里复盘过无数遍的那一波，你打出来了。',
+        effect: { SPR: 2 },
+    },
+```
+
+改动后（53642 试训父事件 + 五队旗标 + 53622 认五队）：
+
+```ts
+    // 英雄联盟：LPL。先试训，再按属性自动分到五支队伍，不写死一个队名。
+    {
+        id: 53642,
+        event: '冬季转会期，你收到 LPL 的试训通知。',
+        grade: 1,
+        include: 'EVT?[53612]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53642,53621,53643,53644,53645,53646]',
+        branch: [
+            { condition: 'SPR>=8&CHR>=8', event: 53621 },
+            { condition: 'INT>=11', event: 53643 },
+            { condition: 'STR>=9', event: 53644 },
+            { condition: 'CHR>=9', event: 53645 },
+            { condition: 'EVT?[53612]', event: 53646 },
+        ],
+    },
+    {
+        id: 53621,
+        event: '你在 BLG 的试训名单里留到了最后。',
+        grade: 2,
+        include: 'EVT?[53642]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53621]',
+        NoRandom: true,
+        postEvent: '冬季转会期结束，你的 ID 出现在首发名单上。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53643,
+        event: '你加入了 JDG。',
+        grade: 2,
+        include: 'EVT?[53642]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53643]',
+        NoRandom: true,
+        postEvent: '你用三个月把英雄池练到了五个。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53644,
+        event: '你加入了 TES。',
+        grade: 2,
+        include: 'EVT?[53642]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53644]',
+        NoRandom: true,
+        postEvent: '训练赛结束，你把对线细节写满一页。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53645,
+        event: '你加入了 WBG。',
+        grade: 2,
+        include: 'EVT?[53642]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53645]',
+        NoRandom: true,
+        postEvent: '第一次首发，你打满了三十分钟。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53646,
+        event: '你从 EDG 的二队升上了一队。',
+        grade: 2,
+        include: 'EVT?[53642]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53646]',
+        NoRandom: true,
+        postEvent: '老队员把训练赛的录像拷给了你。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53622,
+        event: '夏季赛决赛第五局，你打满了最后一场团战。',
+        grade: 3,
+        include: 'EVT?[53612]&EVT?[53621,53643,53644,53645,53646]&EVT?[10193]&AGE>=20&AGE<36',
+        exclude: 'EVT?[53622]',
+        postEvent: '训练室里复盘过无数遍的那一波，你打出来了。',
+        effect: { SPR: 2 },
+    },
+```
+
+改动前（53651 / 53652 / 53653）：
+
+```ts
+    // 各项目的成绩风味：只挂对应旗标，按新闻事实写，不替项目吹牛。
+    // DOTA2：2016 年 Wings 之后，中国队再没举起过 TI 神盾。
+    {
+        id: 53651,
+        event: '中国队已经十年没举起 TI 的神盾了。',
+        grade: 1,
+        include: 'EVT?[53611]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53651]',
+        postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
+        effect: { SPR: -1 },
+    },
+    // LOL：先写你加入 BLG、打满决赛，再写 2021 EDG 之后等了五年的奖杯。
+    {
+        id: 53652,
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
+        grade: 1,
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
+        effect: { SPR: 1 },
+    },
+    // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。
+    {
+        id: 53653,
+        event: '中国队还没拿过 CS 的 Major 冠军。',
+        grade: 1,
+        include: 'EVT?[53614]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53653]',
+        postEvent: '天禄在科隆赢过 Astralis，最后还是止步第二阶段。',
+        effect: { SPR: -1 },
+    },
+```
+
+改动后（53651 / 53652 / 53654 / 53653 / 53655 / 53656 / 53657）：
+
+```ts
+    // 各项目的成绩风味：只挂对应旗标，按新闻事实写，不替项目吹牛。
+    // 用户标准：写队名必须先写“你加入了”；成绩要由你上场承受，不能写成看客。
+    // DOTA2：2016 年 Wings 之后，中国队再没举起过 TI 神盾。
+    {
+        id: 53651,
+        event: '你在 TI 打到了淘汰赛，神盾还是没留在中国。',
+        grade: 1,
+        include: 'EVT?[53627]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53651]',
+        postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
+        effect: { SPR: -1 },
+    },
+    // LOL：奖杯由你自己举起。跨过 T1 那条只挂 BLG 线。
+    // 2026 BLG 阵中有韩援 Viper，因此不写“全华班”，只写你加入 BLG 后的那场半决赛。
+    {
+        id: 53652,
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
+        grade: 1,
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53654,
+        event: '半决赛，你跨过了 Faker 和 T1 这座最高的山、最长的河。',
+        grade: 2,
+        include: 'EVT?[53621]&EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53654]',
+        postEvent: '决赛你又让一追三赢下 GEN.G。从 EDG 那年算起的五年，到此为止。',
+        effect: { SPR: 2 },
+    },
+    // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。
+    {
+        id: 53653,
+        event: '你在科隆打到第二阶段就停了。',
+        grade: 1,
+        include: 'EVT?[53629]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53653]',
+        postEvent: '中国队还没有 Major 冠军，天禄最好的成绩也只是传奇组。',
+        effect: { SPR: -1 },
+    },
+    // 无畏契约：2026 伦敦大师赛，EDG 季军、XLG 六强，CN 首次双队进六强。
+    {
+        id: 53655,
+        event: '你在伦敦大师赛打进了淘汰赛。',
+        grade: 1,
+        include: 'EVT?[53625]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53655]',
+        postEvent: 'EDG 拿了季军，XLG 也进了六强，CN 队第一次在六强里见面。',
+        effect: { SPR: 1 },
+    },
+    // 王者荣耀：2026 巴黎 EWC 世界杯，KSG 七局赢下 AG.AL。
+    {
+        id: 53656,
+        event: '你在巴黎的王者荣耀世界杯打到第七局。',
+        grade: 1,
+        include: 'EVT?[53624]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53656]',
+        postEvent: '对手拿到赛点，你把第六局稳住，又把第七局打完了。',
+        effect: { SPR: 1 },
+    },
+    // 和平精英：2026 PMGC 仍在打，AG 精英赛进总决赛，不能提前写冠军。
+    {
+        id: 53657,
+        event: '你代表 PEL 去了伊斯坦布尔打 PMGC。',
+        grade: 1,
+        include: 'EVT?[53631]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53657]',
+        postEvent: '精英赛你拿到总决赛门票，比赛还没打完。',
+        effect: { SPR: 1 },
+    },
+```
+
+改动前（权重）：
+
+```ts
+    [53610, 15000],
+    [53621, 12000],
+    [53622, 8000],
+```
+
+```ts
+    // 成绩风味只挂对应项目旗标，过 20 岁才进池。
+    [53651, 8000],
+    [53652, 8000],
+    [53653, 8000],
+    [53641, 6000],
+```
+
+改动后（权重）：
+
+```ts
+    [53610, 15000],
+    [53642, 12000],
+    [53622, 8000],
+```
+
+```ts
+    // 成绩风味只挂对应项目旗标，过 20 岁才进池。
+    [53651, 8000],
+    [53652, 8000],
+    [53654, 8000],
+    [53653, 8000],
+    [53655, 8000],
+    [53656, 8000],
+    [53657, 8000],
+    [53641, 6000],
+```
+
+改动前（成就）：
+
+```ts
+    { id: 1028, name: 'LPL', description: '你站上了 LPL 的赛场', grade: 2, condition: 'EVT?[53621]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+改动后（成就）：
+
+```ts
+    { id: 1028, name: 'LPL', description: '你站上了 LPL 的赛场', grade: 2, condition: 'EVT?[53621,53643,53644,53645,53646]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+```
+
+测试同步：`packages/core/src/event.spec.ts` 增加五队 branch 与本人视角风味断言；`NoRandom` 旗标改用 `trigger` 而非 `check` 验证。
+
 ## 2026-12-06 08:05 · 修正 LOL 风味为本人视角：先加入 BLG 再夺冠
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
