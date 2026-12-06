@@ -875,17 +875,19 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(won.props.current.spirit).toBe(8)
     })
 
-    test('项目成绩风味按事实写，且都由本人上场触发', () => {
-        expect(check(53651, stateWith([53627], { age: 25 }), profile)).toBe(true)
-        expect(check(53651, stateWith([53611], { age: 25 }), profile)).toBe(false)
+    test('每个项目都由你夺冠，不按现实成绩收着写', () => {
+        expect(check(53651, stateWith([53627, 10193], { age: 25 }), profile)).toBe(true)
+        expect(check(53651, stateWith([53627], { age: 25 }), profile)).toBe(false)
         expect(check(53652, stateWith([53612], { age: 25 }), profile)).toBe(false)
         expect(check(53652, stateWith([53622], { age: 25 }), profile)).toBe(true)
-        expect(check(53653, stateWith([53629], { age: 25 }), profile)).toBe(true)
-        expect(check(53653, stateWith([53614], { age: 25 }), profile)).toBe(false)
-        expect(check(53655, stateWith([53625], { age: 25 }), profile)).toBe(true)
+        expect(check(53653, stateWith([53629, 10193], { age: 25 }), profile)).toBe(true)
+        expect(check(53653, stateWith([53629], { age: 25 }), profile)).toBe(false)
+        expect(check(53655, stateWith([53625, 10193], { age: 25 }), profile)).toBe(true)
         expect(check(53656, stateWith([53624], { age: 25 }), profile)).toBe(true)
-        expect(check(53657, stateWith([53631], { age: 25 }), profile)).toBe(true)
-        expect(check(53657, stateWith([53631], { age: 19 }), profile)).toBe(false)
+        expect(check(53657, stateWith([53631, 10193], { age: 25 }), profile)).toBe(true)
+        expect(check(53657, stateWith([53631], { age: 25 }), profile)).toBe(false)
+        const won = trigger(53651, stateWith([53627, 10193], { age: 25, spirit: 5 }), profile).state
+        expect(won.props.current.spirit).toBe(7)
     })
 
     test('联赛结果只认对应项目，夺冠结果仍挂原版 10193', () => {

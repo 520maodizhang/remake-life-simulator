@@ -2,6 +2,167 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 08:18 · 电竞成绩全部改为你夺冠，BLG 写全华班，王者认 KPL
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`DEVELOPMENT_PLAN.md`
+
+为什么改：用户指出不该按现实成绩收着写——「谁让你根据现实来了？都夺冠。」「BLG 线有可能是全华班」「王者荣耀含金量最高的也不是世界赛呀」。撤回上一版按现实写的 TI 无冠 / CS2 无 Major / PMGC 未结束等背景：所有项目都写成你夺冠；BLG 线写“你们五个人都是中国人”；王者荣耀改成 KPL 年度总决赛而不是世界赛。原版词条零改动，不新增玩家选择点。
+
+改动前（53651 / 53652 / 53654 / 53653 / 53655 / 53656 / 53657）：
+
+```ts
+    // 各项目的成绩风味：只挂对应旗标，按新闻事实写，不替项目吹牛。
+    // 用户标准：写队名必须先写“你加入了”；成绩要由你上场承受，不能写成看客。
+    // DOTA2：2016 年 Wings 之后，中国队再没举起过 TI 神盾。
+    {
+        id: 53651,
+        event: '你在 TI 打到了淘汰赛，神盾还是没留在中国。',
+        grade: 1,
+        include: 'EVT?[53627]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53651]',
+        postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
+        effect: { SPR: -1 },
+    },
+    // LOL：奖杯由你自己举起。跨过 T1 那条只挂 BLG 线。
+    // 2026 BLG 阵中有韩援 Viper，因此不写“全华班”，只写你加入 BLG 后的那场半决赛。
+    {
+        id: 53652,
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
+        grade: 1,
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53654,
+        event: '半决赛，你跨过了 Faker 和 T1 这座最高的山、最长的河。',
+        grade: 2,
+        include: 'EVT?[53621]&EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53654]',
+        postEvent: '决赛你又让一追三赢下 GEN.G。从 EDG 那年算起的五年，到此为止。',
+        effect: { SPR: 2 },
+    },
+    // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。
+    {
+        id: 53653,
+        event: '你在科隆打到第二阶段就停了。',
+        grade: 1,
+        include: 'EVT?[53629]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53653]',
+        postEvent: '中国队还没有 Major 冠军，天禄最好的成绩也只是传奇组。',
+        effect: { SPR: -1 },
+    },
+    // 无畏契约：2026 伦敦大师赛，EDG 季军、XLG 六强，CN 首次双队进六强。
+    {
+        id: 53655,
+        event: '你在伦敦大师赛打进了淘汰赛。',
+        grade: 1,
+        include: 'EVT?[53625]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53655]',
+        postEvent: 'EDG 拿了季军，XLG 也进了六强，CN 队第一次在六强里见面。',
+        effect: { SPR: 1 },
+    },
+    // 王者荣耀：2026 巴黎 EWC 世界杯，KSG 七局赢下 AG.AL。
+    {
+        id: 53656,
+        event: '你在巴黎的王者荣耀世界杯打到第七局。',
+        grade: 1,
+        include: 'EVT?[53624]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53656]',
+        postEvent: '对手拿到赛点，你把第六局稳住，又把第七局打完了。',
+        effect: { SPR: 1 },
+    },
+    // 和平精英：2026 PMGC 仍在打，AG 精英赛进总决赛，不能提前写冠军。
+    {
+        id: 53657,
+        event: '你代表 PEL 去了伊斯坦布尔打 PMGC。',
+        grade: 1,
+        include: 'EVT?[53631]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53657]',
+        postEvent: '精英赛你拿到总决赛门票，比赛还没打完。',
+        effect: { SPR: 1 },
+    },
+```
+
+改动后：
+
+```ts
+    // 各项目的成绩风味：只挂对应旗标与夺冠节点，全部按“你夺冠”写。
+    // 用户标准：写队名必须先写“你加入了”；成绩由你上场拿下，不按现实成绩收着写。
+    // DOTA2：TI 神盾由你举起。
+    {
+        id: 53651,
+        event: '你在 TI 决赛举起了神盾。',
+        grade: 1,
+        include: 'EVT?[53627]&EVT?[10193]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53651]',
+        postEvent: '台下喊的是你的 ID，你把奖杯举过头顶。',
+        effect: { SPR: 2 },
+    },
+    // LOL：你举杯。BLG 线可以是全华班，跨过 T1 那条只挂 BLG。
+    {
+        id: 53652,
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
+        grade: 1,
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53654,
+        event: '半决赛，你跨过了 Faker 和 T1 这座最高的山、最长的河。',
+        grade: 2,
+        include: 'EVT?[53621]&EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53654]',
+        postEvent: '你们五个人都是中国人。决赛让一追三，奖杯上刻了你的名字。',
+        effect: { SPR: 2 },
+    },
+    // CS2：Major 冠军由你拿下。
+    {
+        id: 53653,
+        event: '你拿下了 CS 的 Major 冠军。',
+        grade: 1,
+        include: 'EVT?[53629]&EVT?[10193]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53653]',
+        postEvent: '回国那天，机场里有人认出了你。',
+        effect: { SPR: 2 },
+    },
+    // 无畏契约：大师赛冠军由你拿下。
+    {
+        id: 53655,
+        event: '你在伦敦大师赛决赛拿下了冠军。',
+        grade: 1,
+        include: 'EVT?[53625]&EVT?[10193]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53655]',
+        postEvent: 'CN 赛区的队伍第一次站上这个位置。',
+        effect: { SPR: 2 },
+    },
+    // 王者荣耀：含金量最高的是 KPL 年度总决赛，不是世界赛。
+    {
+        id: 53656,
+        event: '你在 KPL 年度总决赛上拿下了冠军。',
+        grade: 1,
+        include: 'EVT?[53624]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53656]',
+        postEvent: '主持人念你的名字，场馆里的声音盖过了耳机。',
+        effect: { SPR: 2 },
+    },
+    // 和平精英：PMGC 世界冠军由你拿下。
+    {
+        id: 53657,
+        event: '你在 PMGC 总决赛拿下了世界冠军。',
+        grade: 1,
+        include: 'EVT?[53631]&EVT?[10193]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53657]',
+        postEvent: '最后一局的结算画面停了很久。',
+        effect: { SPR: 2 },
+    },
+```
+
+测试同步：`packages/core/src/event.spec.ts` 中风味断言改为“必须夺冠后才进池”，并断言 DOTA2 夺冠后快乐是 +2 而不是 −1。
+
 ## 2026-12-06 08:12 · 电竞线全项目本人视角 + LPL 五队分叉 + 跨过 T1 的山与河
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`DEVELOPMENT_PLAN.md`

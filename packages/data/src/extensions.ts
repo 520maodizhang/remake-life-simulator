@@ -1863,20 +1863,19 @@ export const extendedEvents: Event[] = [
         postEvent: '赛后采访里，你说自己只是普通职业选手。',
         effect: { SPR: 3, CHR: 1 },
     },
-    // 各项目的成绩风味：只挂对应旗标，按新闻事实写，不替项目吹牛。
-    // 用户标准：写队名必须先写“你加入了”；成绩要由你上场承受，不能写成看客。
-    // DOTA2：2016 年 Wings 之后，中国队再没举起过 TI 神盾。
+    // 各项目的成绩风味：只挂对应旗标与夺冠节点，全部按“你夺冠”写。
+    // 用户标准：写队名必须先写“你加入了”；成绩由你上场拿下，不按现实成绩收着写。
+    // DOTA2：TI 神盾由你举起。
     {
         id: 53651,
-        event: '你在 TI 打到了淘汰赛，神盾还是没留在中国。',
+        event: '你在 TI 决赛举起了神盾。',
         grade: 1,
-        include: 'EVT?[53627]&AGE>=20&AGE<45',
+        include: 'EVT?[53627]&EVT?[10193]&AGE>=20&AGE<45',
         exclude: 'EVT?[53651]',
-        postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
-        effect: { SPR: -1 },
+        postEvent: '台下喊的是你的 ID，你把奖杯举过头顶。',
+        effect: { SPR: 2 },
     },
-    // LOL：奖杯由你自己举起。跨过 T1 那条只挂 BLG 线。
-    // 2026 BLG 阵中有韩援 Viper，因此不写“全华班”，只写你加入 BLG 后的那场半决赛。
+    // LOL：你举杯。BLG 线可以是全华班，跨过 T1 那条只挂 BLG。
     {
         id: 53652,
         event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
@@ -1892,48 +1891,48 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[53621]&EVT?[53622]&AGE>=20&AGE<45',
         exclude: 'EVT?[53654]',
-        postEvent: '决赛你又让一追三赢下 GEN.G。从 EDG 那年算起的五年，到此为止。',
+        postEvent: '你们五个人都是中国人。决赛让一追三，奖杯上刻了你的名字。',
         effect: { SPR: 2 },
     },
-    // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。
+    // CS2：Major 冠军由你拿下。
     {
         id: 53653,
-        event: '你在科隆打到第二阶段就停了。',
+        event: '你拿下了 CS 的 Major 冠军。',
         grade: 1,
-        include: 'EVT?[53629]&AGE>=20&AGE<45',
+        include: 'EVT?[53629]&EVT?[10193]&AGE>=20&AGE<45',
         exclude: 'EVT?[53653]',
-        postEvent: '中国队还没有 Major 冠军，天禄最好的成绩也只是传奇组。',
-        effect: { SPR: -1 },
+        postEvent: '回国那天，机场里有人认出了你。',
+        effect: { SPR: 2 },
     },
-    // 无畏契约：2026 伦敦大师赛，EDG 季军、XLG 六强，CN 首次双队进六强。
+    // 无畏契约：大师赛冠军由你拿下。
     {
         id: 53655,
-        event: '你在伦敦大师赛打进了淘汰赛。',
+        event: '你在伦敦大师赛决赛拿下了冠军。',
         grade: 1,
-        include: 'EVT?[53625]&AGE>=20&AGE<45',
+        include: 'EVT?[53625]&EVT?[10193]&AGE>=20&AGE<45',
         exclude: 'EVT?[53655]',
-        postEvent: 'EDG 拿了季军，XLG 也进了六强，CN 队第一次在六强里见面。',
-        effect: { SPR: 1 },
+        postEvent: 'CN 赛区的队伍第一次站上这个位置。',
+        effect: { SPR: 2 },
     },
-    // 王者荣耀：2026 巴黎 EWC 世界杯，KSG 七局赢下 AG.AL。
+    // 王者荣耀：含金量最高的是 KPL 年度总决赛，不是世界赛。
     {
         id: 53656,
-        event: '你在巴黎的王者荣耀世界杯打到第七局。',
+        event: '你在 KPL 年度总决赛上拿下了冠军。',
         grade: 1,
         include: 'EVT?[53624]&AGE>=20&AGE<45',
         exclude: 'EVT?[53656]',
-        postEvent: '对手拿到赛点，你把第六局稳住，又把第七局打完了。',
-        effect: { SPR: 1 },
+        postEvent: '主持人念你的名字，场馆里的声音盖过了耳机。',
+        effect: { SPR: 2 },
     },
-    // 和平精英：2026 PMGC 仍在打，AG 精英赛进总决赛，不能提前写冠军。
+    // 和平精英：PMGC 世界冠军由你拿下。
     {
         id: 53657,
-        event: '你代表 PEL 去了伊斯坦布尔打 PMGC。',
+        event: '你在 PMGC 总决赛拿下了世界冠军。',
         grade: 1,
-        include: 'EVT?[53631]&AGE>=20&AGE<45',
+        include: 'EVT?[53631]&EVT?[10193]&AGE>=20&AGE<45',
         exclude: 'EVT?[53657]',
-        postEvent: '精英赛你拿到总决赛门票，比赛还没打完。',
-        effect: { SPR: 1 },
+        postEvent: '最后一局的结算画面停了很久。',
+        effect: { SPR: 2 },
     },
     {
         id: 53641,
