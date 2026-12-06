@@ -922,4 +922,32 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(check(53641, stateWith([53612], { age: 30 }), profile)).toBe(false)
         expect(check(53641, stateWith([53612, 10195], { age: 24 }), profile)).toBe(false)
     })
+
+    test('夺冠后屏蔽打工人/996，没夺冠的人照常打工', () => {
+        const onChampion = (id: number, events: number[], age = 24) => check(id, stateWith(events, { age }), profile)
+        // 没夺冠：原版打工链照常进池
+        expect(onChampion(11133, [11123])).toBe(true)
+        expect(onChampion(11135, [11126])).toBe(true)
+        // 夺冠后：入口和风味全部退出
+        expect(onChampion(11123, [10193])).toBe(false)
+        expect(onChampion(11126, [10193])).toBe(false)
+        expect(onChampion(11133, [11123, 10193])).toBe(false)
+        expect(onChampion(11135, [11123, 10193])).toBe(false)
+        expect(onChampion(11139, [11123, 10193])).toBe(false)
+        // 与打工无关的普通事件不受影响
+        expect(onChampion(11436, [10010, 10193])).toBe(true)
+    })
+
+    test('夺冠后直播线逐级进池，亚运金牌和五项目夺冠都能接', () => {
+        const champions = [53622, 53624, 53626, 53628, 53630, 53632, 53634]
+        for (const flag of champions) {
+            expect(check(53660, stateWith([10193, flag], { age: 22 }), profile)).toBe(true)
+        }
+        expect(check(53660, stateWith([10193], { age: 22 }), profile)).toBe(false)
+        expect(check(53660, stateWith([10193, 53634], { age: 18 }), profile)).toBe(false)
+        expect(check(53661, stateWith([53660], { age: 23 }), profile)).toBe(true)
+        expect(check(53662, stateWith([53661], { age: 25 }), profile)).toBe(true)
+        expect(check(53663, stateWith([53662], { age: 30 }), profile)).toBe(true)
+        expect(check(53663, stateWith([53662], { age: 24 }), profile)).toBe(false)
+    })
 })

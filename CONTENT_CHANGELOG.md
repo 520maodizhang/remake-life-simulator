@@ -2,6 +2,110 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 08:36 · 电竞夺冠后不再 996，新增夺冠主播线
+
+**为什么**：用户截图反馈亚运金牌后 24 岁还在「你996上班」。原版 11123/11126 打工人链与电竞夺冠并行进池，夺冠不会让打工链退场。修法：加一张叙事屏蔽表，拿到 10193 夺冠旗标后原版打工人/996 入口与风味事件全部退出；同时从夺冠结果直接接一条主播线，让冠军人生顺着直播走。原版词条零改动，没夺冠的人照常打工。
+
+**文件**：`packages/data/src/extensions.ts`（53660~53663 + suppressedEvents + 权重）、`packages/data/src/index.ts`（导出屏蔽表）、`packages/core/src/event.ts`（check 里应用屏蔽）、`packages/core/src/event.spec.ts`
+
+**改动前原文**：
+```ts
+    {
+        id: 53641,
+        event: '退役后你开了直播，弹幕还在问那场比赛。',
+        grade: 1,
+        include: 'EVT?[53611,53612,53613,53614,53615,53616,53617]&EVT?[10195,10197]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53641]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+]
+```
+core/event.ts 的 check 原文：
+```ts
+    const { include, exclude, NoRandom } = events.get(event)!
+    if (NoRandom) return false
+    const flatState = createFlatState(state, profile)
+    if (exclude && checkCondition(flatState, exclude)) return false
+```
+
+**改动后原文**：
+```ts
+    {
+        id: 53641,
+        event: '退役后你开了直播，弹幕还在问那场比赛。',
+        grade: 1,
+        include: 'EVT?[53611,53612,53613,53614,53615,53616,53617]&EVT?[10195,10197]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53641]',
+        effect: { MNY: 1, SPR: 1 },
+    },
+    // 夺冠后的主播线：职业选手不再去 996，直接从冠军身份接直播。
+    // 与 53641 的退役直播并存，不互斥：那条是退役后回头看，这条是当打之年开播。
+    {
+        id: 53660,
+        event: '你把训练室搬到了直播间。',
+        grade: 1,
+        include: 'EVT?[10193]&EVT?[53622,53624,53626,53628,53630,53632,53634]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53660]',
+        postEvent: '开播第一天，弹幕只有十几个人，你打得很认真。',
+        effect: { MNY: 2, SPR: 2 },
+    },
+    {
+        id: 53661,
+        event: '直播间的人越来越多。',
+        grade: 2,
+        include: 'EVT?[53660]&AGE>=22&AGE<50',
+        exclude: 'EVT?[53661]',
+        postEvent: '有人刷礼物，让你再打一局那年的决赛地图。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53662,
+        event: '你签了直播合约。',
+        grade: 2,
+        include: 'EVT?[53661]&AGE>=24&AGE<55',
+        exclude: 'EVT?[53662]',
+        postEvent: '合同里写着，每周播满二十小时。',
+        effect: { MNY: 3, SPR: -1 },
+    },
+    {
+        id: 53663,
+        event: '你成了全职主播。',
+        grade: 1,
+        include: 'EVT?[53662]&AGE>=28&AGE<60',
+        exclude: 'EVT?[53663]',
+        postEvent: '新来的观众不知道你拿过冠军，你也不主动提。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+]
+
+/**
+ * 叙事屏蔽：夺冠后不再抽原版"打工人 / 996"链。
+ *
+ * 原版 11123（成为打工人）与 11126（没考上公务员）会开出一串
+ * 996、私人生活被剥夺、厌烦工作等事件；电竞冠军不该再走这条路。
+ * 只屏蔽入口两条与它的直接风味，不动原版词条本身，
+ * 也不影响没夺冠的人——他们照常打工。
+ */
+export const suppressedEvents: Record<number, readonly number[]> = {
+    // 10193 连续夺得大奖是电竞夺冠旗标，只有电竞线会拿到。
+    10193: [
+        11123, 11126, // 打工人入口
+        11133, 11135, 11136, 11137, 11138, 11139, // 996 与打工风味
+    ],
+}
+```
+core/event.ts 的 check 改为：
+```ts
+    const { include, exclude, NoRandom } = events.get(event)!
+    if (NoRandom) return false
+    // 叙事屏蔽：拿到旗标事件后，对应事件不再进池（如电竞夺冠后屏蔽打工人/996）。
+    for (const [flag, blocked] of Object.entries(suppressedEvents)) {
+        if (state.events.has(Number(flag)) && blocked.includes(event)) return false
+    }
+    const flatState = createFlatState(state, profile)
+    if (exclude && checkCondition(flatState, exclude)) return false
+```
+
 ## 2026-12-06 08:25 · 官员线入口向所有考上公务员的人开放，1116 从硬门槛改为保底
 
 **为什么**：用户明确「没抽到 1116 的人靠运气考上公务员也要能进，不是必须进，而是可以进」。原实现把 1116 写成硬门槛，导致没抽到的人即使考上也只能走原版相亲线。改为：考上公务员即可进池（概率触发，非强制），1116 保留原版「考公务员一定能考上」的保底作用，红传承 9332 继续排除，避免王炸线串进普通人基层。

@@ -1,4 +1,4 @@
-import { type Event, events } from '@remake/data'
+import { type Event, events, suppressedEvents } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
@@ -12,6 +12,10 @@ export function check(
 ) {
     const { include, exclude, NoRandom } = events.get(event)!
     if (NoRandom) return false
+    // 叙事屏蔽：拿到旗标事件后，对应事件不再进池（如电竞夺冠后屏蔽打工人/996）。
+    for (const [flag, blocked] of Object.entries(suppressedEvents)) {
+        if (state.events.has(Number(flag)) && blocked.includes(event)) return false
+    }
     const flatState = createFlatState(state, profile)
     if (exclude && checkCondition(flatState, exclude)) return false
     if (include) return checkCondition(flatState, include)
