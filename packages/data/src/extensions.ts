@@ -1678,20 +1678,20 @@ export const extendedEvents: Event[] = [
     // 英雄联盟：LPL
     {
         id: 53621,
-        event: '你打进了 LPL。',
+        event: '你在 BLG 的试训名单里留到了最后。',
         grade: 2,
         include: 'EVT?[53612]&AGE>=19&AGE<32',
         exclude: 'EVT?[53621]',
-        postEvent: '常规赛第七周，你第一次首发。',
+        postEvent: '冬季转会期结束，你的 ID 出现在首发名单上。',
         effect: { MNY: 2, SPR: 1 },
     },
     {
         id: 53622,
-        event: 'LPL 的决赛打满了五局。',
+        event: '夏季赛决赛第五局，你打满了最后一场团战。',
         grade: 3,
         include: 'EVT?[53612]&EVT?[53621]&EVT?[10193]&AGE>=20&AGE<36',
         exclude: 'EVT?[53622]',
-        postEvent: '你在赛后采访里说，下次还来。',
+        postEvent: '训练室里复盘过无数遍的那一波，你打出来了。',
         effect: { SPR: 2 },
     },
     // 王者荣耀：KPL
@@ -1819,14 +1819,14 @@ export const extendedEvents: Event[] = [
         postEvent: '你把 2016 年 Wings 的决赛又看了一遍。',
         effect: { SPR: -1 },
     },
-    // LOL：2021 EDG 之后等了五年，2026 BLG 才把奖杯拿回来。
+    // LOL：先写你加入 BLG、打满决赛，再写 2021 EDG 之后等了五年的奖杯。
     {
         id: 53652,
-        event: '等了五年，BLG 把召唤师杯拿回来了。',
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
         grade: 1,
-        include: 'EVT?[53612]&AGE>=20&AGE<45',
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
         exclude: 'EVT?[53652]',
-        postEvent: '你看了决赛，又翻出 EDG 那一年的录像。',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
         effect: { SPR: 1 },
     },
     // CS2：中国队至今没拿过 Major 冠军，天禄最好只进过传奇组。

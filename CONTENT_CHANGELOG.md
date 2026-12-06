@@ -2,6 +2,86 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-06 08:05 · 修正 LOL 风味为本人视角：先加入 BLG 再夺冠
+
+改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`
+
+为什么改：用户指出「等了五年，BLG 把召唤师杯拿回来了」是看客视角；写队名之前必须先写“你加入了”，且要突出自己的努力。把 53621 改为试训后留在 BLG 首发名单，53622 改为自己打满决赛第五局，53652 改为夺冠后本人举起奖杯，并把进池条件从“打过 LOL”收紧到“已打满决赛夺冠”，避免没夺冠也出现举杯文本。原版词条零改动，不新增玩家选择点。
+
+改动前：
+
+```ts
+    {
+        id: 53621,
+        event: '你打进了 LPL。',
+        grade: 2,
+        include: 'EVT?[53612]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53621]',
+        postEvent: '常规赛第七周，你第一次首发。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53622,
+        event: 'LPL 的决赛打满了五局。',
+        grade: 3,
+        include: 'EVT?[53612]&EVT?[53621]&EVT?[10193]&AGE>=20&AGE<36',
+        exclude: 'EVT?[53622]',
+        postEvent: '你在赛后采访里说，下次还来。',
+        effect: { SPR: 2 },
+    },
+```
+
+```ts
+    // LOL：2021 EDG 之后等了五年，2026 BLG 才把奖杯拿回来。
+    {
+        id: 53652,
+        event: '等了五年，BLG 把召唤师杯拿回来了。',
+        grade: 1,
+        include: 'EVT?[53612]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你看了决赛，又翻出 EDG 那一年的录像。',
+        effect: { SPR: 1 },
+    },
+```
+
+改动后：
+
+```ts
+    {
+        id: 53621,
+        event: '你在 BLG 的试训名单里留到了最后。',
+        grade: 2,
+        include: 'EVT?[53612]&AGE>=19&AGE<32',
+        exclude: 'EVT?[53621]',
+        postEvent: '冬季转会期结束，你的 ID 出现在首发名单上。',
+        effect: { MNY: 2, SPR: 1 },
+    },
+    {
+        id: 53622,
+        event: '夏季赛决赛第五局，你打满了最后一场团战。',
+        grade: 3,
+        include: 'EVT?[53612]&EVT?[53621]&EVT?[10193]&AGE>=20&AGE<36',
+        exclude: 'EVT?[53622]',
+        postEvent: '训练室里复盘过无数遍的那一波，你打出来了。',
+        effect: { SPR: 2 },
+    },
+```
+
+```ts
+    // LOL：先写你加入 BLG、打满决赛，再写 2021 EDG 之后等了五年的奖杯。
+    {
+        id: 53652,
+        event: '从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。',
+        grade: 1,
+        include: 'EVT?[53622]&AGE>=20&AGE<45',
+        exclude: 'EVT?[53652]',
+        postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
+        effect: { SPR: 1 },
+    },
+```
+
+测试同步：`packages/core/src/event.spec.ts` 中 53652 的断言由“打过 LOL 即进池”改为“未夺冠不进池、已夺冠进池”。
+
 ## 2026-12-06 08:00 · 电竞线补项目成绩风味 + 第五人格女性线
 
 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`

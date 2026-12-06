@@ -878,7 +878,8 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
     test('项目成绩风味按事实写：TI 十年无冠、LOL 等五年、CS2 无 Major 冠军', () => {
         expect(check(53651, stateWith([53611], { age: 25 }), profile)).toBe(true)
         expect(check(53651, stateWith([53612], { age: 25 }), profile)).toBe(false)
-        expect(check(53652, stateWith([53612], { age: 25 }), profile)).toBe(true)
+        expect(check(53652, stateWith([53612], { age: 25 }), profile)).toBe(false)
+        expect(check(53652, stateWith([53622], { age: 25 }), profile)).toBe(true)
         expect(check(53653, stateWith([53614], { age: 25 }), profile)).toBe(true)
         expect(check(53653, stateWith([53614], { age: 19 }), profile)).toBe(false)
     })
