@@ -937,6 +937,28 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(onEsports(11436, [10010, 10193])).toBe(true)
     })
 
+    test('任一录取旗标命中后原版高考结果不再进池，没录取的人照常高考', () => {
+        const onAdmitted = (id: number, events: number[], intelligence = 9) =>
+            check(id, stateWith(events, { age: 18, intelligence }), profile)
+        // 没录取：原版高考照常进池
+        expect(onAdmitted(10239, [10199])).toBe(true)
+        expect(onAdmitted(10237, [10199], 3)).toBe(true)
+        // 任一录取旗标命中，三条原版高考结果全退
+        for (const flag of [
+            50020, 50021, 50022, 50023, 50024,
+            52312, 52313, 52314,
+            53021, 53022, 53023, 53024, 53025, 53026,
+            10579, 10580, 10581, 10582, 10583, 10584, 10586, 10587,
+            11067, 11071, 11072,
+        ]) {
+            expect(onAdmitted(10239, [10199, flag])).toBe(false)
+            expect(onAdmitted(10238, [10199, flag], 6)).toBe(false)
+            expect(onAdmitted(10237, [10199, flag], 3)).toBe(false)
+        }
+        // 与高考无关的普通事件不受影响
+        expect(check(11436, stateWith([10010, 52313], { age: 24 }), profile)).toBe(true)
+    })
+
     test('主播线与教练线对整条电竞线通用，没夺冠也能进', () => {
         const flags = [53611, 53612, 53613, 53614, 53615, 53616, 53617, 10191, 10192, 10193]
         for (const flag of flags) {
