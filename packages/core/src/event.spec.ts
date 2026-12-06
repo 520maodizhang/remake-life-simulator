@@ -1040,4 +1040,43 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(check(53675, stateWith([53671], { age: 33 }), profile)).toBe(false)
         expect(check(53675, stateWith([53674], { age: 29 }), profile)).toBe(false)
     })
+
+    test('考上公务员或创业后整条电竞线退场，不再打比赛/夺冠/开播', () => {
+        const esports = [
+            53610, 53622, 53623, 53624, 53625, 53626, 53627, 53628, 53629,
+            53630, 53631, 53632, 53633, 53634, 53651, 53652, 53653, 53654,
+            53655, 53656, 53657, 53660, 53670, 53641,
+        ]
+        // 没考公也没创业：电竞线照常进池（前置旗标齐备，不含事件自身）
+        expect(check(53627, stateWith([53611], { age: 25 }), profile)).toBe(true)
+        for (const e of [53651, 53660]) {
+            expect(check(e, stateWith([53611, 53627, 10193], { age: 25 }), profile)).toBe(true)
+        }
+        expect(check(53670, stateWith([53611, 53627, 10193], { age: 28 }), profile)).toBe(true)
+        // 开始考公 / 考上公务员后：整条电竞线退场
+        for (const flag of [11125, 11127]) {
+            for (const e of esports) {
+                expect(check(e, stateWith([flag, 53611, 53627, 10193, 53622], { age: 26 }), profile)).toBe(false)
+            }
+        }
+        // 创业后：整条电竞线退场
+        for (const e of esports) {
+            expect(check(e, stateWith([11124, 53611, 53627, 10193, 53622], { age: 26 }), profile)).toBe(false)
+        }
+        // 与电竞无关的普通事件不受影响
+        expect(check(11436, stateWith([10010, 11127], { age: 24 }), profile)).toBe(true)
+    })
+
+    test('电竞线内部收口：开播/当教练/退役直播后不再打在役比赛', () => {
+        const inPlay = [10196, 53622, 53623, 53627, 53628, 53651, 53653]
+        // 未转型：在役比赛照常
+        expect(check(53628, stateWith([53611, 53627, 10193], { age: 25 }), profile)).toBe(true)
+        for (const flag of [53660, 53670, 53641]) {
+            for (const e of inPlay) {
+                expect(check(e, stateWith([flag, 53611, 53627, 10193], { age: 26 }), profile)).toBe(false)
+            }
+            // 转型旗标自身与后续职业线不被自己的屏蔽截断
+            expect(check(53661, stateWith([flag, 53660], { age: 26 }), profile)).toBe(true)
+        }
+    })
 })
