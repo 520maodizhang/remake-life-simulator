@@ -783,6 +783,40 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53511, stateWith([53510, 53511]), profile)).toBe(false)
     })
 
+    test('开除党籍后体制内升迁/资历链退场，只留判刑→出狱→找工作收尾', () => {
+        // 没被开除：熬资历与送钱链照常进池
+        expect(check(53508, stateWith([53505], { age: 60 }), profile)).toBe(true)
+        expect(check(53509, stateWith([53507], { age: 60 }), profile)).toBe(true)
+        expect(check(53514, stateWith([53513], { age: 40 }), profile)).toBe(true)
+        expect(check(53518, stateWith([53517], { age: 40 }), profile)).toBe(true)
+        expect(check(53519, stateWith([53517, 10229], { age: 40 }), profile)).toBe(true)
+        // 开除党籍后：三条升迁链 + 伴侣支线 + 9007 副本全部退出
+        for (const id of [
+            53502, 53503, 53504, 53505, 53506, 53507, 53508, 53509, 53526,
+            53513, 53514, 53515,
+            53516, 53537, 53517, 53538, 53518,
+            53519, 53521, 53522, 53523,
+            53531, 53532, 53533, 53534, 53535, 53536,
+        ]) {
+            const events = id === 53508 ? [53505] : id === 53509 ? [53507] :
+                id === 53514 || id === 53515 ? [53513] :
+                id === 53518 ? [53517] :
+                id === 53519 ? [53517, 10229] :
+                id === 53532 ? [53531] :
+                id === 53533 ? [53532] :
+                id === 53534 ? [53533] :
+                id === 53535 ? [53513] :
+                id === 53536 ? [53517] : [53501]
+            expect(check(id, stateWith([...events, 53511], { age: 60, talents: [9007] }), profile)).toBe(false)
+        }
+        // 收尾链自己不能被屏蔽
+        expect(check(53512, stateWith([53511], { age: 50 }), profile)).toBe(true)
+        expect(check(53524, stateWith([53512], { age: 51 }), profile)).toBe(true)
+        expect(check(53525, stateWith([53524], { age: 54 }), profile)).toBe(true)
+        // 与官员线无关的普通事件不受影响
+        expect(check(11436, stateWith([10010, 53511], { age: 24 }), profile)).toBe(true)
+    })
+
     test('伴侣发现后两条分支都掉快乐：原谅掉得少，崩掉得多', () => {
         expect(check(53519, stateWith([53517, 10229], { age: 33 }), profile)).toBe(true)
         expect(check(53519, stateWith([53517], { age: 33 }), profile)).toBe(false)
