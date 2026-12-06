@@ -923,31 +923,48 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
         expect(check(53641, stateWith([53612, 10195], { age: 24 }), profile)).toBe(false)
     })
 
-    test('夺冠后屏蔽打工人/996，没夺冠的人照常打工', () => {
-        const onChampion = (id: number, events: number[], age = 24) => check(id, stateWith(events, { age }), profile)
-        // 没夺冠：原版打工链照常进池
-        expect(onChampion(11133, [11123])).toBe(true)
-        expect(onChampion(11135, [11126])).toBe(true)
-        // 夺冠后：入口和风味全部退出
-        expect(onChampion(11123, [10193])).toBe(false)
-        expect(onChampion(11126, [10193])).toBe(false)
-        expect(onChampion(11133, [11123, 10193])).toBe(false)
-        expect(onChampion(11135, [11123, 10193])).toBe(false)
-        expect(onChampion(11139, [11123, 10193])).toBe(false)
+    test('电竞线通用屏蔽打工人/996，没走电竞的人照常打工', () => {
+        const onEsports = (id: number, events: number[], age = 24) => check(id, stateWith(events, { age }), profile)
+        // 没走电竞：原版打工链照常进池
+        expect(onEsports(11133, [11123])).toBe(true)
+        expect(onEsports(11135, [11126])).toBe(true)
+        // 七个项目旗标与原版电竞链，任一命中就屏蔽，不分夺冠与否
+        for (const flag of [53611, 53612, 53613, 53614, 53615, 53616, 53617, 10191, 10192, 10193]) {
+            expect(onEsports(11123, [flag])).toBe(false)
+            expect(onEsports(11133, [11123, flag])).toBe(false)
+        }
         // 与打工无关的普通事件不受影响
-        expect(onChampion(11436, [10010, 10193])).toBe(true)
+        expect(onEsports(11436, [10010, 10193])).toBe(true)
     })
 
-    test('夺冠后直播线逐级进池，亚运金牌和五项目夺冠都能接', () => {
-        const champions = [53622, 53624, 53626, 53628, 53630, 53632, 53634]
-        for (const flag of champions) {
-            expect(check(53660, stateWith([10193, flag], { age: 22 }), profile)).toBe(true)
+    test('主播线与教练线对整条电竞线通用，没夺冠也能进', () => {
+        const flags = [53611, 53612, 53613, 53614, 53615, 53616, 53617, 10191, 10192, 10193]
+        for (const flag of flags) {
+            expect(check(53660, stateWith([flag], { age: 22 }), profile)).toBe(true)
+            expect(check(53670, stateWith([flag], { age: 28 }), profile)).toBe(true)
         }
-        expect(check(53660, stateWith([10193], { age: 22 }), profile)).toBe(false)
-        expect(check(53660, stateWith([10193, 53634], { age: 18 }), profile)).toBe(false)
+        expect(check(53660, stateWith([], { age: 22 }), profile)).toBe(false)
+        expect(check(53660, stateWith([53611], { age: 18 }), profile)).toBe(false)
         expect(check(53661, stateWith([53660], { age: 23 }), profile)).toBe(true)
         expect(check(53662, stateWith([53661], { age: 25 }), profile)).toBe(true)
         expect(check(53663, stateWith([53662], { age: 30 }), profile)).toBe(true)
         expect(check(53663, stateWith([53662], { age: 24 }), profile)).toBe(false)
+    })
+
+    test('教练线按属性自动分青训/一队，决赛夺冠与止步互斥且靠权重抽', () => {
+        expect(trigger(53670, stateWith([53611], { age: 28, intelligence: 10 }), profile).triggers).toEqual([53670, 53671])
+        expect(trigger(53670, stateWith([53611], { age: 28, charm: 10 }), profile).triggers).toEqual([53670, 53672])
+        expect(trigger(53670, stateWith([53611], { age: 28 }), profile).triggers).toEqual([53670, 53672])
+        expect(trigger(53670, stateWith([10193], { age: 28 }), profile).triggers).toEqual([53670, 53671])
+        expect(check(53673, stateWith([53671], { age: 31 }), profile)).toBe(true)
+        expect(check(53673, stateWith([53672], { age: 31 }), profile)).toBe(true)
+        expect(check(53673, stateWith([53671], { age: 24 }), profile)).toBe(false)
+        // 决赛结果：两条都可抽，互斥，且没走到 53674 就不进池
+        expect(check(53675, stateWith([53674], { age: 33 }), profile)).toBe(true)
+        expect(check(53676, stateWith([53674], { age: 33 }), profile)).toBe(true)
+        expect(check(53675, stateWith([53674, 53676], { age: 33 }), profile)).toBe(false)
+        expect(check(53676, stateWith([53674, 53675], { age: 33 }), profile)).toBe(false)
+        expect(check(53675, stateWith([53671], { age: 33 }), profile)).toBe(false)
+        expect(check(53675, stateWith([53674], { age: 29 }), profile)).toBe(false)
     })
 })
