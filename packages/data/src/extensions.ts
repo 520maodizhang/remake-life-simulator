@@ -1281,6 +1281,18 @@ export const extendedEvents: Event[] = [
     // 伴侣原谅和不原谅都掉快乐，只是掉的多少不同。
     // 全程用虚构单位与职级，不写现实政治头衔。
     // 9007 社交牛人给每次升官一个高权重副本，普通版本在天赋命中时退出。
+    // 1116 保底考公入口：原版 11125「开始考公」要先考上大学，没上大学的人
+    // 抽到了「为人民服务」也进不了门。这里给 1116 一条自创入口，22 岁起
+    // 直接接原版 11125；之后 1116 的保底（11126 被排除）自然让他考上。
+    // 已开始考公/已考上的人不再进池，9332 红传承排除。
+    {
+        id: 53540,
+        event: '你想起了为人民服务这四个字，去报了名。',
+        grade: 1,
+        include: 'TLT?[1116]&AGE>=22&AGE<35&EVT![11125,11126,11127]',
+        exclude: 'EVT?[53540]|TLT?[9332]',
+        branch: [{ condition: 'EVT?[53540]', event: 11125 }],
+    },
     {
         id: 53501,
         event: '你被分到了基层。',
@@ -1412,7 +1424,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53517,
-        event: '你知道她要看的不是报表。',
+        event: '权色交易。她要的不是报表，是你。',
         grade: 2,
         include: 'EVT?[53516]&AGE>=28',
         exclude: 'EVT?[53517]',
@@ -1420,7 +1432,7 @@ export const extendedEvents: Event[] = [
     },
     {
         id: 53538,
-        event: '你知道他要看的不是报表。',
+        event: '权色交易。他要的不是报表，是你。',
         grade: 2,
         include: 'EVT?[53537]&AGE>=28',
         exclude: 'EVT?[53538]',
@@ -1471,6 +1483,8 @@ export const extendedEvents: Event[] = [
         exclude: 'EVT?[53510]',
         effect: { SPR: -2 },
     },
+    // 查实→开除→判刑→出狱→找工作做成一条 NoRandom 连锁：
+    // 每一级只由前一级 branch 触发，同一年一气呵成，不会隔几年还串回基层。
     {
         id: 53511,
         event: '查了半年，你被开除了党籍。',
@@ -1478,29 +1492,29 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53510]',
         exclude: 'EVT?[53511]',
         effect: { SPR: -3, MNY: -2, CHR: -2 },
+        branch: [{ condition: 'EVT?[53511]', event: 53512 }],
     },
     {
         id: 53512,
         event: '你被判了两年。',
         grade: 1,
-        include: 'EVT?[53511]',
-        exclude: 'EVT?[53512]',
+        NoRandom: true,
         effect: { SPR: -2, MNY: -2 },
+        branch: [{ condition: 'EVT?[53512]', event: 53524 }],
     },
     {
         id: 53524,
         event: '你出来了，街上的招牌换了一批。',
         grade: 1,
-        include: 'EVT?[53512]',
-        exclude: 'EVT?[53524]',
+        NoRandom: true,
         effect: { SPR: 1 },
+        branch: [{ condition: 'EVT?[53524]', event: 53525 }],
     },
     {
         id: 53525,
         event: '你找了份工作，日子又和从前一样。',
         grade: 1,
-        include: 'EVT?[53524]',
-        exclude: 'EVT?[53525]',
+        NoRandom: true,
     },
     // 没本钱也没门路：留在原地，也是一种现实。
     {
@@ -2268,6 +2282,7 @@ export const extendedEventWeights: Map<number, number> = new Map([
     // 53501 一次性分叉到熬资历(53502)/送钱(53513)/上司赏识(53516/53537)/留在基层(53523)。
     // 之后每级靠 include 挂前一级 + 年龄门槛逐年进池，一年最多升一级。
     // 所有事件都只在天赋命中或前一级达成后进池，不稀释公共事件池。
+    [53540, 8000],
     [53501, 2500],
     [53502, 2500],
     [53503, 2500],

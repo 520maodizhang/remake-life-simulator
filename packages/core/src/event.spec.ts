@@ -777,10 +777,29 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53510, stateWith([53538], { age: 40 }), profile)).toBe(true)
         expect(check(53510, stateWith([53502], { age: 40 }), profile)).toBe(false)
         expect(check(53511, stateWith([53510]), profile)).toBe(true)
-        expect(check(53512, stateWith([53511]), profile)).toBe(true)
-        expect(check(53524, stateWith([53512]), profile)).toBe(true)
-        expect(check(53525, stateWith([53524]), profile)).toBe(true)
         expect(check(53511, stateWith([53510, 53511]), profile)).toBe(false)
+        // 开除→判刑→出狱→找工作同一年连锁，全部 NoRandom 不进随机池
+        expect(trigger(53511, stateWith([53510]), profile).triggers).toEqual([53511, 53512, 53524, 53525])
+        expect(check(53512, stateWith([53511]), profile)).toBe(false)
+        expect(check(53524, stateWith([53512]), profile)).toBe(false)
+        expect(check(53525, stateWith([53524]), profile)).toBe(false)
+    })
+
+    test('1116 保底考公：没上大学也能进考公线，考过的人不重复，红传承排除', () => {
+        expect(check(53540, stateWith([], { age: 22, talents: [1116] }), profile)).toBe(true)
+        expect(check(53540, stateWith([], { age: 30, talents: [1116] }), profile)).toBe(true)
+        expect(check(53540, stateWith([], { age: 21, talents: [1116] }), profile)).toBe(false)
+        expect(check(53540, stateWith([], { age: 40, talents: [1116] }), profile)).toBe(false)
+        // 没抽到 1116 的人没有这条保底入口
+        expect(check(53540, stateWith([], { age: 25 }), profile)).toBe(false)
+        // 已经考过/考上的人不再重复进池
+        for (const e of [11125, 11126, 11127]) {
+            expect(check(53540, stateWith([e], { age: 25, talents: [1116] }), profile)).toBe(false)
+        }
+        // 红传承 9332 排除
+        expect(check(53540, stateWith([], { age: 25, talents: [1116, 9332] }), profile)).toBe(false)
+        // 触发后直接接原版 11125 开始考公
+        expect(trigger(53540, stateWith([], { age: 25, talents: [1116] }), profile).triggers).toEqual([53540, 11125])
     })
 
     test('开除党籍后体制内升迁/资历链退场，只留判刑→出狱→找工作收尾', () => {
@@ -809,10 +828,8 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
                 id === 53536 ? [53517] : [53501]
             expect(check(id, stateWith([...events, 53511], { age: 60, talents: [9007] }), profile)).toBe(false)
         }
-        // 收尾链自己不能被屏蔽
-        expect(check(53512, stateWith([53511], { age: 50 }), profile)).toBe(true)
-        expect(check(53524, stateWith([53512], { age: 51 }), profile)).toBe(true)
-        expect(check(53525, stateWith([53524], { age: 54 }), profile)).toBe(true)
+        // 收尾链虽被屏蔽出随机池，但由 53511 的 branch 连锁触发，仍能走完
+        expect(trigger(53511, stateWith([53510], { age: 50 }), profile).triggers).toEqual([53511, 53512, 53524, 53525])
         // 与官员线无关的普通事件不受影响
         expect(check(11436, stateWith([10010, 53511], { age: 24 }), profile)).toBe(true)
     })
