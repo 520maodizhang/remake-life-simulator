@@ -708,18 +708,20 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(headache.state.props.current.intelligence).toBe(5)
     })
 
-    test('官员线入口挂 1116 + 考上公务员 11127，按属性分三条上升路或留在基层', () => {
+    test('官员线入口是考上公务员 11127，有无 1116 都能进，红传承 9332 除外', () => {
         expect(check(53501, stateWith([11127], { talents: [1116] }), profile)).toBe(true)
-        expect(check(53501, stateWith([11127], { talents: [] }), profile)).toBe(false)
-        const byMoney = trigger(53501, stateWith([11127], { talents: [1116], money: 8 }), profile)
+        expect(check(53501, stateWith([11127], { talents: [] }), profile)).toBe(true)
+        expect(check(53501, stateWith([11127], { talents: [9332] }), profile)).toBe(false)
+        expect(check(53501, stateWith([], { talents: [] }), profile)).toBe(false)
+        const byMoney = trigger(53501, stateWith([11127], { money: 8 }), profile)
         expect(byMoney.triggers).toEqual([53501, 53513])
-        const maleCharm = trigger(53501, stateWith([11127, 10001], { talents: [1116], charm: 9, money: 0 }), profile)
+        const maleCharm = trigger(53501, stateWith([11127, 10001], { charm: 9, money: 0 }), profile)
         expect(maleCharm.triggers).toEqual([53501, 53516])
-        const femaleCharm = trigger(53501, stateWith([11127, 10002], { talents: [1116], charm: 9, money: 0 }), profile)
+        const femaleCharm = trigger(53501, stateWith([11127, 10002], { charm: 9, money: 0 }), profile)
         expect(femaleCharm.triggers).toEqual([53501, 53537])
-        const bySeniority = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 8, charm: 7, money: 0 }), profile)
+        const bySeniority = trigger(53501, stateWith([11127], { intelligence: 8, charm: 7, money: 0 }), profile)
         expect(bySeniority.triggers).toEqual([53501, 53502])
-        const stayed = trigger(53501, stateWith([11127], { talents: [1116], intelligence: 6, charm: 7, money: 0 }), profile)
+        const stayed = trigger(53501, stateWith([11127], { intelligence: 6, charm: 7, money: 0 }), profile)
         expect(stayed.triggers).toEqual([53501, 53523])
         // 三条路互斥：走了送钱或上司赏识就不会再被算进熬资历
         expect(check(53502, stateWith([53501, 53513]), profile)).toBe(false)
