@@ -253,14 +253,25 @@ describe('D6 宠物线（社区扩展 52201~52204 / 成就 936~937）', () => {
             },
         )
 
-    test('12 岁起可遇，一生只遇一次，不设天赋门', () => {
-        expect(check(52201, stateWith([], 11), profile)).toBe(false)
-        expect(check(52201, stateWith([], 12), profile)).toBe(true)
-        expect(check(52201, stateWith([], 80), profile)).toBe(true)
-        expect(check(52201, stateWith([52201], 30), profile)).toBe(false)
-        const noTalent = stateWith([], 30)
-        expect(noTalent.talents.size).toBe(0)
-        expect(check(52201, noTalent, profile)).toBe(true)
+    test('接原版养宠旗标：童年猫狗、七种小宠、高价猫、中年猫狗都能进；没养过不进', () => {
+        for (const id of [10906, 10907, 11189, 11190, 11191, 11192, 11193, 11194, 11195, 11225, 10742, 10743]) {
+            expect(check(52201, stateWith([id], 30), profile)).toBe(true)
+        }
+        expect(check(52201, stateWith([], 30), profile)).toBe(false)
+        // 猫狗意外死亡后不再续写陪伴线
+        for (const [pet, death] of [[10742, 10744], [10743, 10745], [10906, 10908], [10907, 10909]]) {
+            expect(check(52201, stateWith([pet, death], 40), profile)).toBe(false)
+        }
+        // 一生只进一次
+        expect(check(52201, stateWith([11193, 52201], 30), profile)).toBe(false)
+    })
+
+    test('不设年龄上限：80 岁也能走到，文案不写死猫', () => {
+        expect(check(52201, stateWith([11193], 80), profile)).toBe(true)
+        expect(check(52201, stateWith([10742], 80), profile)).toBe(true)
+        expect(events.get(52201)?.event).not.toContain('猫')
+        expect(events.get(52203)?.event).not.toContain('窗台')
+        expect(events.get(52204)?.event).toContain('树')
     })
 
     test('四级链按 include 递进，效果与成就条件正确', () => {
