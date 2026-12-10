@@ -1,4 +1,4 @@
-import { useRemake, useFeatures, useGoAchv, useGoCodex, useGoThanks, useSeed } from '@remake/hooks'
+import { useRemake, useFeatures, useGoAchv, useGoCodex, useGoThanks, useGoGuide, useSeed } from '@remake/hooks'
 import { TextSvg } from '@/components/TextSvg'
 import ThemeToggle from '@/components/ThemeToggle'
 import Github from '@/components/Github'
@@ -10,6 +10,7 @@ export default function Home() {
     const goAchv = useGoAchv()
     const goCodex = useGoCodex()
     const goThanks = useGoThanks()
+    const goGuide = useGoGuide()
     const seed = useSeed()
     return (
         <div className="screen home">
@@ -41,6 +42,11 @@ export default function Home() {
                         </button>
                     </div>
                 )}
+                <div>
+                    <button className="secondary" onClick={goGuide}>
+                        词条说明
+                    </button>
+                </div>
             </div>
             <div className="actions">
                 {features && <Github />}

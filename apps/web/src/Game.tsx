@@ -14,6 +14,7 @@ import Summary from '@/containers/Summary'
 import Achv from '@/containers/Achv'
 import Codex from '@/containers/Codex'
 import Thanks from '@/containers/Thanks'
+import Guide from '@/containers/Guide'
 import Dev from '@/components/Dev'
 import './Game.css'
 
@@ -85,6 +86,7 @@ export function Container() {
         case Step.Achv: return <Achv />
         case Step.Codex: return <Codex />
         case Step.Thanks: return <Thanks />
+        case Step.Guide: return <Guide />
         default: return null
     }
 }

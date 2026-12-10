@@ -70,6 +70,7 @@ const STEP_LABEL: Record<Step, string> = {
     [Step.Achv]: '成就',
     [Step.Codex]: '图鉴',
     [Step.Thanks]: '感谢',
+    [Step.Guide]: '词条说明',
 }
 
 interface NumProps {

@@ -18,6 +18,7 @@ export enum Step {
     Achv = 'achv',
     Codex = 'codex',
     Thanks = 'thanks',
+    Guide = 'guide',
 }
 
 export enum Mode {
@@ -207,6 +208,11 @@ export const useGoThanks = () => {
 export const useGoCodex = () => {
     const setStep = useSetAtom(stepAtom)
     return useCallback(() => setStep(Step.Codex), [setStep])
+}
+
+export const useGoGuide = () => {
+    const setStep = useSetAtom(stepAtom)
+    return useCallback(() => setStep(Step.Guide), [setStep])
 }
 
 export const useFeatures = () => {

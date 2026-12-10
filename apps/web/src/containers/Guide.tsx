@@ -1,0 +1,139 @@
+import { useGoHome } from '@remake/hooks'
+import './Guide.css'
+
+/** 词条作者说明页。内容与工作区《人生模拟器词条总表.xlsx》的说明/机制字典保持一致。 */
+export default function Guide() {
+    const goHome = useGoHome()
+    return (
+        <div className="screen guide">
+            <div className="guide-head">
+                <button className="primary" onClick={goHome}>
+                    返回
+                </button>
+                <h2>词条说明</h2>
+            </div>
+
+            <div className="guide-scroll hide-scrollbar">
+                <section>
+                    <h3>一句话讲清这个游戏怎么跑</h3>
+                    <p>
+                        开局抽天赋、分点数，然后每过一年，引擎从当前年龄的事件池里按权重抽一条事件，念给你听、改你的属性，直到死亡。
+                        玩家全程不做选择——差别来自你开局的天赋和点数，以及运气。
+                    </p>
+                    <p className="guide-quote">
+                        剧情线为主，天赋为根，随机事件增风味。线是骨架，天赋决定能不能上线、从哪起步，随机事件只调味。
+                    </p>
+                </section>
+
+                <section>
+                    <h3>各种词条的准确叫法</h3>
+                    <dl className="guide-dl">
+                        <dt>词条</dt>
+                        <dd>一条游戏内容。就是表格里的一行：一段文字 + 一堆规则。</dd>
+                        <dt>事件</dt>
+                        <dd>人生里发生的一件事，每年抽一条。文案给玩家看，条件决定它何时出现。</dd>
+                        <dt>天赋</dt>
+                        <dd>开局抽到的能力。是“钥匙”——决定你能不能进某条线，或给某条线供货。</dd>
+                        <dt>成就</dt>
+                        <dd>达成某个条件的证明，在特定时机（开局/过程/总结/重开）检查解锁。</dd>
+                        <dt>线 / 剧情线</dt>
+                        <dd>一串有因果的事件：入口 → 属性分叉 → 跟进 → 终点。原版词条与自创词条都按线组织。</dd>
+                        <dt>旗标事件</dt>
+                        <dd>用来“记住某事发生过”的事件。后文用 EVT?[编号] 判断是否走过了。</dd>
+                        <dt>屏蔽表</dt>
+                        <dd>拿到某个旗标后，屏蔽掉不合时宜的事件。比如电竞夺冠后不再 996，避免两条线串戏。</dd>
+                        <dt>权重</dt>
+                        <dd>进随机池后的相对分量，越大越常见。不是百分比——60 不是 60% 概率，只是比 400 难抽到。</dd>
+                    </dl>
+                </section>
+
+                <section>
+                    <h3>四种叙事结构怎么填</h3>
+                    <dl className="guide-dl">
+                        <dt>线性链</dt>
+                        <dd>A → B → C → D。每条事件的“前置条件”写上一条的编号，如 B 填 <code>EVT?[52201]</code>，就串成一条线。</dd>
+                        <dt>分支（按属性分叉）</dt>
+                        <dd>父事件的“分支”列填 <code>条件:事件编号</code>，如 <code>INT&gt;8:52312</code>。满足条件时引擎强制接上子事件，同年发生，玩家不选择。</dd>
+                        <dt>多结局</dt>
+                        <dd>写多条互斥的终点事件，各填不同前置条件，用“排除条件”互相挡住；结局之间靠权重抽签决定走哪条。</dd>
+                        <dt>单结局</dt>
+                        <dd>只写一条终点事件，后面不再接节点。比如“你把它埋在楼下那棵树下”就是终点。</dd>
+                    </dl>
+                    <p className="guide-tip">
+                        注意：当前引擎是“条件命中即必定触发”，不是百分之几的概率。想要“有 30% 概率触发”属于改结算规则，得单独开工改引擎，表格里填不出来。
+                    </p>
+                </section>
+
+                <section>
+                    <h3>字段怎么写</h3>
+                    <div className="guide-table-wrap">
+                        <table className="guide-table">
+                            <thead>
+                                <tr><th>字段</th><th>写法</th><th>作用 / 限制</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>AGE 年龄</td><td><code>AGE&gt;=18</code> <code>AGE&lt;35</code></td><td>按岁数限制。区间要写两个比较，<code>AGE?[18]</code> 只匹配正好 18 岁。</td></tr>
+                                <tr><td>EVT 事件</td><td><code>EVT?[52201]</code> / <code>EVT![123]</code></td><td>问号=触发过，叹号=从未触发。填多个编号是“任一命中”。</td></tr>
+                                <tr><td>TLT 天赋</td><td><code>TLT?[1116]</code></td><td>判断开局是否抽到该天赋。</td></tr>
+                                <tr><td>属性</td><td><code>INT&gt;=8</code> <code>STR&lt;4</code></td><td>INT智力 STR体质 CHR颜值 MNY家境 SPR快乐 LIF寿命。</td></tr>
+                                <tr><td>条件连接</td><td><code>&amp;</code> 并且 <code>|</code> 或者</td><td>可用括号分组。<code>?</code> 是“属于数组”，不是区间。</td></tr>
+                                <tr><td>include</td><td><code>EVT?[上一条ID]</code></td><td>前置条件。线性链靠它串，也可写属性当入口。</td></tr>
+                                <tr><td>exclude</td><td><code>EVT?[自身ID]</code></td><td>排除条件。填自身编号实现“一生只触发一次”。</td></tr>
+                                <tr><td>branch</td><td><code>条件:事件ID</code></td><td>强制子事件，同年发生，只支持一层。</td></tr>
+                                <tr><td>effect</td><td><code>{'{"SPR":2,"MNY":-1}'}</code></td><td>属性增减，正数加负数减。</td></tr>
+                                <tr><td>set 覆盖</td><td><code>{'{"set":{"INT":15}}'}</code></td><td>整体改写属性而非相加，特殊线才用。</td></tr>
+                                <tr><td>NoRandom</td><td>是 / 空</td><td>该事件不进随机池，只能被 branch 强制触发。</td></tr>
+                                <tr><td>postEvent</td><td>一段文字</td><td>主事件文字后立刻追加显示。</td></tr>
+                                <tr><td>grade</td><td>0白 1蓝 2紫 3橙</td><td>只影响颜色和图鉴，不影响触发概率。</td></tr>
+                                <tr><td>hide</td><td>是 / 空</td><td>隐藏成就，解锁前不显示名字。</td></tr>
+                                <tr><td>opportunity</td><td>START / TRAJECTORY / SUMMARY / END</td><td>成就判定时机：开局 / 过程中 / 总结 / 重开。</td></tr>
+                                <tr><td>weight 权重</td><td>正整数，如 2500</td><td>相对分量，越大越常见。不是概率。</td></tr>
+                                <tr><td>屏蔽表</td><td>旗标ID → 被屏蔽ID列表</td><td>拿到旗标后这些事件不再进随机池，但不拦 branch 子事件。</td></tr>
+                                <tr><td>max 上限</td><td>整数，如 3</td><td>天赋最多可被抽到几次。</td></tr>
+                                <tr><td>replacement 盲盒</td><td><code>{'{"grade":3}'}</code></td><td>抽到该天赋时改为抽指定稀有度或指定列表。</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section>
+                    <h3>游戏是怎么跑起来的</h3>
+                    <ol className="guide-flow">
+                        <li><b>开局</b>：抽天赋（受稀有度、上限、盲盒影响），再把点数分到五项属性。天赋可能附带加成或替换效果。</li>
+                        <li><b>每年</b>：引擎查当前年龄的事件池，过滤掉不满足前置、命中排除、或被屏蔽的事件，按权重随机抽一条。玩家不做选择。</li>
+                        <li><b>结算</b>：显示事件文字（含追加文本），施加属性变化；命中 branch 则同年强制接上子事件。</li>
+                        <li><b>成就</b>：在开局 / 过程中 / 总结 / 重开四个时机检查条件，满足就解锁。</li>
+                        <li><b>结束</b>：寿命耗尽或触发死亡事件后进入总结，之后可重开、复活、时间倒流。</li>
+                    </ol>
+                    <p className="guide-tip">
+                        核心原则：<b>剧情线为主，天赋为根，随机事件增风味。</b> 线是骨架（入口→属性分叉→跟进→终点）；天赋决定能否上线和从哪起步；随机事件只调味，不改变线的归属。屏蔽表用来防止两条线串戏——电竞夺冠后不再 996、考上大学后不再重复高考、开除党籍后不再升迁。
+                    </p>
+                    <p>
+                        同种子（<code>?seed=xxx</code>）能复现同一局，抽签走统一随机源。所以任何词条改动都可能让同一颗种子走出不同结果。
+                    </p>
+                </section>
+
+                <section>
+                    <h3>以后想加新机制怎么办</h3>
+                    <p>
+                        表格能表达的是“内容”——文案、条件、效果、分支、权重、屏蔽。这些你填表就能加。
+                    </p>
+                    <p>
+                        但如果要的是<strong>引擎还没支持的新玩法</strong>（比如问号概率触发、新的结算规则），那不是填表能解决的：得先在《机制字典》里登记新字段和写法，再由开发者改程序支持，改完才能在新列填值。<strong>顺序不能反</strong>——先填后改，程序读不懂新列，词条就是哑的。
+                    </p>
+                    <p className="guide-tip">
+                        原版词条零改动是硬规矩。原作自带的事件、天赋、成就不在总表里，不能改；所有新内容都走自创词条，编号从 9001（天赋）、50000（事件）往上排。
+                    </p>
+                </section>
+
+                <section>
+                    <h3>表格在哪</h3>
+                    <p>
+                        工作区的《人生模拟器词条总表.xlsx》共 8 张表：填写说明、事件表、天赋表、成就表、权重表、屏蔽表、机制字典、运行原理。
+                        前六张是填内容用的，后两张是本页的纸质版。表里已收录全部 245 条自创事件、34 条自创天赋、94 条自创成就、197 条权重、42 组屏蔽，可直接照着改或照着加行。
+                    </p>
+                </section>
+            </div>
+        </div>
+    )
+}
