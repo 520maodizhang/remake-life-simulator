@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { events } from '@remake/data'
+import { achievements, events } from '@remake/data'
 import { createState } from './state'
 import { trigger, check } from './event'
 import { replacement } from './talent'
@@ -234,6 +234,46 @@ describe('亲子互动与复活分叉（社区扩展 52801~52804 / 52730~52737�
         expect(check(52737, child, profile)).toBe(false)
         const nobody = stateWith([20000], 30)
         expect(check(52737, nobody, profile)).toBe(true)
+    })
+})
+
+describe('D6 宠物线（社区扩展 52201~52204 / 成就 936~937）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set([]),
+        achievements: new Set([]),
+        events: new Set([]),
+    }
+    const stateWith = (events: number[], age = 30) =>
+        produce(
+            createState({ charm: 0, intelligence: 0, strength: 0, money: 0, spirit: 5 }, []),
+            draft => {
+                draft.props.current.age = age
+                draft.events = new Set(events)
+            },
+        )
+
+    test('12 岁起可遇，一生只遇一次，不设天赋门', () => {
+        expect(check(52201, stateWith([], 11), profile)).toBe(false)
+        expect(check(52201, stateWith([], 12), profile)).toBe(true)
+        expect(check(52201, stateWith([], 80), profile)).toBe(true)
+        expect(check(52201, stateWith([52201], 30), profile)).toBe(false)
+        const noTalent = stateWith([], 30)
+        expect(noTalent.talents.size).toBe(0)
+        expect(check(52201, noTalent, profile)).toBe(true)
+    })
+
+    test('四级链按 include 递进，效果与成就条件正确', () => {
+        expect(check(52202, stateWith([], 30), profile)).toBe(false)
+        expect(check(52202, stateWith([52201], 30), profile)).toBe(true)
+        expect(check(52203, stateWith([52201], 30), profile)).toBe(false)
+        expect(check(52203, stateWith([52202], 30), profile)).toBe(true)
+        expect(check(52204, stateWith([52202], 30), profile)).toBe(false)
+        expect(check(52204, stateWith([52203], 30), profile)).toBe(true)
+        expect(trigger(52202, stateWith([52201], 30), profile).state.props.current.spirit).toBe(7)
+        expect(trigger(52204, stateWith([52203], 30), profile).state.props.current.spirit).toBe(2)
+        expect(achievements.get(936)?.condition).toBe('EVT?[52202]')
+        expect(achievements.get(937)?.condition).toBe('EVT?[52204]')
     })
 })
 

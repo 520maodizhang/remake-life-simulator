@@ -2,6 +2,60 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 06:55 · 落地 D6 宠物线（52201~52204 / 成就 936~937）
+
+- 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`STORYLINE_PLAN.md`、`DEVELOPMENT_PLAN.md`。
+- 为什么：按 `STORYLINE_PLAN.md` 推荐顺序，E1 天才少年线与 E5 航天线已落地，下一个是成本最低的 D6 宠物线。它是六条自创线里**唯一不配天赋**的一条——入口只有 `AGE>=12`，价值就是"人人可遇"。原版词条零改动；不新增玩家决策点，四级节点靠 include 自动串成线。
+- 权重沿用方案原值 400/450/60/400。52203 压到 60 是刻意用低权重拖时间，不用引擎计时器。实测 400 局：52201 83%、52202 74%、52203 45%、52204 39%；触发年龄中位数 16 / 20 / 47 / 54 岁，确实隔了多年。
+
+### 改动前原文
+
+```ts
+// 无。D6 宠物线此前只有 STORYLINE_PLAN.md 的设计表，extensions.ts 里没有 52201~52204 与成就 936/937。
+```
+
+### 改动后原文
+
+```ts
+// packages/data/src/extensions.ts · 事件
+    /* -------------------------------------------------------------- *
+     * D6 宠物线（52201~52204）
+     * 六条自创线里唯一不配天赋的一条：它的价值就是"人人可遇"，
+     * 入口只有 AGE>=12。四级节点靠 include 串成一条线，玩家不做选择。
+     * 52203 的权重刻意低于 52204——它不是 bug，是用现有机制拖几年，
+     * 让"它老了"不要紧跟在"取名字"第二年就出现。
+     * -------------------------------------------------------------- */
+    {
+        id: 52201,
+        event: '楼道里有一只猫，跟着你上了六层楼。',
+        grade: 0,
+        include: 'AGE>=12',
+        exclude: 'EVT?[52201]',
+    },
+    { id: 52202, event: '你给它取了个名字，从此每天多了一件事。', grade: 1, include: 'EVT?[52201]', exclude: 'EVT?[52202]', effect: { SPR: 2 } },
+    { id: 52203, event: '它老了，跳不上窗台了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 } },
+    { id: 52204, event: '你把它埋在楼下那棵树下。', grade: 1, include: 'EVT?[52203]', exclude: 'EVT?[52204]', effect: { SPR: -3 } },
+
+// packages/data/src/extensions.ts · 权重
+    // D6 宠物线：人人可遇，四级权重 400/450/60/400。
+    // 52203 压到 60 是刻意的——没有计时器，只能用低权重把"它老了"拖后几年。
+    [52201, 400],
+    [52202, 450],
+    [52203, 60],
+    [52204, 400],
+
+// packages/data/src/extensions.ts · 成就
+    { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+
+// packages/core/src/event.spec.ts · 测试
+describe('D6 宠物线（社区扩展 52201~52204 / 成就 936~937）', () => {
+    ...
+    test('12 岁起可遇，一生只遇一次，不设天赋门', () => { ... })
+    test('四级链按 include 递进，效果与成就条件正确', () => { ... })
+})
+```
+
 ## 2026-12-06 10:00 · 撤回 53540 考公捷径，育儿互动不再高龄触发
 
 - 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`DEVELOPMENT_PLAN.md`。

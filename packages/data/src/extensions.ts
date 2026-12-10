@@ -112,6 +112,24 @@ export const extendedEvents: Event[] = [
     { id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
 
     /* -------------------------------------------------------------- *
+     * D6 宠物线（52201~52204）
+     * 六条自创线里唯一不配天赋的一条：它的价值就是"人人可遇"，
+     * 入口只有 AGE>=12。四级节点靠 include 串成一条线，玩家不做选择。
+     * 52203 的权重刻意低于 52204——它不是 bug，是用现有机制拖几年，
+     * 让"它老了"不要紧跟在"取名字"第二年就出现。
+     * -------------------------------------------------------------- */
+    {
+        id: 52201,
+        event: '楼道里有一只猫，跟着你上了六层楼。',
+        grade: 0,
+        include: 'AGE>=12',
+        exclude: 'EVT?[52201]',
+    },
+    { id: 52202, event: '你给它取了个名字，从此每天多了一件事。', grade: 1, include: 'EVT?[52201]', exclude: 'EVT?[52202]', effect: { SPR: 2 } },
+    { id: 52203, event: '它老了，跳不上窗台了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 } },
+    { id: 52204, event: '你把它埋在楼下那棵树下。', grade: 1, include: 'EVT?[52203]', exclude: 'EVT?[52204]', effect: { SPR: -3 } },
+
+    /* -------------------------------------------------------------- *
      * E1 天才少年线（52301~52317）
      * 入口 INT>=8 是开局可分配的（实测开局 INT 上限就是 10，
      * 且到 10 的局不到 1%），所以这条线不靠天赋开门；
@@ -2178,6 +2196,12 @@ export const extendedEventWeights: Map<number, number> = new Map([
      * 所以：普通年龄段的线要用几千，20 岁以后的线要上万。
      * 这些值全部只对 include 命中的人生效，不会稀释别人。
      */
+    // D6 宠物线：人人可遇，四级权重 400/450/60/400。
+    // 52203 压到 60 是刻意的——没有计时器，只能用低权重把"它老了"拖后几年。
+    [52201, 400],
+    [52202, 450],
+    [52203, 60],
+    [52204, 400],
     [52301, 2500],
     [52311, 4000],
     [52312, 5000],
@@ -2386,6 +2410,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
  * core/achievement.ts 构建 OpportunityMap 时看不到它们。
  */
 export const extendedAchievements: Achievement[] = [
+    { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 938, name: '天才少年', description: '被叫去办公室做一份不属于这个年级的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 939, name: '保送', description: '省一等奖贴在走廊最显眼的那面墙上', grade: 2, condition: 'EVT?[52302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 940, name: '清华', description: '报到那天，在校门口站了很久', grade: 3, condition: 'EVT?[52313]', hide: false, opportunity: AchievementOpportunity.Trajectory },
