@@ -556,7 +556,8 @@ export const extendedEvents: Event[] = [
         event: '比特币涨了。',
         grade: 2,
         include: 'EVT?[52954]',
-        exclude: 'EVT?[52955]',
+        // 53701 是同样读 52954 的四档结果分流线，两者互斥，避免同一笔比特币结算两次。
+        exclude: 'EVT?[52955,53701,53702,53703,53704]',
         delay: [4, 10],
         effect: { MNY: 5 },
         postEvent: '你把比特币卖了。',
@@ -2183,6 +2184,93 @@ export const extendedEvents: Event[] = [
         postEvent: '你挨个拍了拍他们的肩，说明年再来。',
         effect: { SPR: -1, CHR: 1 },
     },
+
+    // ——— 结果分流线（53701~53740）———
+    // 机制：branch 的 group 字段，同组共掷一次骰、chance 当份额，一次只走一条结果。
+    // 世界法则：份额固定，不写 chanceBy，个人属性不碰运气；年龄/经历只做进池开关。
+    // 原版词条只增不改：彩票线、理财线各用一个自创入口读原版 EVT 旗标做「后续」，
+    // 原版的文本、数值、名字、include/exclude 一律不动。
+
+    // 一、比特币收益四档：52955 原本固定 MNY+5，这里新增一条替代结果线，
+    // 只在 52954 买进后接上，与原 52955 互斥（谁先触发谁挡住对方）。
+    {
+        id: 53701,
+        event: '比特币涨了。',
+        grade: 2,
+        include: 'EVT?[52954]',
+        exclude: 'EVT?[53701,53702,53703,53704,52955]',
+        delay: [4, 10],
+        branch: [
+            { condition: 'AGE>-999', event: 53711, chance: 15, group: 'btcGain', chanceLabel: '暴涨' },
+            { condition: 'AGE>-999', event: 53712, chance: 35, group: 'btcGain', chanceLabel: '小涨' },
+            { condition: 'AGE>-999', event: 53713, chance: 30, group: 'btcGain', chanceLabel: '小跌' },
+            { condition: 'AGE>-999', event: 53714, chance: 20, group: 'btcGain', chanceLabel: '暴跌' },
+        ],
+    },
+    { id: 53711, event: '比特币涨疯了，你抛掉一半，换了套小房子。', grade: 3, NoRandom: true, effect: { MNY: 10, SPR: 2 }, postEvent: '你请当年那个劝你别买的人吃了顿饭。' },
+    { id: 53712, event: '比特币稳稳涨了一截。', grade: 2, NoRandom: true, effect: { MNY: 4 }, postEvent: '你把本金拿出来，剩下的让它继续跑。' },
+    { id: 53713, event: '比特币跌了一阵，又慢慢爬回来。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '你删掉了那个天天看盘的软件。' },
+    { id: 53714, event: '比特币崩了，账户里几乎什么都不剩。', grade: 2, NoRandom: true, effect: { MNY: -5, SPR: -2 }, postEvent: '你想起来，这笔钱本来也不是你的。' },
+
+    // 二、普通投资入口：人人可遇，不挂钥匙；原版 10431 股灾是其世界观锚点，
+    // 股灾之后更有味道，但不锁定——没有股灾记忆也能自己拿钱去投。
+    {
+        id: 53720,
+        event: '手里有点闲钱，你决定投一笔。',
+        grade: 1,
+        include: 'AGE>=22&AGE<60',
+        exclude: 'EVT?[53720,53721,53722,53723,53724]',
+        branch: [
+            { condition: 'AGE>-999', event: 53721, chance: 15, group: 'invest', chanceLabel: '翻倍' },
+            { condition: 'AGE>-999', event: 53722, chance: 35, group: 'invest', chanceLabel: '小赚' },
+            { condition: 'AGE>-999', event: 53723, chance: 30, group: 'invest', chanceLabel: '保本' },
+            { condition: 'AGE>-999', event: 53724, chance: 20, group: 'invest', chanceLabel: '亏光' },
+        ],
+    },
+    { id: 53721, event: '你押中的那只票翻了倍。', grade: 3, NoRandom: true, effect: { MNY: 6, SPR: 2 }, postEvent: '你把盈利落袋，留了一点继续玩。' },
+    { id: 53722, event: '这笔投资小赚了一笔。', grade: 1, NoRandom: true, effect: { MNY: 2 }, postEvent: '够添一台新冰箱。' },
+    { id: 53723, event: '行情来回震荡，最后勉强保本。', grade: 0, NoRandom: true, effect: { SPR: -1 }, postEvent: '你算了下，至少没赔。' },
+    { id: 53724, event: '你投的钱打了水漂。', grade: 1, NoRandom: true, effect: { MNY: -3, SPR: -2 }, postEvent: '你没告诉家里人。' },
+
+    // 三、彩票续篇（原版 10159 只增不改）：中奖之后，这笔钱怎么花又是一次分流。
+    // 入口读 EVT?[10159]，原版「中了个大奖」的文本和 MNY+2 SPR+2 原样保留。
+    {
+        id: 53730,
+        event: '奖金打到卡上，你盯着那串数字看了很久。',
+        grade: 1,
+        include: 'EVT?[10159]',
+        exclude: 'EVT?[53730,53731,53732,53733,53734]',
+        branch: [
+            { condition: 'AGE>-999', event: 53731, chance: 20, group: 'lotteryAfter', chanceLabel: '全花' },
+            { condition: 'AGE>-999', event: 53732, chance: 30, group: 'lotteryAfter', chanceLabel: '存起来' },
+            { condition: 'AGE>-999', event: 53733, chance: 30, group: 'lotteryAfter', chanceLabel: '分一半' },
+            { condition: 'AGE>-999', event: 53734, chance: 20, group: 'lotteryAfter', chanceLabel: '又买了' },
+        ],
+    },
+    { id: 53731, event: '你把奖金花了个干净。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: 2 }, postEvent: '那阵子你过得很痛快。' },
+    { id: 53732, event: '你把奖金存进了银行。', grade: 1, NoRandom: true, effect: { MNY: 1, SPR: 1 }, postEvent: '存折上的数字让你踏实。' },
+    { id: 53733, event: '你分了一半给家里。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: 3 }, postEvent: '母亲说不用，你还是留下了。' },
+    { id: 53734, event: '你又拿奖金买了彩票。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '这次没有中奖。' },
+
+    // 四、理财续篇（原版 10756 只增不改）：收益不错之后，下一年行情如何。
+    // 入口读 EVT?[10756]，原版「理财收益不错」的文本和 MNY+1 原样保留。
+    {
+        id: 53740,
+        event: '尝到甜头后，你把更多钱投了进去。',
+        grade: 1,
+        include: 'EVT?[10756]',
+        exclude: 'EVT?[53740,53741,53742,53743,53744]',
+        branch: [
+            { condition: 'AGE>-999', event: 53741, chance: 15, group: 'financeAfter', chanceLabel: '大赚' },
+            { condition: 'AGE>-999', event: 53742, chance: 35, group: 'financeAfter', chanceLabel: '小赚' },
+            { condition: 'AGE>-999', event: 53743, chance: 30, group: 'financeAfter', chanceLabel: '持平' },
+            { condition: 'AGE>-999', event: 53744, chance: 20, group: 'financeAfter', chanceLabel: '亏了' },
+        ],
+    },
+    { id: 53741, event: '这一年行情好得不像话。', grade: 2, NoRandom: true, effect: { MNY: 5, SPR: 2 }, postEvent: '你开始觉得自己很懂理财。' },
+    { id: 53742, event: '收益还算稳定。', grade: 1, NoRandom: true, effect: { MNY: 2 }, postEvent: '你把利息又投了回去。' },
+    { id: 53743, event: '这一年不赚不亏。', grade: 0, NoRandom: true, effect: {}, postEvent: '你决定先观望。' },
+    { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
 ]
 
 /**
@@ -2360,6 +2448,12 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [52953, 5],
     [52954, 5],
     [52955, 5],
+    // 结果分流入口：比特币用低权重（有 52954 才命中），普通投资人人可遇给 150，
+    // 彩票续篇和理财续篇挂原版 EVT，权重 120。四组结果事件 NoRandom，只由 group 触发。
+    [53701, 5],
+    [53720, 150],
+    [53730, 120],
+    [53740, 120],
     // 北京户口线只在 TLT?[1010] 命中时进池，不稀释别人。
     // 四个判定入口给 2500（和 E1 天才少年同档），抽到天龙人的人多半会经历。
     // 结果事件 NoRandom，只由 branch 触发，不进随机池。

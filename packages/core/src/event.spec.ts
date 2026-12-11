@@ -1962,3 +1962,164 @@ describe('倒流重置时序账本（联动）', () => {
         expect(events.get(52954)?.include).toContain('AGE>=18')
     })
 })
+
+describe('结果互斥分流 branch group（结算规则变更）', () => {
+    const profile = {
+        times: 0, talents: new Set<number>(), achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const baseState = () => createState({
+        charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+    }, [])
+
+    const fakeGroup = (parent: number, results: readonly [number, number][], group = '投资'): Event[] => [
+        {
+            id: parent, event: '入口', grade: 0,
+            branch: results.map(([id, chance], i) => ({
+                condition: 'AGE>-2', event: id, chance,
+                group, chanceLabel: `结果${i + 1}`,
+            })),
+        },
+        ...results.map(([id], i) => ({
+            id, event: `结果${i + 1}`, grade: 0 as const, effect: { MNY: i + 1 },
+        })),
+    ]
+
+    test('同组只走一条：四档份额 15/35/30/20 概率守恒', () => {
+        withFakeEvents(fakeGroup(999700, [[999701, 15], [999702, 35], [999703, 30], [999704, 20]]), () => {
+            const rng = seedRandom('branch-group')
+            const counts = [0, 0, 0, 0]
+            for (let i = 0; i < 2000; i++) {
+                const r = trigger(999700, baseState(), profile, rng)
+                expect(r.triggers.length).toBe(2)
+                counts[r.triggers[1]! - 999701]++
+            }
+            // 15%/35%/30%/20%，每项允许 ±4% 抽样误差
+            expect(counts[0]).toBeGreaterThan(220)
+            expect(counts[0]).toBeLessThan(380)
+            expect(counts[1]).toBeGreaterThan(620)
+            expect(counts[1]).toBeLessThan(780)
+            expect(counts[2]).toBeGreaterThan(520)
+            expect(counts[2]).toBeLessThan(680)
+            expect(counts[3]).toBeGreaterThan(320)
+            expect(counts[3]).toBeLessThan(480)
+        })
+    })
+
+    test('份额不足 100 留空：只掷一次，未命中不触发任何结果', () => {
+        withFakeEvents(fakeGroup(999710, [[999711, 30], [999712, 20]]), () => {
+            const rng = seedRandom('branch-group-gap')
+            let hits = 0
+            for (let i = 0; i < 1000; i++) {
+                const r = trigger(999710, baseState(), profile, rng)
+                if (r.triggers.length === 2) hits++
+                else expect(r.triggers).toEqual([999710])
+            }
+            // 30% + 20% = 50%，约一半无事发生
+            expect(hits).toBeGreaterThan(400)
+            expect(hits).toBeLessThan(600)
+        })
+    })
+
+    test('份额超过 100 按比例归一化，仍只走一条', () => {
+        withFakeEvents(fakeGroup(999720, [[999721, 60], [999722, 60]]), () => {
+            const rng = seedRandom('branch-group-over')
+            for (let i = 0; i < 500; i++) {
+                const r = trigger(999720, baseState(), profile, rng)
+                expect(r.triggers.length).toBe(2)
+            }
+        })
+    })
+
+    test('条件命中才进组：条件不满足的分支不参与掷骰', () => {
+        const fakes: Event[] = [
+            { id: 999730, event: '入口', grade: 0, branch: [
+                { condition: 'MNY>=9', event: 999731, chance: 100, group: '投资' },
+                { condition: 'AGE>-2', event: 999732, chance: 100, group: '投资' },
+            ] },
+            { id: 999731, event: '有钱人', grade: 0 },
+            { id: 999732, event: '普通人', grade: 0 },
+        ]
+        withFakeEvents(fakes, () => {
+            const r = trigger(999730, baseState(), profile, seedRandom('branch-group-cond'))
+            expect(r.triggers).toEqual([999730, 999732])
+            expect(r.notes?.join(' ')).toContain('结果分流')
+        })
+    })
+
+    test('同种子可复现；老 branch 不写 group 时不消耗额外随机流', () => {
+        const groupFakes = fakeGroup(999700, [[999701, 25], [999702, 25], [999703, 25], [999704, 25]])
+        const oldFakes: Event[] = [
+            { id: 999740, event: '入口', grade: 0, branch: [
+                { condition: 'AGE>-2', event: 999741, chance: 100 },
+            ] },
+            { id: 999741, event: '老分支', grade: 0 },
+        ]
+        withFakeEvents([...groupFakes, ...oldFakes], () => {
+            const pick = (seed: string) =>
+                trigger(999700, baseState(), profile, seedRandom(seed)).triggers[1]
+            expect(pick('repeat-seed')).toBe(pick('repeat-seed'))
+            // 老分支 chance=100 不掷骰：同种子下先跑老分支，再掷自己的骰，序列不受影响
+            const run = (seed: string) => {
+                const rng = seedRandom(seed)
+                const r = trigger(999740, baseState(), profile, rng)
+                return [r.triggers, rng()] as const
+            }
+            expect(run('old-branch')).toEqual(run('old-branch'))
+            expect(trigger(999740, baseState(), profile, seedRandom('x')).triggers)
+                .toEqual([999740, 999741])
+        })
+    })
+
+    test('老 branch 顺序语义不变：多条按条件先后判定，命中即止', () => {
+        withFakeEvents([
+            { id: 999750, event: '入口', grade: 0, branch: [
+                { condition: 'AGE>-2', event: 999751 },
+                { condition: 'AGE>-2', event: 999752 },
+            ] },
+            { id: 999751, event: '第一', grade: 0 },
+            { id: 999752, event: '第二', grade: 0 },
+        ], () => {
+            const r = trigger(999750, baseState(), profile, seedRandom('old-order'))
+            expect(r.triggers).toEqual([999750, 999751])
+        })
+    })
+
+    test('实际词条：四条投资线都是 group 分流，结果 NoRandom 且不写 chanceBy', () => {
+        const lines: [number, string, number[]][] = [
+            [53701, 'btcGain', [53711, 53712, 53713, 53714]],
+            [53720, 'invest', [53721, 53722, 53723, 53724]],
+            [53730, 'lotteryAfter', [53731, 53732, 53733, 53734]],
+            [53740, 'financeAfter', [53741, 53742, 53743, 53744]],
+        ]
+        for (const [id, group, results] of lines) {
+            const entry = events.get(id)!
+            expect(entry.branch?.length).toBe(4)
+            expect(entry.branch!.every(b => b.group === group)).toBe(true)
+            expect(entry.branch!.map(b => b.event)).toEqual(results)
+            expect(entry.branch!.reduce((s, b) => s + (b.chance ?? 0), 0)).toBe(100)
+            expect(entry.chanceBy).toBeUndefined()
+            for (const rid of results) {
+                const result = events.get(rid)!
+                expect(result.NoRandom).toBe(true)
+            }
+        }
+        // 世界法则：原版词条一字未改——彩票与理财只由自创入口读其 EVT
+        expect(events.get(53730)!.include).toContain('EVT?[10159]')
+        expect(events.get(53740)!.include).toContain('EVT?[10756]')
+    })
+
+    test('实际词条：彩票续篇在 EVT?[10159] 命中后四档只走一条', () => {
+        const s = createState({ charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5 }, [])
+        const withEvt = produce(s, draft => {
+            draft.events.add(10159)
+            draft.props.current.age = 30
+        })
+        const rng = seedRandom('lottery-group-real')
+        const r = trigger(53730, withEvt, profile, rng)
+        expect(r.triggers[0]).toBe(53730)
+        expect(r.triggers).toHaveLength(2)
+        expect([53731, 53732, 53733, 53734]).toContain(r.triggers[1]!)
+        expect(r.notes?.join(' ')).toContain('结果分流')
+    })
+})

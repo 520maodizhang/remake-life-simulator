@@ -2,7 +2,7 @@ import { type Event, events, suppressedEvents } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
-import type { RNG } from '@remake/vitex'
+import { random, type RNG } from '@remake/vitex'
 import type { TriggerResult } from './game'
 import { chanceNote, rollChance } from './chance'
 import { produce } from 'immer'
@@ -89,8 +89,50 @@ export function trigger(
     })
     const flatState = createFlatState(newState, profile)
     const notes: string[] = []
+
+    // 结果互斥组：同 group 的分支共掷一次骰，chance 当组内份额，只走命中的那一条。
+    // 与事件层 chanceGroup 对称——一个管「一个事件的结果之间」，一个管「事件之间」。
+    // 判定顺序：先按原顺序找出第一个条件命中的组，整组掷一次；组内全不中（份额不足 100）
+    // 时继续看后续分支，不误判为无事发生。
+    const handledGroups = new Set<string>()
     if (branch) {
-        for (const { condition, event, chance = 100, chanceLabel } of branch) {
+        for (const { condition, event, chance = 100, chanceLabel, group } of branch) {
+            if (group) {
+                if (handledGroups.has(group)) continue
+                if (!checkCondition(flatState, condition)) continue
+                handledGroups.add(group)
+                const members = branch.filter(
+                    b => b.group === group && checkCondition(flatState, b.condition),
+                )
+                const total = members.reduce((sum, b) => sum + (b.chance ?? 100), 0)
+                if (total <= 0) continue
+                // 互斥组内从 0~99 掷：份额总和不足 100 时留出「什么都没发生」的空档，
+                // 与事件层 chanceGroup 的语义完全一致。
+                const mark = random(99, 0, chanceRng)
+                let cursor = 0
+                let chosen: typeof members[number] | undefined
+                for (const member of members) {
+                    cursor += member.chance ?? 100
+                    if (mark < cursor) {
+                        chosen = member
+                        break
+                    }
+                }
+                if (!chosen) {
+                    notes.push(`结果分流「${group}」：合计 ${total}% 份额未命中，本次无事发生`)
+                    continue
+                }
+                notes.push(
+                    `结果分流「${group}」：${chosen.chanceLabel ?? chosen.condition} ` +
+                    `（${chosen.chance ?? 100}% 份额）`,
+                )
+                const result = trigger(chosen.event, newState, profile, chanceRng)
+                return {
+                    state: result.state,
+                    triggers: [eventId, ...result.triggers],
+                    notes: [...notes, ...(result.notes ?? [])],
+                }
+            }
             if (!checkCondition(flatState, condition)) continue
             const passed = rollChance(chance, chanceRng)
             if (chance < 100) {

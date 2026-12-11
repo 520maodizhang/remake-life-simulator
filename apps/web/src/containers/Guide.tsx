@@ -60,6 +60,8 @@ export default function Guide() {
                         <dd>父事件的“分支”列填 <code>条件:事件编号</code>，如 <code>INT&gt;8:52312</code>。满足条件时引擎强制接上子事件，同年发生，玩家不选择。</dd>
                         <dt>多结局</dt>
                         <dd>写多条互斥的终点事件，各填不同前置条件，用“排除条件”互相挡住。想精确控制每条的概率，就给它们填同一个 chanceGroup，概率写进 chance，全组只掷一次骰。</dd>
+                        <dt>结果分流（branch group）</dt>
+                        <dd>一个事件触发后要按概率走不同结果（投资暴涨/小涨/小跌/大跌）时，给它写多条 branch，填同一个 group、各自填 chance 份额，引擎全组只掷一次骰、只走一条。跟 chanceGroup 对称：chanceGroup 管“事件之间”，branch group 管“一个事件的结果之间”。</dd>
                         <dt>单结局</dt>
                         <dd>只写一条终点事件，后面不再接节点。比如“你把它埋在楼下那棵树下”就是终点。</dd>
                     </dl>
@@ -83,7 +85,7 @@ export default function Guide() {
                                 <tr><td>条件连接</td><td><code>&amp;</code> 并且 <code>|</code> 或者</td><td>可用括号分组。<code>?</code> 是“属于数组”，不是区间。</td></tr>
                                 <tr><td>include</td><td><code>EVT?[上一条ID]</code></td><td>前置条件。线性链靠它串，也可写属性当入口。</td></tr>
                                 <tr><td>exclude</td><td><code>EVT?[自身ID]</code></td><td>排除条件。填自身编号实现“一生只触发一次”。</td></tr>
-                                <tr><td>branch</td><td><code>条件:事件ID</code></td><td>强制子事件，同年发生，只支持一层。</td></tr>
+                                <tr><td>branch</td><td><code>条件:事件ID</code> <code>group名</code></td><td>强制子事件，同年发生，只支持一层。填 group 后同组分支共掷一次骰、按 chance 份额只走一条。</td></tr>
                                 <tr><td>chance</td><td><code>30</code></td><td>条件命中后只有 30% 进池；0~100 整数，不填等于 100。</td></tr>
                                 <tr><td>chanceBy</td><td><code>{'[{"condition":"STR<2&MNY<3","chance":30}]'}</code></td><td>不同条件不同概率，按顺序取第一条命中的规则。</td></tr>
                                 <tr><td>chanceLabel</td><td>体质&lt;2 且 家境&lt;3</td><td>日志里替代条件串的人话，可省略。</td></tr>
@@ -139,7 +141,7 @@ export default function Guide() {
                         但如果要的是<strong>引擎还没支持的新玩法</strong>，那不是填表能解决的：得先在《机制字典》里登记新字段和写法，再由开发者改程序支持，改完才能在新列填值。<strong>顺序不能反</strong>——先填后改，程序读不懂新列，词条就是哑的。概率化 v1 / v2、状态账本与时序都按这个顺序落地：chance / chanceBy / chanceStep / chanceCap / chanceGroup 现在都能填，年份累计与跨事件记忆也能写进条件串；effect 里的 flags / setFlags 和条件串里的 F_ 前缀已支持；delay / cooldown 也已支持。
                     </p>
                     <p className="guide-tip">
-                        原版词条零改动是硬规矩。原作自带的事件、天赋、成就不在总表里，不能改；所有新内容都走自创词条，编号从 9001（天赋）、50000（事件）往上排。
+                        两条世界法则是硬规矩。一是原版词条只增不改：原作的文本、数值、名字、前置条件一律不动，只能在原节点上挂自创分支开花；新内容走自创词条，编号从 9001（天赋）、50000（事件）往上排。二是属性不碰运气：个人属性决定你能走哪条路（branch 条件、include），但不能改变命运掷骰的概率（chanceBy 条件串禁止写 INT/STR 这类属性键）；AGE、EVT、TLT、F_、TRIES 这些时间和经历维度不受限。
                     </p>
                 </section>
 
@@ -147,7 +149,7 @@ export default function Guide() {
                     <h3>表格在哪</h3>
                     <p>
                         工作区的《人生模拟器词条总表.xlsx》共 8 张表：填写说明、事件表、天赋表、成就表、权重表、屏蔽表、机制字典、运行原理。
-                        前六张是填内容用的，后两张是本页的纸质版。表里已收录全部 252 条自创事件、34 条自创天赋、96 条自创成就、201 条权重、42 组屏蔽，可直接照着改或照着加行。
+                        前六张是填内容用的，后两张是本页的纸质版。表里已收录全部自创事件、34 条自创天赋、自创成就、权重与屏蔽分组，可直接照着改或照着加行；具体数量见表格底部统计。
                     </p>
                 </section>
             </div>

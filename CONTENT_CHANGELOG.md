@@ -2,6 +2,59 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 10:40 · 结果互斥分流 branch group：四条投资线落地
+
+- 改动文件：`packages/data/src/event.types.ts`（`EventBranch.group` 字段与 transformer）、`packages/core/src/event.ts`（`trigger()` 内同组共掷一次骰、份额互斥）、`packages/core/src/event.spec.ts`（6 项专项测试）、`packages/condition/index.ts`（`hasPersonalAttribute` 世界法则校验）、`packages/data/src/data.spec.ts`（概率字段属性键硬拦）；词条在 `packages/data/src/extensions.ts`。
+- 为什么：用户提出「分支点应该在事件发生之前判断走向，比特币和投资都有大小跌涨、带来不同属性变化，这样才合理」。现有 `chanceGroup` 管的是事件进池互斥，`branch` 是条件顺序判定，都不覆盖「一个事件触发后按概率互斥走多结果」。给 `branch` 加 `group` 字段，同组共掷一次骰、chance 当份额，与 `chanceGroup` 对称。用户同时拍板两条世界法则写入 `DEVELOPMENT_PLAN.md` 0.0 节：① 原版词条只增不改（数值/文本/名字/include/exclude 全不动，只能在原节点上挂自创分支）；② 个人属性不得影响运气概率层（chanceBy 的条件串禁止出现六大属性及历史值，branch.condition/include/exclude 的数值判定不受限）。
+- 落地四条线，全部用自创节点接原版旗标，原版一个字未改：
+  1. **比特币四档**：新增 53701 入口读 `EVT?[52954]`，group `btcGain` 分流到暴涨/小涨/小跌/大跌（53711~53714，15/35/30/20）。
+  2. **普通投资四档**：新增 53720 入口（`AGE>=22&AGE<60`，人人可遇），group `invest` 分流到翻倍/小赚/保本/亏光（53721~53724，15/35/30/20）。
+  3. **彩票续篇**：新增 53730 读原版 `EVT?[10159]`，group `lotteryAfter` 分流到全花/存起来/分一半/又买了（53731~53734，20/30/30/20）。原版 10159 的文本与 `MNY+2 SPR+2` 原样不动。
+  4. **理财续篇**：新增 53740 读原版 `EVT?[10756]`，group `financeAfter` 分流到大赚/小赚/持平/亏了（53741~53744，15/35/30/20）。原版 10756 的文本与 `MNY+1` 原样不动。
+- 结果事件全部 `NoRandom`，只由 group 触发，不进随机池；入口权重：53701=5、53720=150、53730=120、53740=120。
+- 兼容底线：不写 `group` 的 branch 走原顺序判定、不消耗额外随机骰；原版词条零改动；份额从 0~99 掷，不足 100 留空档，与事件层概率组一致。
+
+**改动前后原文（一字不改）**
+
+`packages/data/src/extensions.ts` — 自创事件 52955（新增互斥 exclude，避免和 53701 重复结算）：
+- 改前：
+```
+        include: 'EVT?[52954]',
+        exclude: 'EVT?[52955]',
+        delay: [4, 10],
+        effect: { MNY: 5 },
+        postEvent: '你把比特币卖了。',
+```
+- 改后：
+```
+        include: 'EVT?[52954]',
+        // 53701 是同样读 52954 的四档结果分流线，两者互斥，避免同一笔比特币结算两次。
+        exclude: 'EVT?[52955,53701,53702,53703,53704]',
+        delay: [4, 10],
+        effect: { MNY: 5 },
+        postEvent: '你把比特币卖了。',
+```
+
+`packages/data/src/extensions.ts` — 权重表：
+- 改前：
+```
+    [52954, 5],
+    [52955, 5],
+```
+- 改后：
+```
+    [52954, 5],
+    [52955, 5],
+    // 结果分流入口：比特币用低权重（有 52954 才命中），普通投资人人可遇给 150，
+    // 彩票续篇和理财续篇挂原版 EVT，权重 120。四组结果事件 NoRandom，只由 group 触发。
+    [53701, 5],
+    [53720, 150],
+    [53730, 120],
+    [53740, 120],
+```
+
+新增事件 53701~53744（改前：不存在；改后：见 `packages/data/src/extensions.ts` 的「结果分流线（53701~53740）」段）。原版词条 10159 / 10756 全文未动，仅在自创入口的 `include` 中读其 EVT 旗标。
+
 ## 2026-12-11 09:56 · 时序随机化：delay 支持 [min,max] 区间，宠物与比特币改随机年数
 
 - 改动文件：`packages/data/src/event.types.ts`（`delay`/`cooldown` 类型扩为 `number | [min,max]`，账本新增 `delayYears`/`cooldownYears`）、`packages/core/src/timing.ts`（首次命中掷定年数并落账）、`packages/core/src/game.ts` + `packages/hooks/src/{seed,play}.ts`（新增独立 `:timing` 随机流）；词条改动在 `packages/data/src/extensions.ts`。

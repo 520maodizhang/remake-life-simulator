@@ -1228,7 +1228,7 @@
       "event": "比特币涨了。",
       "grade": 2,
       "include": "EVT?[52954]",
-      "exclude": "EVT?[52955]",
+      "exclude": "EVT?[52955,53701,53702,53703,53704]",
       "delay": [
         4,
         10
@@ -3330,6 +3330,327 @@
         "SPR": -1,
         "CHR": 1
       }
+    },
+    {
+      "id": 53701,
+      "event": "比特币涨了。",
+      "grade": 2,
+      "include": "EVT?[52954]",
+      "exclude": "EVT?[53701,53702,53703,53704,52955]",
+      "delay": [
+        4,
+        10
+      ],
+      "branch": [
+        {
+          "condition": "AGE>-999",
+          "event": 53711,
+          "chance": 15,
+          "group": "btcGain",
+          "chanceLabel": "暴涨"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53712,
+          "chance": 35,
+          "group": "btcGain",
+          "chanceLabel": "小涨"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53713,
+          "chance": 30,
+          "group": "btcGain",
+          "chanceLabel": "小跌"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53714,
+          "chance": 20,
+          "group": "btcGain",
+          "chanceLabel": "暴跌"
+        }
+      ]
+    },
+    {
+      "id": 53711,
+      "event": "比特币涨疯了，你抛掉一半，换了套小房子。",
+      "grade": 3,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 10,
+        "SPR": 2
+      },
+      "postEvent": "你请当年那个劝你别买的人吃了顿饭。"
+    },
+    {
+      "id": 53712,
+      "event": "比特币稳稳涨了一截。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 4
+      },
+      "postEvent": "你把本金拿出来，剩下的让它继续跑。"
+    },
+    {
+      "id": 53713,
+      "event": "比特币跌了一阵，又慢慢爬回来。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -1,
+        "SPR": -1
+      },
+      "postEvent": "你删掉了那个天天看盘的软件。"
+    },
+    {
+      "id": 53714,
+      "event": "比特币崩了，账户里几乎什么都不剩。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -5,
+        "SPR": -2
+      },
+      "postEvent": "你想起来，这笔钱本来也不是你的。"
+    },
+    {
+      "id": 53720,
+      "event": "手里有点闲钱，你决定投一笔。",
+      "grade": 1,
+      "include": "AGE>=22&AGE<60",
+      "exclude": "EVT?[53720,53721,53722,53723,53724]",
+      "branch": [
+        {
+          "condition": "AGE>-999",
+          "event": 53721,
+          "chance": 15,
+          "group": "invest",
+          "chanceLabel": "翻倍"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53722,
+          "chance": 35,
+          "group": "invest",
+          "chanceLabel": "小赚"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53723,
+          "chance": 30,
+          "group": "invest",
+          "chanceLabel": "保本"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53724,
+          "chance": 20,
+          "group": "invest",
+          "chanceLabel": "亏光"
+        }
+      ]
+    },
+    {
+      "id": 53721,
+      "event": "你押中的那只票翻了倍。",
+      "grade": 3,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 6,
+        "SPR": 2
+      },
+      "postEvent": "你把盈利落袋，留了一点继续玩。"
+    },
+    {
+      "id": 53722,
+      "event": "这笔投资小赚了一笔。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 2
+      },
+      "postEvent": "够添一台新冰箱。"
+    },
+    {
+      "id": 53723,
+      "event": "行情来回震荡，最后勉强保本。",
+      "grade": 0,
+      "NoRandom": true,
+      "effect": {
+        "SPR": -1
+      },
+      "postEvent": "你算了下，至少没赔。"
+    },
+    {
+      "id": 53724,
+      "event": "你投的钱打了水漂。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -3,
+        "SPR": -2
+      },
+      "postEvent": "你没告诉家里人。"
+    },
+    {
+      "id": 53730,
+      "event": "奖金打到卡上，你盯着那串数字看了很久。",
+      "grade": 1,
+      "include": "EVT?[10159]",
+      "exclude": "EVT?[53730,53731,53732,53733,53734]",
+      "branch": [
+        {
+          "condition": "AGE>-999",
+          "event": 53731,
+          "chance": 20,
+          "group": "lotteryAfter",
+          "chanceLabel": "全花"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53732,
+          "chance": 30,
+          "group": "lotteryAfter",
+          "chanceLabel": "存起来"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53733,
+          "chance": 30,
+          "group": "lotteryAfter",
+          "chanceLabel": "分一半"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53734,
+          "chance": 20,
+          "group": "lotteryAfter",
+          "chanceLabel": "又买了"
+        }
+      ]
+    },
+    {
+      "id": 53731,
+      "event": "你把奖金花了个干净。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -2,
+        "SPR": 2
+      },
+      "postEvent": "那阵子你过得很痛快。"
+    },
+    {
+      "id": 53732,
+      "event": "你把奖金存进了银行。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      },
+      "postEvent": "存折上的数字让你踏实。"
+    },
+    {
+      "id": 53733,
+      "event": "你分了一半给家里。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -1,
+        "SPR": 3
+      },
+      "postEvent": "母亲说不用，你还是留下了。"
+    },
+    {
+      "id": 53734,
+      "event": "你又拿奖金买了彩票。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -2,
+        "SPR": -1
+      },
+      "postEvent": "这次没有中奖。"
+    },
+    {
+      "id": 53740,
+      "event": "尝到甜头后，你把更多钱投了进去。",
+      "grade": 1,
+      "include": "EVT?[10756]",
+      "exclude": "EVT?[53740,53741,53742,53743,53744]",
+      "branch": [
+        {
+          "condition": "AGE>-999",
+          "event": 53741,
+          "chance": 15,
+          "group": "financeAfter",
+          "chanceLabel": "大赚"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53742,
+          "chance": 35,
+          "group": "financeAfter",
+          "chanceLabel": "小赚"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53743,
+          "chance": 30,
+          "group": "financeAfter",
+          "chanceLabel": "持平"
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53744,
+          "chance": 20,
+          "group": "financeAfter",
+          "chanceLabel": "亏了"
+        }
+      ]
+    },
+    {
+      "id": 53741,
+      "event": "这一年行情好得不像话。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 5,
+        "SPR": 2
+      },
+      "postEvent": "你开始觉得自己很懂理财。"
+    },
+    {
+      "id": 53742,
+      "event": "收益还算稳定。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 2
+      },
+      "postEvent": "你把利息又投了回去。"
+    },
+    {
+      "id": 53743,
+      "event": "这一年不赚不亏。",
+      "grade": 0,
+      "NoRandom": true,
+      "effect": {},
+      "postEvent": "你决定先观望。"
+    },
+    {
+      "id": 53744,
+      "event": "这一年的收益全吐了回去。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -2,
+        "SPR": -1
+      },
+      "postEvent": "你想起那句话：投资有风险。"
     }
   ]
 }

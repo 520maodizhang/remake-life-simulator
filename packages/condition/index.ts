@@ -16,6 +16,30 @@ const FLAG_KEY_RE = /^F_[A-Za-z0-9_]+$/
 export const isFlagKey = (key: string): boolean => FLAG_KEY_RE.test(key)
 
 /**
+ * 世界法则：个人属性不得影响运气概率层。
+ * 「个人属性」= 六大属性及其历史值；AGE/HAGE/LAGE 是时间维度不算，
+ * TLT/EVT/F_ 是天赋/事件/状态账本也不算。
+ * 用于校验 chanceBy 这类「按条件改百分比」的字段：条件串里出现个人属性键即违规。
+ * 而 branch.condition / include / exclude 属于「看数值条件判定」，不受此限。
+ */
+const PERSONAL_ATTRIBUTE_KEYS = new Set([
+    'CHR', 'INT', 'STR', 'MNY', 'SPR', 'LIF',
+    'HCHR', 'HINT', 'HSTR', 'HMNY', 'HSPR', 'HLIF',
+    'LCHR', 'LINT', 'LSTR', 'LMNY', 'LSPR', 'LLIF',
+])
+
+export function hasPersonalAttribute(condition: string): boolean {
+    const tree = parse(condition)
+    const visit = (node: ConditionNode): boolean => {
+        if (Array.isArray(node)) return node.some(visit)
+        if (node === '&' || node === '|') return false
+        const m = ATOM_RE.exec(node)
+        return !!m && PERSONAL_ATTRIBUTE_KEYS.has(m[1]!)
+    }
+    return visit(tree)
+}
+
+/**
  * 静态校验一条条件串：语法结构 + 原子属性名 / 操作符 / 右值。
  * 供 build:data 阶段扫描数据表使用，把错误拦在运行之前。
  */

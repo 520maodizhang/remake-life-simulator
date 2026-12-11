@@ -91,6 +91,13 @@ export type EventBranch = {
     chance?: number
     /** 日志里替代条件串的人话，可省略 */
     chanceLabel?: string
+    /**
+     * 结果互斥组名：同组分支共掷一次骰，chance 作为组内份额。
+     * 用在同一事件的多结果分流（如投资暴涨/小涨/小跌/大跌），
+     * 与事件层的 chanceGroup 对称——一个管「结果之间」，一个管「事件之间」。
+     * 不填的分支仍按原顺序逐条判定，老词条零感知。
+     */
+    group?: string
 }
 
 /** 事件 */
@@ -276,6 +283,10 @@ export const transformers = {
                 item.event = event
                 const chance = toChance(item.chance)
                 if (chance !== undefined) item.chance = chance
+                if (item.group !== undefined && item.group !== '') {
+                    if (typeof item.group !== 'string')
+                        throw new Error(`Invalid branch group: ${item.group}`)
+                }
                 val[key] = item
             }
         }

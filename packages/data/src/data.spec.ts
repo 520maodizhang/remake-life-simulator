@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { validate as validateCondition, isFlagKey } from '../../condition/index'
+import { validate as validateCondition, isFlagKey, hasPersonalAttribute } from '../../condition/index'
 import achievements from '../dist/achievement'
 import ages from '../dist/age'
 import characters from '../dist/character'
@@ -59,6 +59,18 @@ const checkFlags = (
 }
 
 describe('data 完整性', () => {
+    test('世界法则：概率条件的属性键判定', () => {
+        expect(hasPersonalAttribute('INT>=10')).toBe(true)
+        expect(hasPersonalAttribute('MNY<3&SPR>5')).toBe(true)
+        expect(hasPersonalAttribute('HCHR>=8')).toBe(true)
+        // 时间、经历、天赋、状态账本不算个人属性
+        expect(hasPersonalAttribute('AGE>=30')).toBe(false)
+        expect(hasPersonalAttribute('EVT?[52954]')).toBe(false)
+        expect(hasPersonalAttribute('TLT?[1039]')).toBe(false)
+        expect(hasPersonalAttribute('F_GLORY>=3')).toBe(false)
+        expect(hasPersonalAttribute('TRIES>=2')).toBe(false)
+    })
+
     test('各数据表非空且 Map 结构正确', () => {
         expect(achievements.size).toBeGreaterThan(0)
         expect(ages.size).toBeGreaterThan(0)
@@ -106,10 +118,15 @@ describe('data 完整性', () => {
             e.chanceBy?.forEach(r => {
                 check(r.condition, `event ${id} chanceBy`)
                 checkChance(r.chance, `event ${id} chanceBy chance`, issues)
+                // 世界法则：个人属性不得影响运气概率层（chanceBy 是按条件改百分比）
+                if (hasPersonalAttribute(r.condition))
+                    issues.push(`event ${id} chanceBy: 概率条件不得含个人属性 [${r.condition}]`)
             })
             e.branch?.forEach(b => {
                 check(b.condition, `event ${id} branch`)
                 checkChance(b.chance, `event ${id} branch chance`, issues)
+                if (b.group !== undefined && (typeof b.group !== 'string' || !b.group.trim()))
+                    issues.push(`event ${id} branch group 必须是非空字符串 [${b.group}]`)
             })
         }
         for (const [id, a] of achievements) {
@@ -156,11 +173,15 @@ describe('data 完整性', () => {
                 for (const issue of validateCondition(r.condition, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id} chanceBy: ${issue.reason} [${r.condition}]`)
                 checkChance(r.chance, `扩展事件 ${e.id} chanceBy chance`, issues)
+                if (hasPersonalAttribute(r.condition))
+                    issues.push(`扩展事件 ${e.id} chanceBy: 概率条件不得含个人属性 [${r.condition}]`)
             }
             for (const b of e.branch ?? []) {
                 for (const issue of validateCondition(b.condition, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id} 分支: ${issue.reason} [${b.condition}]`)
                 checkChance(b.chance, `扩展事件 ${e.id} 分支 chance`, issues)
+                if (b.group !== undefined && (typeof b.group !== 'string' || !b.group.trim()))
+                    issues.push(`扩展事件 ${e.id} 分支 group 必须是非空字符串 [${b.group}]`)
                 if (!eventIds.has(b.event) && !events.has(b.event))
                     issues.push(`扩展事件 ${e.id} 分支指向不存在的 ${b.event}`)
             }
