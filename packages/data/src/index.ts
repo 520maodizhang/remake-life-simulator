@@ -18,7 +18,7 @@ export * from '../dist/talent'
  * 必须在模块顶层完成：core 在 import 时即构建 GradeMap 等索引，
  * 只有此处先合并，扩展天赋/事件才会进入抽取池与图鉴。
  * ------------------------------------------------------------------ */
-import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements, suppressedEvents } from './extensions'
+import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements, suppressedEvents, flavorRelocations } from './extensions'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -26,6 +26,23 @@ for (const talent of extendedTalents) {
 
 for (const event of extendedEvents) {
     if (!eventMap.has(event.id)) eventMap.set(event.id, event)
+}
+
+// 原版事件搬入风味轨：克隆原版对象、只附加 flavor 标记，
+// 词条的文本 / 数值 / include / exclude / branch 完全不动。
+// 主线池按 flavor 过滤，改由对应风味轨每 3 年抽一条、一生一次。
+for (const [rawId, relocation] of Object.entries(flavorRelocations)) {
+    const id = Number(rawId)
+    const original = eventMap.get(id)
+    if (original && !original.flavor) {
+        // 只加轨道元信息（flavor / delay / chance），原版文本、数值、条件、分支全不动。
+        eventMap.set(id, {
+            ...original,
+            flavor: relocation.track,
+            delay: relocation.delay,
+            chance: relocation.chance,
+        })
+    }
 }
 
 // 成就原本没有扩展通道。core/achievement.ts 在 import 时就按

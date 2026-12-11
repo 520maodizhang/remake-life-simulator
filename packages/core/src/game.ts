@@ -160,11 +160,17 @@ export function next(
         relationLedger,
         flavorRng,
         (id, s, rng) => etr(id, s, profile, rng),
+        chanceRng,
+        er.state.chanceMemory,
+        timingRng,
+        timingLedger,
     )
     notes.push(...rel.notes)
     const withRelations = produce(rel.state, draft => {
         draft.relationContact = rel.ledger.contact
         draft.relationDecayTries = rel.ledger.decayTries
+        draft.chanceMemory = rel.chanceLedger
+        draft.timeMemory = rel.timingLedger
     })
     const ar = atr(Ao.Trajectory, withRelations, profile)
     const end = ar.state.life < 1

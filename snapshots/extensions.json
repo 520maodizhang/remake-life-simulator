@@ -3766,10 +3766,10 @@
       "include": "AGE>=45&EVT?[10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]&EVT![53808]",
       "flavor": "parent",
       "effect": {
-        "MNY": 3,
         "SPR": -3,
         "flags": {
-          "F_REL_PARENT": -1
+          "F_REL_PARENT": -1,
+          "F_CASH": 30
         }
       },
       "postEvent": "你翻着照片，很久没说话。"
@@ -3967,6 +3967,193 @@
         }
       },
       "postEvent": "你抱着这个小人，恍惚看见当年的自己。"
+    },
+    {
+      "id": 53831,
+      "event": "发了这一年的工资，除去开销还剩一点。",
+      "grade": 1,
+      "include": "AGE>=20&AGE<60&EVT?[11123,10586,10587]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 12
+        }
+      },
+      "postEvent": "你把余额看了两遍，才敢松口气。"
+    },
+    {
+      "id": 53832,
+      "event": "年底奖金发下来了，比预想的多。",
+      "grade": 2,
+      "include": "AGE>=25&AGE<55&EVT?[11123,10586,10587]",
+      "flavor": "cash",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_CASH": 18
+        }
+      },
+      "postEvent": "你请全家吃了一顿好的。"
+    },
+    {
+      "id": 53833,
+      "event": "你的名字开始出现在行业薪资榜上。",
+      "grade": 3,
+      "include": "AGE>=22&AGE<50&EVT?[10193,53691]",
+      "flavor": "cash",
+      "effect": {
+        "SPR": 2,
+        "flags": {
+          "F_CASH": 40
+        }
+      },
+      "postEvent": "你第一次觉得，钱不再是个需要算的东西。"
+    },
+    {
+      "id": 53834,
+      "event": "连续的加班终于折算成了加班费。",
+      "grade": 1,
+      "include": "AGE>=22&AGE<55&EVT?[11133]",
+      "flavor": "cash",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": 10,
+          "F_HEALTH": 1
+        }
+      },
+      "postEvent": "钱到账那晚，你十一点就睡了。"
+    },
+    {
+      "id": 53835,
+      "event": "这个月的房贷又扣走了。",
+      "grade": 1,
+      "include": "AGE>=25&AGE<60&EVT?[10012,10101]&MNY>=1",
+      "flavor": "cash",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -18
+        }
+      },
+      "postEvent": "你把还款日设成了日历里唯一的提醒。"
+    },
+    {
+      "id": 53836,
+      "event": "孩子的奶粉钱、学费，一样样都涨了。",
+      "grade": 1,
+      "include": "AGE>=22&AGE<55&EVT?[10268,10269,10272,11240,10621]",
+      "flavor": "cash",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -15
+        }
+      },
+      "postEvent": "你开始认真研究哪张优惠券更划算。"
+    },
+    {
+      "id": 53837,
+      "event": "一场病下来，积蓄去了大半。",
+      "grade": 2,
+      "include": "AGE>=40&EVT?[10290,10153,10003,10844]",
+      "flavor": "cash",
+      "effect": {
+        "MNY": -1,
+        "SPR": -2,
+        "flags": {
+          "F_CASH": -30
+        }
+      },
+      "postEvent": "你在缴费单上坐了很久。"
+    },
+    {
+      "id": 53838,
+      "event": "这一年你几乎没买过新衣服。",
+      "grade": 1,
+      "include": "AGE>=16&AGE<65&MNY<3&F_CASH<12",
+      "flavor": "cash",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": 6
+        }
+      },
+      "postEvent": "你算了算，还是攒下了一点。"
+    },
+    {
+      "id": 53841,
+      "event": "你连着几个晚上熬夜，白天靠咖啡撑着。",
+      "grade": 1,
+      "include": "AGE>=15&AGE<45",
+      "flavor": "health",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_HEALTH": 1
+        }
+      },
+      "postEvent": "你告诉自己，年轻扛得住。"
+    },
+    {
+      "id": 53842,
+      "event": "996 加上烟酒，体检报告开始不太好看了。",
+      "grade": 2,
+      "include": "AGE>=22&AGE<55&EVT?[11133,10187]",
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -1,
+        "flags": {
+          "F_HEALTH": 3
+        }
+      },
+      "postEvent": "你把报告塞进抽屉，没敢细看。"
+    },
+    {
+      "id": 53843,
+      "event": "你开始规律作息，坚持锻炼和体检。",
+      "grade": 1,
+      "include": "AGE>=25&EVT?[10293,10693]",
+      "flavor": "health",
+      "effect": {
+        "STR": 1,
+        "SPR": 1,
+        "flags": {
+          "F_HEALTH": -3
+        }
+      },
+      "postEvent": "几年下来，指标居然都回到正常范围。"
+    },
+    {
+      "id": 53844,
+      "event": "旧病终于扛不住了，你没能挺过这一关。",
+      "grade": 3,
+      "include": "AGE>=45&F_HEALTH>=6&STR<=0",
+      "chance": 25,
+      "chanceStep": 15,
+      "chanceCap": 85,
+      "chanceLabel": "健康债高企且体质见底",
+      "flavor": "health",
+      "effect": {
+        "LIF": -1,
+        "SPR": -2
+      }
+    },
+    {
+      "id": 53845,
+      "event": "你病了一场，住了几天院。",
+      "grade": 1,
+      "include": "AGE>=35&F_HEALTH>=4&F_HEALTH<8",
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -1,
+        "flags": {
+          "F_HEALTH": -2
+        }
+      },
+      "postEvent": "出院那天你下定决心早点睡。"
     }
   ]
 }

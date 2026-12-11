@@ -72,13 +72,13 @@ export type EventTimingMemory = {
 export type EventTimingSpan = number | readonly [number, number]
 
 /**
- * 3.5 社会关系系统：风味轨道归属。
- * - parent：对父母（你出生起，父母双亡停）
- * - child：对子女（孩子出生起，孩子去世停）
- * - sibling：对兄弟姐妹（出生起，本人去世停）
- * 填了 flavor 的事件不进主线池，由风味轨道每 3 年各抽一条。
+ * 风味轨道归属。
+ * - parent / child / sibling：三条关系轨，久未联系会按概率衰减关系值。
+ * - cash：收支轨（挣钱 / 负债），F_CASH 账本每满 30 兑 1 点 MNY。
+ * - health：健康轨（熬夜 / 996 / 吸毒 / 癌症），F_HEALTH 账本每满 4 兑 −1 STR。
+ * 填了 flavor 的事件不进主线池，由风味轨道每 3 年各抽一条、一生一次。
  */
-export type EventFlavorTrack = 'parent' | 'child' | 'sibling'
+export type EventFlavorTrack = 'parent' | 'child' | 'sibling' | 'cash' | 'health'
 
 /**
  * 3.5 关系演化账本：每条关系轨道记上次"联系类"事件的年龄。
@@ -292,7 +292,7 @@ export const transformers = {
     cooldown: (val: any) => timingSpan('cooldown', val),
     flavor: (val: any) => {
         if (val === undefined || val === null || val === '') return
-        if (val !== 'parent' && val !== 'child' && val !== 'sibling')
+        if (val !== 'parent' && val !== 'child' && val !== 'sibling' && val !== 'cash' && val !== 'health')
             throw new Error(`Invalid flavor track: ${val}`)
         return val
     },

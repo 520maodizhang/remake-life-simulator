@@ -7,6 +7,7 @@ import {
     advanceRelations,
     scanMilestone,
     createRelationLedger,
+    settleLedgers,
     type RelationLedger,
 } from './relations'
 import { enableMapSet, produce } from 'immer'
@@ -43,13 +44,16 @@ const runAt = (age: number, evts: number[], seed: string, money = 3) => {
 }
 
 describe('3.5 社会关系：三代风味轨道', () => {
-    test('21 条风味事件都带 flavor 标记，分属三条轨道', () => {
+    test('风味事件都带 flavor 标记，分属五条轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        expect(flavored.length).toBe(21)
+        // 21 条三代 + 8 条搬入的原版吸毒/癌症 + 8 条 cash + 5 条 health 新风味
+        expect(flavored.length).toBe(42)
         const tracks = new Set(flavored.map(e => e.flavor))
-        expect([...tracks].sort()).toEqual(['child', 'parent', 'sibling'])
-        // 全部不进主线池：由引擎按 flavor 过滤，这里只验证标记存在
-        expect(flavored.every(e => e.flavorContact !== undefined || e.flavor)).toBe(true)
+        expect([...tracks].sort()).toEqual(['cash', 'child', 'health', 'parent', 'sibling'])
+        // 原版吸毒/癌症只是被克隆打标，文本与数值字段仍在
+        expect(events.get(10217)?.event).toBe('被同学骗沾染毒品。')
+        expect(events.get(10217)?.flavor).toBe('health')
+        expect(events.get(11306)?.flavor).toBe('health')
     })
 
     test('每 3 年才触发风味，非 3 倍年龄零产出', () => {
@@ -114,12 +118,94 @@ describe('3.5 社会关系：三代风味轨道', () => {
         expect(poor.events).not.toContain(53825)
     })
 
-    test('风味事件保留完整 effect：遗产加钱、悲伤减快乐', () => {
+    test('风味事件保留完整 effect：遗产走 F_CASH 账本、悲伤减快乐', () => {
         const r = runAt(48, [10009, 10125, 10126], 'flavor-inherit')
-        // 53808 父母遗产 MNY+3 SPR-3；母亲 10126 父亲 10125 都在死亡全集
+        // 53808 父母遗产 F_CASH+30 SPR-3；母亲 10126 父亲 10125 都在死亡全集
         expect(r.events).toContain(53808)
-        expect(r.state.props.current.money).toBe(3 + 3)
-        expect(r.state.props.current.spirit).toBe(5 - 3)
+        // 遗产给 30 点 F_CASH，不直接写 MNY；同一轮其他轨可能另抽到账本词条，
+        // 所以遗产本身的 effect 单独 trigger 验证，不受同轮抽取干扰。
+        const solo = trigger(53808, stateAt(48, [10009, 10125, 10126]), profile, seedRandom('solo-inherit'))
+        expect(solo.state.flags.get('F_CASH')).toBe(30)
+        expect(solo.state.props.current.money).toBe(3)
+        expect(solo.state.props.current.spirit).toBe(5 - 3)
+        // 兑现验证：30 点账本 → 1 点家境，账本清零。
+        let s = stateAt(48, [10009, 10125, 10126])
+        s = produce(s, draft => { draft.flags.set('F_CASH', 30) })
+        const settled = settleLedgers(s)
+        expect(settled.state.props.current.money).toBe(3 + 1)
+        expect(settled.state.flags.get('F_CASH')).toBe(0)
+        expect(settled.notes.join('')).toContain('收支账本')
+    })
+
+    test('健康债每满 6 兑 −1 体质，不足 6 留在账本滚存', () => {
+        let s = baseState()
+        s = produce(s, draft => {
+            draft.flags.set('F_HEALTH', 13)
+        })
+        const settled = settleLedgers(s)
+        // 13 点 → 兑 2 次共 −2 STR，余 1 点滚存
+        expect(settled.state.props.current.strength).toBe(2 - 2)
+        expect(settled.state.flags.get('F_HEALTH')).toBe(1)
+        expect(settled.notes.join('')).toContain('健康账本')
+    })
+
+    test('账本兑现留一手：本轮新写入的部分不参与本轮兑现', () => {
+        let s = baseState()
+        s = produce(s, draft => {
+            draft.flags.set('F_HEALTH', 7) // 上一轮 3 点 + 本轮新写 4 点
+        })
+        // cap=3：只按上一轮的 3 点结算（不足 6 → 不兑），7 点全留下等下一轮
+        const settled = settleLedgers(s, 0, 3)
+        expect(settled.state.props.current.strength).toBe(2)
+        expect(settled.state.flags.get('F_HEALTH')).toBe(7)
+    })
+
+    test('收支账本可正可负：负债满 30 扣 1 家境', () => {
+        let s = baseState()
+        s = produce(s, draft => {
+            draft.flags.set('F_CASH', -35)
+        })
+        const settled = settleLedgers(s)
+        expect(settled.state.props.current.money).toBe(3 - 1)
+        expect(settled.state.flags.get('F_CASH')).toBe(-5)
+    })
+
+    test('老局零账本：兑现不移动任何属性', () => {
+        const settled = settleLedgers(baseState())
+        expect(settled.state.props).toEqual(baseState().props)
+        expect(settled.notes).toHaveLength(0)
+    })
+
+    test('搬入的原版吸毒/癌症在 health 轨可被抽到，且一生一次', () => {
+        // 低体质农村孩子：10290 晚期癌症（STR<6 + EVT 10009）应进 health 池。
+        // 搬运副本带 delay（防婴幼儿期抽到必死癌症），需从 45 岁连续推进到 80 岁。
+        const picks = new Set<number>()
+        for (let i = 0; i < 60; i++) {
+            let s = stateAt(45, [10009])
+            const ledger = createRelationLedger()
+            let timing = new Map<number, { firstHitAge?: number; lastTriggerAge?: number; delayYears?: number; cooldownYears?: number }>()
+            // 癌症副本 delay 35~55 年，推到 120 岁确保等到期
+            for (let age = 45; age <= 120; age += 3) {
+                s = produce(s, draft => { draft.props.current.age = age })
+                const r = advanceRelations(s, profile, ledger, seedRandom(`hr-${i}-${age}`),
+                    (id, st, rng) => trigger(id, st, profile, rng),
+                    undefined, new Map(), seedRandom(`hrt-${i}`), timing)
+                r.events.forEach(id => picks.add(id))
+                s = r.state
+                timing = new Map(r.timingLedger)
+            }
+        }
+        const relocated = [10217, 10220, 10221, 10222, 10290, 10803, 11305, 11306]
+        expect([...picks].some(id => relocated.includes(id))).toBe(true)
+    })
+
+    test('搬池副本带 delay：3 岁抽不到必死癌症，防止婴幼儿早夭', () => {
+        // 晚癌副本 delay[35,50]：3 岁命中首年会登记等待、挡下，不放行。
+        expect(events.get(10290)?.delay).toEqual([35, 50])
+        expect(events.get(11306)?.delay).toEqual([40, 55])
+        // 3 岁整轮抽，搬入的致死癌症都不进产出
+        const r = runAt(3, [10009], 'health-infant')
+        expect([10217, 10220, 10290, 11306].some(id => r.events.includes(id))).toBe(false)
     })
 
     test('独立随机流：同一年龄多条候选时，不同种子抽到不同风味', () => {

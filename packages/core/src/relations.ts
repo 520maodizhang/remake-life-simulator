@@ -6,33 +6,50 @@ import type { GameState, ProfileState } from './state'
 import { createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
 import { random, pickWeight, type RNG } from '@remake/vitex'
+import { gateEventChance, type ChanceLedger } from './chance'
+import { gateEventTiming, type TimingLedger } from './timing'
 import { produce } from 'immer'
 
 /**
  * 3.5 社会关系系统：风味轨道 + 关系演化 + 大事强制链。
  *
- * 三条风味轨（parent/child/sibling）每 3 年各抽一条事件；每条事件用
- * include 里的 AGE 区间与 EVT 旗标自己控制"什么时候能出现、对象死了就停"，
- * 引擎不硬编码死亡事件 ID——原版只增不改，靠词条声明。
+ * 五条风味轨（parent/child/sibling/cash/health）每 3 年各抽一条事件；
+ * 每条事件用 include 里的 AGE 区间与 EVT 旗标自己控制"什么时候能出现、
+ * 对象死了就停"，引擎不硬编码死亡事件 ID——原版只增不改，靠词条声明。
  * 风味事件一辈子只出现一次：进池前先按 EVT 去掉已触发过的，
  * 像「孩子买了车」「家里省吃俭用」这种就不会隔几年又来一遍。
+ *
+ * 前三条是关系轨（有 F_REL_* 亲情值、久未联系会衰减）；后两条是生活轨：
+ * - cash  收支：挣钱 / 负债风味写 F_CASH，每满 30 兑 1 点 MNY；
+ * - health 健康：熬夜 / 996 / 吸毒 / 癌症风味写 F_HEALTH，每满 4 兑 −1 STR。
+ * 生活轨没有"联系"概念，不参与关系衰减。
  *
  * 关系演化：距上次"联系类"风味事件超过 N 年，按累加概率衰减 F_REL_*。
  * 只看时间维度，不看个人属性，守住"属性不碰运气"的世界法则。
  */
 
-const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
-/** 每条关系轨道对应的 flag 键与亲情初值 */
-const TRACK_FLAG: Record<EventFlavorTrack, string> = {
+/** 全部风味轨：每 3 年各抽一条 */
+const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling', 'cash', 'health']
+/** 只有前三条是关系轨，参与联系/衰减；cash/health 是生活账本轨 */
+const RELATION_TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
+const isRelationTrack = (t: EventFlavorTrack) => RELATION_TRACKS.includes(t)
+/** 每条关系轨道对应的 flag 键与亲情初值（生活轨无亲情值） */
+const TRACK_FLAG: Partial<Record<EventFlavorTrack, string>> = {
     parent: 'F_REL_PARENT',
     child: 'F_REL_CHILD',
     sibling: 'F_REL_SIBLING',
 }
-const TRACK_INIT: Record<EventFlavorTrack, number> = {
+const TRACK_INIT: Partial<Record<EventFlavorTrack, number>> = {
     parent: 3,
     child: 3,
     sibling: 2,
 }
+/** 账本兑现速率：F_CASH 每满 30 兑 1 MNY，F_HEALTH 每满 6 兑 −1 STR */
+const CASH_PER_MNY = 30
+// 原版 STR 中位只有 2~3，且 11220「心脏病」STR<2 即致死；
+// 每 4 点扣 1 会让熬夜人群大量跌破 2，早夭率翻倍。放宽到 6 点，
+// 一生透支约掉 1~2 点 STR，仍有代价但不压垮原版分布。
+const HEALTH_PER_STR = 6
 const FLAVOR_INTERVAL = 3
 /** 上次联系后满几年开始衰减 */
 const DECAY_AFTER = 6
@@ -51,11 +68,11 @@ export function createRelationLedger(): RelationLedger {
     return { contact: new Map(), decayTries: new Map() }
 }
 
-/** 初始化关系值：首次见到某轨道时写入亲情初值，仅一次 */
+/** 初始化关系值：首次见到某关系轨时写入亲情初值，仅一次（生活轨无亲情值） */
 function initFlags(state: GameState): GameState {
     let dirty = false
-    for (const track of TRACKS) {
-        const key = TRACK_FLAG[track]
+    for (const track of RELATION_TRACKS) {
+        const key = TRACK_FLAG[track]!
         if (!state.flags.has(key)) {
             dirty = true
             break
@@ -63,11 +80,58 @@ function initFlags(state: GameState): GameState {
     }
     if (!dirty) return state
     return produce(state, draft => {
-        for (const track of TRACKS) {
-            const key = TRACK_FLAG[track]
-            if (!draft.flags.has(key)) draft.flags.set(key, TRACK_INIT[track])
+        for (const track of RELATION_TRACKS) {
+            const key = TRACK_FLAG[track]!
+            if (!draft.flags.has(key)) draft.flags.set(key, TRACK_INIT[track]!)
         }
     })
+}
+
+/**
+ * 账本兑现：把健康债与收支流水按定标换成原版量纲的属性变动。
+ * - F_CASH   每满 30 兑 1 MNY（正兑收入、负兑负债；不足 30 留在账本滚存）
+ * - F_HEALTH 每满 4 兑 −1 STR（体质的中间层；重病判死交给 health 轨词条用概率层决定）
+ * 兑现只动 MNY/STR，不碰 LIF——LIF−1 等于判死，绝不直接由账本触发。
+ * 只在吃过风味的局里跑，老局账本为空则零移动，同种子结果不变。
+ */
+export function settleLedgers(
+    state: GameState,
+    /** 兑现上限：只结算到这个数额，超出部分（本轮新写的）留到下一轮。缺省=全部 */
+    cashCap?: number,
+    healthCap?: number,
+): { state: GameState; notes: string[] } {
+    const cashNow = state.flags.get('F_CASH') ?? 0
+    const healthNow = state.flags.get('F_HEALTH') ?? 0
+    const cash = cashCap === undefined ? cashNow : Math.min(cashNow, cashCap)
+    const health = healthCap === undefined ? healthNow : Math.min(healthNow, healthCap)
+    const cashUnits = Math.trunc(cash / CASH_PER_MNY)
+    const healthUnits = Math.trunc(health / HEALTH_PER_STR)
+    if (cashUnits === 0 && healthUnits === 0) return { state, notes: [] }
+    const next = produce(state, draft => {
+        if (cashUnits !== 0) {
+            // 只扣本轮兑现掉的部分，本轮新写进来的留在账本滚存。
+            draft.flags.set('F_CASH', cashNow - cashUnits * CASH_PER_MNY)
+            draft.props = {
+                ...draft.props,
+                current: { ...draft.props.current, money: draft.props.current.money + cashUnits },
+                highest: { ...draft.props.highest, money: draft.props.highest.money + cashUnits },
+                lowest: { ...draft.props.lowest, money: draft.props.lowest.money + cashUnits },
+            }
+        }
+        if (healthUnits !== 0) {
+            draft.flags.set('F_HEALTH', healthNow - healthUnits * HEALTH_PER_STR)
+            draft.props = {
+                ...draft.props,
+                current: { ...draft.props.current, strength: draft.props.current.strength - healthUnits },
+                highest: { ...draft.props.highest, strength: draft.props.highest.strength - healthUnits },
+                lowest: { ...draft.props.lowest, strength: draft.props.lowest.strength - healthUnits },
+            }
+        }
+    })
+    const notes: string[] = []
+    if (cashUnits !== 0) notes.push(`收支账本：${cashUnits > 0 ? '攒下' : '欠下'} ${Math.abs(cashUnits)} 点家境`)
+    if (healthUnits !== 0) notes.push(`健康账本：透支折损 ${healthUnits} 点体质`)
+    return { state: next, notes }
 }
 
 /** 从事件池里取某条轨道当前可用的风味事件 */
@@ -92,6 +156,10 @@ export interface RelationResult {
     /** 本轮触发的风味事件 ID（含 branch 子事件） */
     events: Event['id'][]
     ledger: RelationLedger
+    /** 风味轨的概率账本（重病判死用 chanceStep 累加），写回 GameState.chanceMemory */
+    chanceLedger: ChanceLedger
+    /** 风味轨的时序账本（搬池癌症 delayed 进池），写回 GameState.timeMemory */
+    timingLedger: TimingLedger
     notes: string[]
 }
 
@@ -110,68 +178,108 @@ export function advanceRelations(
         s: GameState,
         r: RNG | undefined,
     ) => TriggerResult<Event['id']>,
+    chanceRng?: RNG,
+    chanceLedger: ChanceLedger = new Map(state.chanceMemory),
+    timingRng?: RNG,
+    timingLedger: TimingLedger = new Map(state.timeMemory),
 ): RelationResult {
     const { age } = state.props.current
     // 从 3 岁起每 3 年一次；出生年 age=-1，不会误触发
     if (age < 3 || age % FLAVOR_INTERVAL !== 0) {
-        return { state, events: [], ledger, notes: [] }
+        return {
+            state, events: [], ledger,
+            chanceLedger: new Map(state.chanceMemory),
+            timingLedger: new Map(state.timeMemory),
+            notes: [],
+        }
     }
 
     let next = initFlags(state)
+    let nextChance = new Map(chanceLedger)
+    let nextTiming = new Map(timingLedger)
     const triggered: Event['id'][] = []
+    // 兑现放在本轮抽卡之后：风味写进来的账本要先被"重病/小病"判定看到
+    // （它们读 F_HEALTH>=4/6），若上来就兑现会把账本扣光，高位判定永远够不到。
+    // 兑现周期仍是 3 年一次，与风味同频。
     const notes: string[] = []
+    // 抽卡前的账本快照：本轮只兑现"上一轮攒下的"，新写的留到下一轮，
+    // 否则刚进账的 F_HEALTH 会立刻被扣光，重病/小病永远看不到高位。
+    const cashBefore = next.flags.get('F_CASH') ?? 0
+    const healthBefore = next.flags.get('F_HEALTH') ?? 0
     const nextContact = new Map(ledger.contact)
     const nextTries = new Map(ledger.decayTries)
 
     for (const track of TRACKS) {
         const candidates = flavorCandidates(track, next, profile)
-        // 池子空 = 对象还没出生或已去世，既不出风味也不衰减这一轨
+        // 池子空 = 对象还没出生或已去世（生活轨则是当前没有可读的收支/健康风味）
         if (candidates.length === 0) continue
 
-        // ① 关系演化（独立于抽取）：距上次联系越久，衰减概率按 chanceStep 累加。
+        // ① 关系演化（仅关系轨）：距上次联系越久，衰减概率按 chanceStep 累加。
         // 只看时间维度，不碰个人属性。抽到联系类会在下面把关系值加回来。
-        const lastAge = nextContact.get(track)?.lastContactAge ?? 0
-        const silentYears = age - lastAge
-        if (silentYears >= DECAY_AFTER) {
-            const tries = nextTries.get(track) ?? 0
-            const chance = Math.min(DECAY_CAP, DECAY_CHANCE + DECAY_STEP * tries)
-            if (random(99, 0, rng) < chance) {
-                next = produce(next, draft => {
-                    const key = TRACK_FLAG[track]
-                    draft.flags.set(key, (draft.flags.get(key) ?? 0) - 1)
-                })
-                nextTries.set(track, 0)
-                notes.push(
-                    `关系·${trackLabel(track)}：久未联系 ${silentYears} 年，${chance}% 判定淡了一层`,
-                )
-            } else {
-                nextTries.set(track, tries + 1)
+        if (isRelationTrack(track)) {
+            const lastAge = nextContact.get(track)?.lastContactAge ?? 0
+            const silentYears = age - lastAge
+            if (silentYears >= DECAY_AFTER) {
+                const tries = nextTries.get(track) ?? 0
+                const chance = Math.min(DECAY_CAP, DECAY_CHANCE + DECAY_STEP * tries)
+                if (random(99, 0, rng) < chance) {
+                    next = produce(next, draft => {
+                        const key = TRACK_FLAG[track]!
+                        draft.flags.set(key, (draft.flags.get(key) ?? 0) - 1)
+                    })
+                    nextTries.set(track, 0)
+                    notes.push(
+                        `关系·${trackLabel(track)}：久未联系 ${silentYears} 年，${chance}% 判定淡了一层`,
+                    )
+                } else {
+                    nextTries.set(track, tries + 1)
+                }
             }
         }
 
-        // ② 风味抽取：照常抽一条，走主干 trigger 结算完整 effect。
-        const picked = pickWeight(candidates, rng)
+        // ② 时序闸门：搬池的致死癌症给副本加了 delay，避免婴幼儿期抽到必死词条。
+        // 不写 delay 的老风味不碰账本、不消耗随机流。
+        const timed = gateEventTiming(candidates, next, nextTiming, timingRng)
+        nextTiming = timed.ledger
+        if (timed.candidates.length < 1) continue
+        // ③ 概率闸门：只对写了 chance/chanceStep 的风味掷骰（如重病判死）。
+        // 老风味不写概率字段 → 不消耗随机流、不记账，同种子老局结果不变。
+        // 概率文案只留内部 notes 给测试/开发者，玩家日志不显示。
+        const gated = gateEventChance(timed.candidates, next, profile, chanceRng, nextChance)
+        nextChance = gated.ledger
+        // ④ 风味抽取：照常抽一条，走主干 trigger 结算完整 effect。
+        const picked = pickWeight(gated.candidates, rng)
         if (picked !== null) {
             const event = events.get(picked)!
             const result = trigger(picked, next, rng)
             next = result.state
             triggered.push(...result.triggers)
             notes.push(...(result.notes ?? []))
-            // 联系类刷新时间戳；非联系类只写关系值，不刷新
-            if (event.flavorContact) nextContact.set(track, { lastContactAge: age })
+            // 联系类刷新时间戳（只关系轨）；非联系类只写关系值，不刷新
+            if (isRelationTrack(track) && event.flavorContact)
+                nextContact.set(track, { lastContactAge: age })
         }
     }
+
+    // 本轮抽卡写账完毕，再兑现上一轮攒下的部分。
+    const settled = settleLedgers(next, cashBefore, healthBefore)
+    next = settled.state
+    notes.push(...settled.notes)
 
     return {
         state: next,
         events: triggered,
         ledger: { contact: nextContact, decayTries: nextTries },
+        chanceLedger: nextChance,
+        timingLedger: nextTiming,
         notes,
     }
 }
 
 function trackLabel(track: EventFlavorTrack): string {
-    return { parent: '父母', child: '子女', sibling: '兄弟姐妹' }[track]
+    return {
+        parent: '父母', child: '子女', sibling: '兄弟姐妹', cash: '收支', health: '健康',
+    }[track]
 }
 
 /**

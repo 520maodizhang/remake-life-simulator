@@ -10,8 +10,39 @@
  * 重新运行 build:data 只会重写 dist/*.ts，不会覆盖本文件。
  */
 import type { Talent } from './talent.types'
-import type { Event } from './event.types'
+import type { Event, EventFlavorTrack } from './event.types'
 import { AchievementOpportunity, type Achievement } from './achievement.types'
+
+/**
+ * 原版事件搬入风味轨：只改"在哪个池里被抽"，不改词条的
+ * 文本 / 数值 / 名字 / include / exclude / branch 一个字。
+ * 合并层按这张表克隆原版事件、附加 flavor 标记；主线池随即过滤掉它们，
+ * 由 health 风味轨每 3 年抽一条、一生一次。
+ *
+ * 吸毒链 10217→10220→10222（10221 日渐消瘦、10228 相亲靠 EVT 旗标跟进，照常留在主线）；
+ * 癌症链 10290（查出晚期）/10803（感叹医学）/11305（攻克）/11306（去世）。
+ */
+export interface FlavorRelocation {
+    readonly track: EventFlavorTrack
+    /** 搬运副本的进池等待年数；原版词条字段一字不动，只给副本加轨道元信息 */
+    readonly delay?: readonly [number, number]
+    /** 搬运副本的进池概率；致死词条靠它把"查出即死"压成真实风险 */
+    readonly chance?: number
+}
+
+export const flavorRelocations: Record<number, FlavorRelocation> = {
+    10217: { track: 'health', delay: [12, 20], chance: 8 }, // 沾染毒品：少年期低概率，每 3 年可重试但风险可控
+    10220: { track: 'health' },                  // 被捕（include EVT?[10217] 天然跟进）
+    10221: { track: 'health' },                  // 日渐消瘦
+    10222: { track: 'health' },                  // 戒掉
+    // 晚期癌症 / 癌症去世的 branch 指向"你死了"，原版靠主线年龄层压住。
+    // 搬进风味轨后给副本加 delay + chance 闸门：中年才进池，且查出≠必死。
+    // 这些只加在搬运副本上，原版词条的分支与数值一个字没动。
+    10290: { track: 'health', delay: [35, 50], chance: 8 },
+    11306: { track: 'health', delay: [40, 55], chance: 8 },
+    10803: { track: 'health' },                  // 感叹医学（无致死）
+    11305: { track: 'health', delay: [40, 55] }, // 癌症被攻克（与去世互斥，同步进池）
+}
 
 /** 扩展天赋：ID 从 9001 开始 */
 export const extendedTalents: Talent[] = [
@@ -2341,7 +2372,9 @@ const flavoredEvents: Event[] = [
         id: 53808, event: '父母先后走了，留下一笔遗产和一些旧照片。', grade: 2,
         include: `AGE>=45&EVT?[${PARENT_GONE}]&EVT![53808]`,
         flavor: 'parent',
-        effect: { MNY: 3, SPR: -3, flags: { F_REL_PARENT: -1 } },
+        // 遗产走收支账本：30 点按定标兑 1 点家境，语义是"父母一辈子的积蓄"。
+        // 不直接写 MNY，保留原版 ±1 量纲，由引擎每 3 年结算兑现。
+        effect: { SPR: -3, flags: { F_REL_PARENT: -1, F_CASH: 30 } },
         postEvent: '你翻着照片，很久没说话。',
     },
 
@@ -2439,6 +2472,116 @@ const flavoredEvents: Event[] = [
         flavor: 'sibling', flavorContact: true,
         effect: { SPR: 1, flags: { F_REL_SIBLING: 1 } },
         postEvent: '你抱着这个小人，恍惚看见当年的自己。',
+    },
+
+    // ===== 收支轨 cash：挣钱与负债写 F_CASH，30 点兑 1 点家境 =====
+    {
+        // 工资：在岗才发，随年份慢慢攒；低收入组攒得慢，高收入组靠下面几条拉开。
+        id: 53831, event: '发了这一年的工资，除去开销还剩一点。', grade: 1,
+        include: 'AGE>=20&AGE<60&EVT?[11123,10586,10587]',
+        flavor: 'cash',
+        effect: { flags: { F_CASH: 12 } },
+        postEvent: '你把余额看了两遍，才敢松口气。',
+    },
+    {
+        id: 53832, event: '年底奖金发下来了，比预想的多。', grade: 2,
+        include: 'AGE>=25&AGE<55&EVT?[11123,10586,10587]',
+        flavor: 'cash',
+        effect: { SPR: 1, flags: { F_CASH: 18 } },
+        postEvent: '你请全家吃了一顿好的。',
+    },
+    {
+        // 高收入线：走电竞夺冠或名人堂的人，收入档次更高。
+        id: 53833, event: '你的名字开始出现在行业薪资榜上。', grade: 3,
+        include: 'AGE>=22&AGE<50&EVT?[10193,53691]',
+        flavor: 'cash',
+        effect: { SPR: 2, flags: { F_CASH: 40 } },
+        postEvent: '你第一次觉得，钱不再是个需要算的东西。',
+    },
+    {
+        // 加班费：与 996 线联动，走了打工人链才可能拿到。
+        id: 53834, event: '连续的加班终于折算成了加班费。', grade: 1,
+        include: 'AGE>=22&AGE<55&EVT?[11133]',
+        flavor: 'cash',
+        effect: { SPR: -1, flags: { F_CASH: 10, F_HEALTH: 1 } },
+        postEvent: '钱到账那晚，你十一点就睡了。',
+    },
+    {
+        // 负债：房贷月供，结婚买房的人背。
+        id: 53835, event: '这个月的房贷又扣走了。', grade: 1,
+        include: 'AGE>=25&AGE<60&EVT?[10012,10101]&MNY>=1',
+        flavor: 'cash',
+        effect: { SPR: -1, flags: { F_CASH: -18 } },
+        postEvent: '你把还款日设成了日历里唯一的提醒。',
+    },
+    {
+        // 负债：养孩子花钱，孩子出生后才有。
+        id: 53836, event: '孩子的奶粉钱、学费，一样样都涨了。', grade: 1,
+        include: 'AGE>=22&AGE<55&EVT?[10268,10269,10272,11240,10621]',
+        flavor: 'cash',
+        effect: { SPR: -1, flags: { F_CASH: -15 } },
+        postEvent: '你开始认真研究哪张优惠券更划算。',
+    },
+    {
+        // 负债：大病花积蓄，与重病线联动。
+        id: 53837, event: '一场病下来，积蓄去了大半。', grade: 2,
+        include: 'AGE>=40&EVT?[10290,10153,10003,10844]',
+        flavor: 'cash',
+        effect: { MNY: -1, SPR: -2, flags: { F_CASH: -30 } },
+        postEvent: '你在缴费单上坐了很久。',
+    },
+    {
+        // 省吃俭用：真穷的人才省，和 parent 轨的 53803 用不同旗标避免重复。
+        id: 53838, event: '这一年你几乎没买过新衣服。', grade: 1,
+        include: 'AGE>=16&AGE<65&MNY<3&F_CASH<12',
+        flavor: 'cash',
+        effect: { SPR: -1, flags: { F_CASH: 6 } },
+        postEvent: '你算了算，还是攒下了一点。',
+    },
+
+    // ===== 健康轨 health：透支写 F_HEALTH，4 点兑 −1 体质 =====
+    {
+        // 熬夜：学生与在岗都可能，年轻时最常见。
+        id: 53841, event: '你连着几个晚上熬夜，白天靠咖啡撑着。', grade: 1,
+        include: 'AGE>=15&AGE<45',
+        flavor: 'health',
+        effect: { SPR: -1, flags: { F_HEALTH: 1 } },
+        postEvent: '你告诉自己，年轻扛得住。',
+    },
+    {
+        // 996：接原版 11133 打工人链，抽烟喝酒接 10187。
+        id: 53842, event: '996 加上烟酒，体检报告开始不太好看了。', grade: 2,
+        include: 'AGE>=22&AGE<55&EVT?[11133,10187]',
+        flavor: 'health',
+        effect: { STR: -1, SPR: -1, flags: { F_HEALTH: 3 } },
+        postEvent: '你把报告塞进抽屉，没敢细看。',
+    },
+    {
+        // 锻炼养生：还债，接原版 10293 经常锻炼与 10693 坚持延长寿命。
+        id: 53843, event: '你开始规律作息，坚持锻炼和体检。', grade: 1,
+        include: 'AGE>=25&EVT?[10293,10693]',
+        flavor: 'health',
+        effect: { STR: 1, SPR: 1, flags: { F_HEALTH: -3 } },
+        postEvent: '几年下来，指标居然都回到正常范围。',
+    },
+    {
+        // 重病关：债到高位且体质见底，才用概率层判死。
+        // chanceStep 让每 3 年没过的人下一次更容易，触发后账本清零。
+        // 不写 branch：命中即扣 LIF——LIF 初始为 1，扣一次就是这一世终点。
+        id: 53844, event: '旧病终于扛不住了，你没能挺过这一关。', grade: 3,
+        include: 'AGE>=45&F_HEALTH>=6&STR<=0',
+        chance: 25, chanceStep: 15, chanceCap: 85,
+        chanceLabel: '健康债高企且体质见底',
+        flavor: 'health',
+        effect: { LIF: -1, SPR: -2 },
+    },
+    {
+        // 小病小灾：债到中位就有机会，只扣体质和快乐，不碰寿命。
+        id: 53845, event: '你病了一场，住了几天院。', grade: 1,
+        include: 'AGE>=35&F_HEALTH>=4&F_HEALTH<8',
+        flavor: 'health',
+        effect: { STR: -1, SPR: -1, flags: { F_HEALTH: -2 } },
+        postEvent: '出院那天你下定决心早点睡。',
     },
 ]
 
@@ -2904,4 +3047,18 @@ export const extendedAchievements: Achievement[] = [
     { id: 1047, name: '儿孙满堂', description: '孩子带孙辈回家', grade: 2, condition: 'EVT?[53816]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1048, name: '抢电视', description: '和兄弟姐妹抢电视', grade: 0, condition: 'EVT?[53823]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1049, name: '大红包', description: '给兄弟姐妹包大红包', grade: 1, condition: 'EVT?[53825]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 收支 / 健康风味轨的证据：挣钱、负债、透支、还债、扛过病。
+    { id: 1050, name: '第一笔积蓄', description: '工资攒下了余钱', grade: 1, condition: 'EVT?[53831]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1051, name: '年终奖', description: '奖金比预想的多', grade: 1, condition: 'EVT?[53832]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1052, name: '薪资榜', description: '名字上了行业薪资榜', grade: 3, condition: 'EVT?[53833]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1053, name: '加班费', description: '熬夜的钱到账了', grade: 1, condition: 'EVT?[53834]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1054, name: '月供', description: '房贷又扣走一笔', grade: 1, condition: 'EVT?[53835]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1055, name: '养娃', description: '奶粉钱一样样涨了', grade: 1, condition: 'EVT?[53836]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1056, name: '一场病', description: '积蓄去了大半', grade: 2, condition: 'EVT?[53837]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1057, name: '没买新衣', description: '这一年省了下来', grade: 0, condition: 'EVT?[53838]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1058, name: '熬夜', description: '靠咖啡撑了几个晚上', grade: 0, condition: 'EVT?[53841]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1059, name: '报告塞进抽屉', description: '996 加烟酒换了张报告', grade: 1, condition: 'EVT?[53842]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1060, name: '回到正常', description: '锻炼把指标拉了回来', grade: 1, condition: 'EVT?[53843]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1061, name: '没挺过去', description: '旧病扛不住了', grade: 3, condition: 'EVT?[53844]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1062, name: '住了几天院', description: '病了一场，早点睡了', grade: 1, condition: 'EVT?[53845]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

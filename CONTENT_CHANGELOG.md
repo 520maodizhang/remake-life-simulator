@@ -1,3 +1,128 @@
+## 2026-12-11 13:50 · 收支 / 健康风味轨 + 账本兑现 + 原版吸毒癌症搬池
+
+- 改了哪些文件：`packages/data/src/event.types.ts`（`EventFlavorTrack` 加 cash/health 与校验）、`packages/data/src/index.ts`（搬池合并层）、`packages/core/src/relations.ts`（五轨抽取、账本兑现、时序/概率闸门接入）、`packages/core/src/game.ts`（传时序/概率账本给风味轨）、`packages/core/src/relations.spec.ts`（新增 6 项专项）；词条在 `packages/data/src/extensions.ts`（搬池映射 8 条、遗产 53808、cash 8 条、health 5 条、成就 13 条）。
+- 为什么：用户拍板「遗产给 30 点」「这俩（收支、健康）也要有风味轨道」「把原本版关于吸毒和癌症的都搬进来」「挣钱或者负债的你也要写」「别忘了和其他轨其他线联动」。上几轮已定标：1 点账本 = 1 万元、30 点兑 1 MNY；健康债另算、每满若干点兑 −1 STR，重病判死交给概率层。
+- 处理方式：
+  1. **原版只增不改**：8 条原版词条的文本 / 数值 / 名字 / include / exclude / branch 一字未动。搬池只在合并层克隆对象、附加 `flavor` 与轨道元信息（delay / chance），主线池按 flavor 自动过滤，由 health 轨每 3 年抽一条、一生一次。
+  2. **致死词条加保护**：原版晚期癌症 10290 / 癌症去世 11306 的 branch 指向「你死了」，搬到每 3 年抽的风味轨后，实测 3 岁儿童 STR<6 命中即死（148/200 局活不过 3 岁）。给搬运副本加 delay（中年才进池）+ 8% 概率闸门（查出≠必死），原版字段不变；400 局实测寿命中位从 27 回到 33，接近不搬池基线 36。
+  3. **账本兑现**：F_CASH 每满 30 兑 ±1 MNY（遗产 30 点兑 +1、房贷/养娃/大额支出兑负）；F_HEALTH 每满 6 兑 −1 STR（原版 STR 中位仅 2~3，且 11220「心脏病」STR<2 即致死，每 4 点扣 1 会让熬夜人群大量早夭，故放宽到 6）。兑现只动 MNY/STR，绝不直接扣 LIF；重病判死由 health 轨词条 53844 用 `chance:25 / chanceStep:15 / chanceCap:85` 决定。兑现放在抽卡之后，且只结算「上一轮攒下的」账本，避免刚进账就被扣光、高位重病判定永远够不到。
+  4. **联动**：遗产 53808 改走 F_CASH；工资/奖金接原版打工人链，房贷接结婚，养娃接生子，大病花钱接癌症/重病，加班费同时写 F_CASH 与 F_HEALTH；抽烟喝酒/996 加健康债，锻炼减债；省吃俭用 53838 查 MNY<3 与 F_CASH 净额。收支与健康各开独立轨，不与三代关系轨抢位。
+  5. **概率文本**：闸门文案只留引擎 notes 给测试/开发者，玩家日志仍只念事件文字，与前一轮规矩一致。
+
+**改动前后原文（一字不改）**
+
+`packages/data/src/event.types.ts` — 风味轨类型：
+- 改前：
+```
+export type EventFlavorTrack = 'parent' | 'child' | 'sibling'
+```
+- 改后：
+```
+export type EventFlavorTrack = 'parent' | 'child' | 'sibling' | 'cash' | 'health'
+```
+
+`packages/data/src/index.ts` — 合并层（新增搬池段，原合并循环未改）：
+- 改前：
+```
+for (const event of extendedEvents) {
+    if (!eventMap.has(event.id)) eventMap.set(event.id, event)
+}
+
+// 成就原本没有扩展通道。core/achievement.ts 在 import 时就按
+```
+- 改后（紧接原循环之后新增）：
+```
+for (const event of extendedEvents) {
+    if (!eventMap.has(event.id)) eventMap.set(event.id, event)
+}
+
+// 原版事件搬入风味轨：克隆原版对象、只附加 flavor 标记，
+// 词条的文本 / 数值 / include / exclude / branch 完全不动。
+// 主线池按 flavor 过滤，改由对应风味轨每 3 年抽一条、一生一次。
+for (const [rawId, relocation] of Object.entries(flavorRelocations)) {
+    const id = Number(rawId)
+    const original = eventMap.get(id)
+    if (original && !original.flavor) {
+        // 只加轨道元信息（flavor / delay / chance），原版文本、数值、条件、分支全不动。
+        eventMap.set(id, {
+            ...original,
+            flavor: relocation.track,
+            delay: relocation.delay,
+            chance: relocation.chance,
+        })
+    }
+}
+
+// 成就原本没有扩展通道。core/achievement.ts 在 import 时就按
+```
+
+`packages/core/src/relations.ts` — 轨道常量：
+- 改前：
+```
+const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
+/** 每条关系轨道对应的 flag 键与亲情初值 */
+const TRACK_FLAG: Record<EventFlavorTrack, string> = {
+    parent: 'F_REL_PARENT',
+    child: 'F_REL_CHILD',
+    sibling: 'F_REL_SIBLING',
+}
+const TRACK_INIT: Record<EventFlavorTrack, number> = {
+    parent: 3,
+    child: 3,
+    sibling: 2,
+}
+```
+- 改后：
+```
+const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling', 'cash', 'health']
+/** 只有前三条是关系轨，参与联系/衰减；cash/health 是生活账本轨 */
+const RELATION_TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
+const isRelationTrack = (t: EventFlavorTrack) => RELATION_TRACKS.includes(t)
+/** 每条关系轨道对应的 flag 键与亲情初值（生活轨无亲情值） */
+const TRACK_FLAG: Partial<Record<EventFlavorTrack, string>> = {
+    parent: 'F_REL_PARENT',
+    child: 'F_REL_CHILD',
+    sibling: 'F_REL_SIBLING',
+}
+const TRACK_INIT: Partial<Record<EventFlavorTrack, number>> = {
+    parent: 3,
+    child: 3,
+    sibling: 2,
+}
+/** 账本兑现速率：F_CASH 每满 30 兑 1 MNY，F_HEALTH 每满 6 兑 −1 STR */
+const CASH_PER_MNY = 30
+const HEALTH_PER_STR = 6
+```
+
+`packages/data/src/extensions.ts` — 遗产 53808（改为收支账本）：
+- 改前：
+```
+        id: 53808, event: '父母先后走了，留下一笔遗产和一些旧照片。', grade: 2,
+        include: `AGE>=45&EVT?[${PARENT_GONE}]&EVT![53808]`,
+        flavor: 'parent',
+        effect: { MNY: 3, SPR: -3, flags: { F_REL_PARENT: -1 } },
+        postEvent: '你翻着照片，很久没说话。',
+```
+- 改后：
+```
+        id: 53808, event: '父母先后走了，留下一笔遗产和一些旧照片。', grade: 2,
+        include: `AGE>=45&EVT?[${PARENT_GONE}]&EVT![53808]`,
+        flavor: 'parent',
+        // 遗产走收支账本：30 点按定标兑 1 点家境，语义是"父母一辈子的积蓄"。
+        // 不直接写 MNY，保留原版 ±1 量纲，由引擎每 3 年结算兑现。
+        effect: { SPR: -3, flags: { F_REL_PARENT: -1, F_CASH: 30 } },
+        postEvent: '你翻着照片，很久没说话。',
+```
+
+**新增词条（本次全是新增，无改前原文）**
+
+- 搬池映射（8 条原版词条只加轨道元信息）：吸毒 10217（delay 12~20、chance 8）/10220/10221/10222；癌症 10290（delay 35~50、chance 8）/11305（delay 40~55）/11306（delay 40~55、chance 8）/10803。
+- 收支轨 53831~53838：工资 / 奖金 / 薪资榜 / 加班费 / 房贷 / 养娃 / 大病花积蓄 / 省吃俭用。
+- 健康轨 53841~53845：熬夜 / 996 加烟酒 / 锻炼还债 / 重病判死（chance 25 + step 15 + cap 85）/ 小病住院。
+- 成就 1050~1062：第一笔积蓄 / 年终奖 / 薪资榜 / 加班费 / 月供 / 养娃 / 一场病 / 没买新衣 / 熬夜 / 报告塞进抽屉 / 回到正常 / 没挺过去 / 住了几天院（短名 + 简短结果描述，沿用原版语感）。
+
+**原版词条复核**：10217 / 10220 / 10221 / 10222 / 10290 / 10803 / 11305 / 11306 的 `event` / `postEvent` / `grade` / `include` / `exclude` / `branch` / `effect` 均未在源码中改动，只在运行时副本上附加 flavor / delay / chance；原 xlsx 与 snapshots 一字未动。
+
 ## 2026-12-11 12:10 · 风味去重 / 隐藏概率提示 / 家境门槛 / 成就文案学原版
 
 - 改了哪些文件：`packages/core/src/relations.ts`（风味池去重）、`packages/core/src/relations.spec.ts`（四项专项测试）、`apps/web/src/containers/Play.tsx`（不再把 notes 显示成「概率」日志行）、`apps/web/src/containers/Guide.tsx`、`DEVELOPMENT_PLAN.md`、`.人生模拟器词条总表.ref/build.py`（说明同步）；词条在 `packages/data/src/extensions.ts`（53803 / 53806 / 53825 与 77 条成就）。
