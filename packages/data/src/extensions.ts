@@ -540,7 +540,9 @@ export const extendedEvents: Event[] = [
         postEvent: '那一年你没病。',
     },
     // 比特币与彩票分开：彩票记得号码，立刻中奖；比特币记得会涨，先买进，
-    // 到 25 岁才涨、才加家境。买进本身不给钱，收益延后到 52955。
+    // 再过 7 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
+    // 改用 delay 按真实流逝年数计时，倒流清账本后自动重算——这才是时序联动的落点。
+    // 买进本身不给钱，收益延后到 52955。
     {
         id: 52954,
         event: '你记得比特币以后会涨。',
@@ -553,8 +555,9 @@ export const extendedEvents: Event[] = [
         id: 52955,
         event: '比特币涨了。',
         grade: 2,
-        include: 'EVT?[52954]&AGE>=25',
+        include: 'EVT?[52954]',
         exclude: 'EVT?[52955]',
+        delay: 7,
         effect: { MNY: 5 },
         postEvent: '你把比特币卖了。',
     },

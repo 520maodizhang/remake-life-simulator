@@ -47,7 +47,7 @@ export default function Guide() {
                         <dt>状态账本</dt>
                         <dd>本局的一组命名数字（F_ 开头），如『累计拿过几次冠军』。重开即清零。EVT 只能问『有没有触发过』，状态账本能问『有几次』。</dd>
                         <dt>时序</dt>
-                        <dd>控制『什么时候发生』。<code>delay</code> 让事件满足条件后再等 N 年才出现；<code>cooldown</code> 让同类事件触发后 N 年内不再来。都只在本局记账，重开清零。</dd>
+                        <dd>控制『什么时候发生』。<code>delay</code> 让事件满足条件后再等 N 年才出现；<code>cooldown</code> 让同类事件触发后 N 年内不再来。都只在本局记账，重开清零。时间倒流会把年龄拨回过去，此时时序账本也跟着重置——等待和冷却从倒流后的年龄重新算，就像真的回到过去重活一遍。</dd>
                     </dl>
                 </section>
 
@@ -97,6 +97,7 @@ export default function Guide() {
                                 <tr><td>setFlags 覆盖</td><td><code>{'{"setFlags":{"F_GLORY":0}}'}</code></td><td>覆盖赋值，先于 flags 增减生效，与属性 set / effect 同语义。</td></tr>
                                 <tr><td>delay 延迟</td><td><code>8</code></td><td>首次命中条件后等 N 年才进池；等待期不掷骰、不抽中。如宠物『它老了』取名 8 年后才出现。</td></tr>
                                 <tr><td>cooldown 冷却</td><td><code>5</code></td><td>真正触发后 N 年内不再进池，到期自动恢复。用于会重复发生的同类事件不要扎堆。</td></tr>
+                                <tr><td>倒流重置</td><td>自动</td><td>时间倒流（负年龄效果）第一次触发时，等待进度和冷却一起清零重算。同一个倒流事件只重置一次，避免反复清零让等待永远等不到。</td></tr>
                                 <tr><td>set 覆盖</td><td><code>{'{"set":{"INT":15}}'}</code></td><td>整体改写属性而非相加，特殊线才用。</td></tr>
                                 <tr><td>NoRandom</td><td>是 / 空</td><td>该事件不进随机池，只能被 branch 强制触发。</td></tr>
                                 <tr><td>postEvent</td><td>一段文字</td><td>主事件文字后立刻追加显示。</td></tr>
@@ -117,7 +118,7 @@ export default function Guide() {
                     <ol className="guide-flow">
                         <li><b>开局</b>：抽天赋（受稀有度、上限、盲盒影响），再把点数分到五项属性。天赋可能附带加成或替换效果。</li>
                         <li><b>每年</b>：引擎查当前年龄的事件池，过滤掉不满足前置、命中排除、或被屏蔽的事件；再过时序闸门（delay 未到年数、cooldown 冷却中的挡下，挡光了就看下一层，不判寿终）；然后 chanceGroup 同组共掷一次骰，其余写了 chance 的事件掷百分比（chanceStep 按历史失败次数累加），最后按权重抽一条。玩家不做选择。</li>
-                        <li><b>结算</b>：显示事件文字（含追加文本），施加属性变化，写入状态账本（flags 增减 / setFlags 覆盖）；命中 branch 则同年强制接上子事件，branch 条件可读已累积的 F_ 变量。</li>
+                        <li><b>结算</b>：显示事件文字（含追加文本），施加属性变化，写入状态账本（flags 增减 / setFlags 覆盖）；命中 branch 则同年强制接上子事件，branch 条件可读已累积的 F_ 变量。若这条事件让时间倒流（年龄减少），时序账本会一起清空，等待与冷却重算——但同一倒流事件只清一次。</li>
                         <li><b>成就</b>：在开局 / 过程中 / 总结 / 重开四个时机检查条件，满足就解锁。</li>
                         <li><b>结束</b>：寿命耗尽或触发死亡事件后进入总结，之后可重开、复活、时间倒流。</li>
                     </ol>

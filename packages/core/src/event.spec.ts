@@ -441,10 +441,11 @@ describe('比特币与彩票的收益时点（社区扩展 52951 / 52954 / 52955
         expect(check(52954, stateWith([11468], 18), profile)).toBe(true)
     })
 
-    test('比特币必须买过且满 25 岁才涨，涨了才加家境', () => {
-        expect(check(52955, stateWith([52954], 24), profile)).toBe(false)
-        expect(check(52955, stateWith([52954], 25), profile)).toBe(true)
+    test('比特币必须买过才涨，收益时点交给 delay 而非年龄硬卡', () => {
+        expect(check(52955, stateWith([52954], 24), profile)).toBe(true)
         expect(check(52955, stateWith([11468], 30), profile)).toBe(false)
+        // delay 在时序闸门判定，check 只看前置；字段本身由联动专项测试覆盖。
+        expect(events.get(52955)?.delay).toBe(7)
         expect(trigger(52955, stateWith([52954], 25), profile).state.props.current.money).toBe(5)
     })
 })
@@ -1620,6 +1621,19 @@ describe('通用状态账本 flags（结算规则变更）', () => {
     })
 })
 
+const withFakeEvents = (fakes: Event[], fn: () => void) => {
+    const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
+    try {
+        fakes.forEach(e => events.set(e.id, e))
+        fn()
+    } finally {
+        saved.forEach(([id, original]) => {
+            if (original) events.set(id, original)
+            else events.delete(id)
+        })
+    }
+}
+
 describe('时序机制 delay / cooldown', () => {
     const profile = {
         times: 0,
@@ -1633,18 +1647,6 @@ describe('时序机制 delay / cooldown', () => {
         }, [])
         s.props.current.age = age
         return s
-    }
-    const withFakeEvents = (fakes: Event[], fn: () => void) => {
-        const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
-        try {
-            fakes.forEach(e => events.set(e.id, e))
-            fn()
-        } finally {
-            saved.forEach(([id, original]) => {
-                if (original) events.set(id, original)
-                else events.delete(id)
-            })
-        }
     }
 
     test('delay 首次命中登记账本，满 N 年前不进池，到点放行；不同种子都守时', () => {
@@ -1768,5 +1770,104 @@ describe('时序机制 delay / cooldown', () => {
         const elder = events.get(52203)!
         expect(elder.delay).toBeGreaterThanOrEqual(1)
         expect(events.get(52201)?.delay).toBeUndefined()
+    })
+})
+
+describe('倒流重置时序账本（联动）', () => {
+    const baseState = (age: number) => {
+        const s = createState({
+            charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+        }, [])
+        s.props.current.age = age
+        s.props.highest.age = age
+        return s
+    }
+    const profile: ProfileState = {
+        times: 0, talents: new Set(), achievements: new Set(),
+        events: new Set(),
+    }
+
+    test('倒流首次触发清空时序账本，delay 等待进度回到过去重算', () => {
+        const fake: Event = { id: 999990, event: '倒流五年', grade: 0, effect: { AGE: -5 } }
+        withFakeEvents([fake], () => {
+            // 30 岁给另一个 delay 事件登记等待进度
+            let ledger: TimingLedger = new Map()
+            const waiting: Event = { id: 999991, event: '等三年', grade: 0, delay: 3 }
+            events.set(999991, waiting)
+            try {
+                ledger = gateEventTiming([[999991, 1]], baseState(30), ledger).ledger
+                expect(ledger.get(999991)?.firstHitAge).toBe(30)
+                // 触发倒流（首次）：账本清空
+                const rewound = trigger(999990, baseState(30), profile).state
+                expect(rewound.timeMemory.size).toBe(0)
+                expect(rewound.props.current.age).toBe(25)
+                // 倒流后 25 岁重新登记，28 岁才放行（而非原时间线的 33 岁）
+                const g25 = gateEventTiming([[999991, 1]], baseState(25), new Map(rewound.timeMemory))
+                expect(g25.ledger.get(999991)?.firstHitAge).toBe(25)
+                let l = g25.ledger
+                expect(gateEventTiming([[999991, 1]], baseState(27), l).candidates.length).toBe(0)
+                expect(gateEventTiming([[999991, 1]], baseState(28), l).candidates)
+                    .toEqual([[999991, 1]])
+            } finally {
+                events.delete(999991)
+            }
+        })
+    })
+
+    test('cooldown 冷却账也被倒流清掉：回到过去后冷却重算', () => {
+        const fake: Event = { id: 999992, event: '倒流', grade: 0, effect: { AGE: -10 } }
+        const cd: Event = { id: 999993, event: '冷却事件', grade: 0, cooldown: 5 }
+        withFakeEvents([fake, cd], () => {
+            let state = trigger(999993, baseState(40), profile).state
+            expect(state.timeMemory.get(999993)?.lastTriggerAge).toBe(40)
+            // 同一事件第二次触发（无 exclude）不应再清账本
+            const rewound = trigger(999992, state, profile).state
+            expect(rewound.timeMemory.size).toBe(0)
+            expect(rewound.props.current.age).toBe(30)
+            const g = gateEventTiming([[999993, 1]], baseState(30), new Map(rewound.timeMemory))
+            expect(g.candidates).toEqual([[999993, 1]])
+        })
+    })
+
+    test('倒流事件重复触发只清一次账本，不会永久清零', () => {
+        const fake: Event = { id: 999994, event: '可重复的倒流', grade: 0, effect: { AGE: -5 } }
+        withFakeEvents([fake], () => {
+            // 第一次：EVT 里没有，清账本
+            const first = trigger(999994, baseState(50), profile).state
+            expect(first.timeMemory.size).toBe(0)
+            // 之后登记一点时序账
+            const withMem = produce(first, draft => {
+                draft.timeMemory.set(999994, { firstHitAge: 45 })
+            })
+            // 第二次：EVT 里已有 999994，不再清
+            const second = trigger(999994, withMem, profile).state
+            expect(second.timeMemory.get(999994)?.firstHitAge).toBe(45)
+        })
+    })
+
+    test('正 AGE 与非年龄事件不触发重置：老词条零改动', () => {
+        const grow: Event = { id: 999995, event: '长大', grade: 0, effect: { AGE: 5 } }
+        const plain: Event = { id: 999996, event: '普通事件', grade: 0, effect: {} }
+        withFakeEvents([grow, plain], () => {
+            const withMem = produce(baseState(20), draft => {
+                draft.timeMemory.set(999991, { firstHitAge: 18 })
+            })
+            expect(trigger(999995, withMem, profile).state.timeMemory.get(999991)?.firstHitAge).toBe(18)
+            expect(trigger(999996, withMem, profile).state.timeMemory.get(999991)?.firstHitAge).toBe(18)
+        })
+    })
+
+    test('原版倒流事件确实是负 AGE，联动有真实入口', () => {
+        for (const id of [11468, 11469, 20390, 20409]) {
+            const e = events.get(id)!
+            expect((e.effect as { AGE?: number }).AGE).toBeLessThan(0)
+        }
+    })
+
+    test('比特币续篇 52955 用 delay 替掉 AGE 硬卡，倒流后按时序重算', () => {
+        const btc = events.get(52955)!
+        expect(btc.delay).toBe(7)
+        expect(btc.include).not.toContain('AGE')
+        expect(events.get(52954)?.include).toContain('AGE>=18')
     })
 })

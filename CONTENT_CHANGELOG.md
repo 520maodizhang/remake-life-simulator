@@ -2,6 +2,82 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 09:36 · 倒流重置时序账本：比特币收益改用 delay，倒流后按真实年数重算
+
+- 改动文件：`packages/core/src/event.ts`（触发层识别负 AGE 事件首次触发时清空 `timeMemory`）、`packages/core/src/event.spec.ts`（6 项倒流联动测试）；词条改动在 `packages/data/src/extensions.ts`。
+- 为什么：用户指出时间倒流与时序联动是"最有趣"的部分，且倒流后一切回到过去才真实。原实现里时序账本记绝对年龄，倒流把年龄拨回后，`delay` 等待进度与 `cooldown` 冷却会错乱（等待被拉长甚至永远等不到）。现改为：负 AGE 事件第一次触发时清空时序账本，所有时序从倒流后的年龄重新计时；同一倒流事件重复触发不再清账本（用 EVT 判"首次"），避免反复清零。原版四个倒流事件（11468/11469/20390/20409）都是负 AGE，天然成为入口，原版词条零改动。用户先质疑"宠物会老了→倒流→再老一次是串戏"，核实后确认不会：`52203` 的 `exclude: EVT?[52203]` 保证只触发一次，倒流不清 EVT，所以已老的宠物不会被再触发；该质疑促使方案从"单调年钟"改为更真实的"倒流重置"。
+- 配套词条改动：52955 把 `AGE>=25` 的年龄硬卡换成 `delay: 7`——原来倒流把年龄拨回后会等更久，现在按真实流逝年数计时，倒流清账本后自动重算。这是时序联动在倒流线上的真实落点，不是空机制。
+
+**改动前后原文（一字不改）**
+
+`packages/data/src/extensions.ts` — 52955 注释：
+- 改前：
+```
+    // 比特币与彩票分开：彩票记得号码，立刻中奖；比特币记得会涨，先买进，
+    // 到 25 岁才涨、才加家境。买进本身不给钱，收益延后到 52955。
+```
+- 改后：
+```
+    // 比特币与彩票分开：彩票记得号码，立刻中奖；比特币记得会涨，先买进，
+    // 再过 7 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
+    // 改用 delay 按真实流逝年数计时，倒流清账本后自动重算——这才是时序联动的落点。
+    // 买进本身不给钱，收益延后到 52955。
+```
+
+`packages/data/src/extensions.ts` — 事件 52955：
+- 改前：
+```
+    {
+        id: 52955,
+        event: '比特币涨了。',
+        grade: 2,
+        include: 'EVT?[52954]&AGE>=25',
+        exclude: 'EVT?[52955]',
+        effect: { MNY: 5 },
+        postEvent: '你把比特币卖了。',
+    },
+```
+- 改后：
+```
+    {
+        id: 52955,
+        event: '比特币涨了。',
+        grade: 2,
+        include: 'EVT?[52954]',
+        exclude: 'EVT?[52955]',
+        delay: 7,
+        effect: { MNY: 5 },
+        postEvent: '你把比特币卖了。',
+    },
+```
+
+`packages/core/src/event.ts` — trigger 开头：
+- 改前：
+```
+    const newState = produce(state, draft => {
+        draft.events.add(eventId)
+        // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
+        draft.chanceMemory?.delete(eventId)
+        // 时序：真正触发时登记年龄，供 cooldown 在之后 N 年内挡下同类事件。
+```
+- 改后：
+```
+    // 倒流联动：负 AGE 的事件第一次触发时，清空时序账本——
+    // 年龄被拨回过去，delay 的等待进度与 cooldown 的冷却也该回到过去重算。
+    // 用 EVT 判"首次"：倒流事件若重复触发（如 11468 无 exclude），第二次起不再清，
+    // 避免账本被反复清零导致等待中的 delay 永远等不到。不改任何原版词条。
+    const isFirstRewind =
+        effect?.AGE !== undefined &&
+        effect.AGE < 0 &&
+        !state.events.has(eventId)
+    const newState = produce(state, draft => {
+        draft.events.add(eventId)
+        // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
+        draft.chanceMemory?.delete(eventId)
+        if (isFirstRewind) draft.timeMemory?.clear()
+        // 时序：真正触发时登记年龄，供 cooldown 在之后 N 年内挡下同类事件。
+```
+
 ## 2026-12-11 09:18 · 时序机制 delay / cooldown：宠物线用显式延迟替掉压权重
 
 - 改动文件：`packages/data/src/event.types.ts`（新字段 `Event.delay` / `Event.cooldown`、`EventTimingMemory`、transformers）、`packages/core/src/timing.ts`（新时序闸门）、`packages/core/src/state.ts`（`GameState.timeMemory`）、`packages/core/src/event.ts`（触发时写 `lastTriggerAge`）、`packages/core/src/game.ts`（判定链接入时序闸门）、`packages/core/src/event.spec.ts`、`packages/data/src/data.spec.ts`；词条改动在 `packages/data/src/extensions.ts`。

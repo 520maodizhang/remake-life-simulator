@@ -1224,8 +1224,9 @@
       "id": 52955,
       "event": "比特币涨了。",
       "grade": 2,
-      "include": "EVT?[52954]&AGE>=25",
+      "include": "EVT?[52954]",
       "exclude": "EVT?[52955]",
+      "delay": 7,
       "effect": {
         "MNY": 5
       },

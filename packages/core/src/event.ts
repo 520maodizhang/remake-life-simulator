@@ -32,10 +32,19 @@ export function trigger(
 ): TriggerResult<Event['id']> {
     const event = events.get(eventId)!
     const { effect, branch } = event
+    // 倒流联动：负 AGE 的事件第一次触发时，清空时序账本——
+    // 年龄被拨回过去，delay 的等待进度与 cooldown 的冷却也该回到过去重算。
+    // 用 EVT 判"首次"：倒流事件若重复触发（如 11468 无 exclude），第二次起不再清，
+    // 避免账本被反复清零导致等待中的 delay 永远等不到。不改任何原版词条。
+    const isFirstRewind =
+        effect?.AGE !== undefined &&
+        effect.AGE < 0 &&
+        !state.events.has(eventId)
     const newState = produce(state, draft => {
         draft.events.add(eventId)
         // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
         draft.chanceMemory?.delete(eventId)
+        if (isFirstRewind) draft.timeMemory?.clear()
         // 时序：真正触发时登记年龄，供 cooldown 在之后 N 年内挡下同类事件。
         // 只影响写了 cooldown 的事件；不写则不碰账本。
         if (event.cooldown !== undefined) {
