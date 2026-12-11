@@ -120,6 +120,9 @@ export const extendedEvents: Event[] = [
      * 不设年龄上限：80 岁才走到"它老了"也算风味文本，不是 bug。
      * 10744/10745/10908/10909（猫狗意外死亡）先发生就不进续篇。
      * 四级节点靠 include 自动串成线，玩家不做选择。
+     * 52201 用概率化 v2 的累计概率：养了之后不是第二年就必定亲近，
+     * 而是每年 15% 起、每年 +15%、90% 封顶——"混熟了"得花几年，
+     * 总比一养就立刻写进人生强。触发后账本清零，后续四级链照旧。
      * 52203 的权重刻意低于 52204——它不是 bug，是用现有机制拖几年，
      * 让"它老了"不要紧跟在"取名字"第二年就出现。
      * -------------------------------------------------------------- */
@@ -129,6 +132,10 @@ export const extendedEvents: Event[] = [
         grade: 0,
         include: 'EVT?[10906,10907,11189,11190,11191,11192,11193,11194,11195,11225,10742,10743]',
         exclude: 'EVT?[52201]|EVT?[10744,10745,10908,10909]',
+        chance: 15,
+        chanceStep: 15,
+        chanceCap: 90,
+        chanceLabel: '养过小家伙',
     },
     { id: 52202, event: '你给它取了个名字，从此每天多了一件事。', grade: 1, include: 'EVT?[52201]', exclude: 'EVT?[52202]', effect: { SPR: 2 } },
     { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 } },
@@ -2011,6 +2018,46 @@ export const extendedEvents: Event[] = [
         postEvent: '新来的观众不知道你打过职业，你也不主动提。',
         effect: { MNY: 2, SPR: 1 },
     },
+    /* -------------------------------------------------------------- *
+     * 主播线的三种后续（53680~53682）· 概率化 v2 互斥组
+     * 全职之后走哪条不再按属性分叉，而是 35% 爆红 / 30% 恰饭 /
+     * 15% 悄悄退网，剩下 20% 什么都没发生。chanceGroup 让三条共掷
+     * 一次骰，不可能同一年同时走两条；不靠调权重碰概率，也不新增
+     * 玩家选择点。三条都挂 53663，属电竞主播线，不是散装随机事件。
+     * -------------------------------------------------------------- */
+    {
+        id: 53680,
+        event: '你熬夜剪的合集突然上了热门，弹幕刷到看不清。',
+        grade: 2,
+        include: 'EVT?[53663]&AGE>=30&AGE<65',
+        exclude: 'EVT?[53680,53681,53682]',
+        chance: 35,
+        chanceGroup: 'streamerAfter',
+        chanceLabel: '爆红',
+        effect: { MNY: 3, SPR: 2 },
+    },
+    {
+        id: 53681,
+        event: '品牌方找你念十秒钟口播，你发现恰饭比冲分轻松。',
+        grade: 1,
+        include: 'EVT?[53663]&AGE>=30&AGE<65',
+        exclude: 'EVT?[53680,53681,53682]',
+        chance: 30,
+        chanceGroup: 'streamerAfter',
+        chanceLabel: '恰饭',
+        effect: { MNY: 4, SPR: -1 },
+    },
+    {
+        id: 53682,
+        event: '你关掉摄像头，发现窗外天已经亮了，忽然不想再播了。',
+        grade: 1,
+        include: 'EVT?[53663]&AGE>=30&AGE<65',
+        exclude: 'EVT?[53680,53681,53682]',
+        chance: 15,
+        chanceGroup: 'streamerAfter',
+        chanceLabel: '退网',
+        effect: { MNY: -1, SPR: 2 },
+    },
     // 电竞线通用的教练线：不当主播的人去带队伍。
     // 53671 按属性自动分到青训/一队助教，不改变玩家选择点。
     {
@@ -2401,6 +2448,10 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53661, 10000],
     [53662, 8000],
     [53663, 6000],
+    // 三种主播结局的权重只用来和同年事件竞争；组内概率由 chanceGroup 决定。
+    [53680, 5000],
+    [53681, 5000],
+    [53682, 5000],
     [53670, 12000],
     [53673, 8000],
     [53674, 8000],
@@ -2517,4 +2568,6 @@ export const extendedAchievements: Achievement[] = [
     { id: 1035, name: '女首发', description: 'IVL 里只有你一个女选手', grade: 3, condition: 'EVT?[53633]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1036, name: '亚运金牌', description: '你说自己只是普通职业选手', grade: 3, condition: 'EVT?[53634]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 概率化 v2 互斥组的证据：三种主播后续任一走到都算，不区分是哪一条。
+    { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

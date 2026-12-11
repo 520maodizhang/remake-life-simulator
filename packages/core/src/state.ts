@@ -1,4 +1,4 @@
-import type { Achievement, Event, Talent } from '@remake/data'
+import type { Achievement, Event, EventChanceMemory, Talent } from '@remake/data'
 import { produce } from 'immer'
 import { sum, keys } from '@remake/vitex'
 
@@ -35,6 +35,8 @@ export interface GameState {
     events: Set<Event['id']> // 本局触发过的事件
     achievements: Set<Achievement['id']> // 本局达成的成就
     talentTriggers: Map<Talent['id'], number> // 本局天赋触发次数
+    /** 概率化 v2：每个事件的累计尝试账本，只在局内存在 */
+    chanceMemory: Map<Event['id'], EventChanceMemory>
 }
 
 /** 持久化存储的数据 */
@@ -59,6 +61,7 @@ export function createState(
         events: new Set(),
         achievements: new Set(),
         talentTriggers: new Map(),
+        chanceMemory: new Map(),
     }
 }
 
@@ -90,6 +93,12 @@ export interface FlatState {
     LIF: GameState['life']
     TLT: GameState['talents']
     EVT: GameState['events']
+    /** 概率化 v2：当前事件连续未触发的次数；非概率判定时为 0 */
+    TRIES: number
+    /** 概率化 v2：距当前事件上次判定的年数；从未判定时为 0 */
+    SINCE: number
+    /** 概率化 v2：上次判定是否通过；从未判定时为 0 */
+    LAST: number
 
     TMS: ProfileState['times']
     AEVT: ProfileState['events']
@@ -104,6 +113,8 @@ type FlatStateKey = keyof FlatState
 interface FlatTarget {
     game: GameState
     profile: ProfileState
+    /** 概率化 v2：gate 判定时的当前事件上下文，优先于通用映射 */
+    extra?: Partial<FlatState>
 }
 
 type FlatMapper<Key extends FlatStateKey> = (
@@ -132,6 +143,10 @@ const FlatMappers: { [Key in FlatStateKey]: FlatMapper<Key> } = {
     LIF: state => state.game.life,
     TLT: state => state.game.talents,
     EVT: state => state.game.events,
+    // 通用判定（条件检查、分支判定）没有"当前事件"上下文，给中性缺省值。
+    TRIES: () => 0,
+    SINCE: () => 0,
+    LAST: () => 0,
     TMS: state => state.profile.times,
     AEVT: state => state.profile.events,
     ATLT: state => state.profile.talents,
@@ -141,15 +156,21 @@ const FlatMappers: { [Key in FlatStateKey]: FlatMapper<Key> } = {
 
 export const SupportedFlatStateKeys = new Set(keys(FlatMappers))
 
-const flatStateHandle = {
-    get<Key extends FlatStateKey>(target: FlatTarget, prop: Key) {
-        return FlatMappers[prop]?.(target)
+const flatStateHandle: ProxyHandler<FlatTarget> = {
+    get(target, prop) {
+        const key = prop as FlatStateKey
+        if (target.extra && key in target.extra) return target.extra[key]
+        return FlatMappers[key]?.(target)
     },
     set: () => true,
 }
 
-export function createFlatState(game: GameState, profile: ProfileState) {
-    return new Proxy({ game, profile }, flatStateHandle) as unknown as FlatState
+export function createFlatState(
+    game: GameState,
+    profile: ProfileState,
+    extra?: Partial<FlatState>,
+) {
+    return new Proxy({ game, profile, extra }, flatStateHandle) as unknown as FlatState
 }
 
 export function propsEffect(hlp: HLProperties, effect: Partial<Properties>) {

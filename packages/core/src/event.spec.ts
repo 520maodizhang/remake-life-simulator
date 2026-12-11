@@ -1,9 +1,9 @@
 import { expect, test, describe } from 'bun:test'
-import { achievements, events, type Event } from '@remake/data'
+import { achievements, ages, events, type Event } from '@remake/data'
 import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger, check } from './event'
-import { gateEventChance, rollChance, chanceNote } from './chance'
+import { gateEventChance, rollChance, chanceNote, type ChanceLedger } from './chance'
 import { next } from './game'
 import { replacement } from './talent'
 import { enableMapSet, produce } from 'immer'
@@ -1258,5 +1258,208 @@ describe('概率化 v1（结算规则变更）', () => {
             charm: 2, intelligence: 2, strength: 2, money: 2, spirit: 5,
         }, [])
         expect(() => next(state, profile, seedRandom('main'), throwingRng)).not.toThrow()
+    })
+})
+
+describe('概率化 v2（累计概率 / 状态记忆 / 互斥组）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set<number>(),
+        achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const baseState = () => createState({
+        charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+    }, [])
+    const withFakeEvents = (fakes: Event[], fn: () => void) => {
+        const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
+        try {
+            fakes.forEach(e => events.set(e.id, e))
+            fn()
+        } finally {
+            saved.forEach(([id, original]) => {
+                if (original) events.set(id, original)
+                else events.delete(id)
+            })
+        }
+    }
+    const alwaysFail = () => 99
+    const alwaysPass = () => 0
+    const throwingRng = () => {
+        throw new Error('老词条不应该消耗概率随机流')
+    }
+
+    test('chanceStep 逐年递增，chanceCap 封顶，触发后账本清零', () => {
+        const fake: Event = {
+            id: 999931, event: '累计测试', grade: 0,
+            chance: 10, chanceStep: 20, chanceCap: 100, chanceLabel: '年年等',
+        }
+        withFakeEvents([fake], () => {
+            let ledger: ChanceLedger = new Map()
+            for (let year = 1; year <= 5; year++) {
+                const state = produce(baseState(), draft => {
+                    draft.props.current.age = year - 1
+                })
+                const gated = gateEventChance(
+                    [[999931, 1]], state, profile, alwaysFail, ledger,
+                )
+                ledger = gated.ledger
+                expect(gated.candidates.length).toBe(0)
+                expect(ledger.get(999931)?.tries).toBe(year)
+                expect(gated.rolls.get(999931)?.chance).toBe(
+                    year === 5 ? 90 : 10 + 20 * (year - 1),
+                )
+            }
+            const sixth = produce(baseState(), draft => {
+                draft.props.current.age = 5
+            })
+            const noteGate = gateEventChance([[999931, 1]], sixth, profile, alwaysFail, ledger)
+            expect(chanceNote(noteGate.rolls.get(999931)!))
+                .toContain('第 6 次判定（每年 +20%）')
+            // 第 6 年封顶 100%，不掷骰直接进池；真正触发后账本清零
+            const final = gateEventChance(
+                [[999931, 1]], sixth, profile, throwingRng, noteGate.ledger,
+            )
+            expect(final.candidates).toEqual([[999931, 1]])
+            const withLedger = produce(sixth, draft => {
+                draft.chanceMemory = final.ledger
+            })
+            expect(trigger(999931, withLedger, profile).state.chanceMemory.has(999931)).toBe(false)
+        })
+    })
+
+    test('chanceBy 能读 TRIES / SINCE，跨事件记忆可按条件改概率', () => {
+        const fake: Event = {
+            id: 999932, event: '记忆测试', grade: 0,
+            chanceBy: [
+                { condition: 'TRIES>=2', chance: 80, chanceLabel: '试过两次' },
+                { condition: 'SINCE>=5', chance: 50, chanceLabel: '等了五年' },
+            ],
+        }
+        withFakeEvents([fake], () => {
+            let ledger: ChanceLedger = new Map()
+            let year = 0
+            const read = () => {
+                const state = produce(baseState(), draft => {
+                    draft.props.current.age = year++
+                })
+                const gated = gateEventChance(
+                    [[999932, 1]], state, profile, alwaysFail, ledger,
+                )
+                ledger = gated.ledger
+                return gated.rolls.get(999932)!
+            }
+            expect(read().chance).toBe(100) // 首次 TRIES=0、SINCE=0，两条规则都不命中
+            expect(read().chance).toBe(100) // 第二次仍不命中
+            const third = read()
+            expect(third.chance).toBe(80) // 第三次 TRIES>=2 命中
+            expect(third.condition).toBe('试过两次')
+        })
+        // SINCE 用手工账本验证：上次判定在 5 年前，TRIES 仍不足 2
+        const aged = produce(baseState(), draft => {
+            draft.props.current.age = 10
+        })
+        const ledger: ChanceLedger = new Map([[999932, {
+            tries: 1, lastAge: 5, firstAge: 5, lastPassed: 0,
+        }]])
+        withFakeEvents([fake], () => {
+            const gated = gateEventChance([[999932, 1]], aged, profile, alwaysFail, ledger)
+            expect(gated.rolls.get(999932)?.chance).toBe(50)
+            expect(gated.rolls.get(999932)?.condition).toBe('等了五年')
+        })
+    })
+
+    test('互斥组一次掷骰，组内最多一条进池，概率守恒且可留出空档', () => {
+        const fakes: Event[] = [
+            { id: 999940, event: '甲', grade: 0, chance: 30, chanceGroup: '结局', chanceLabel: '甲路' },
+            { id: 999941, event: '乙', grade: 0, chance: 20, chanceGroup: '结局', chanceLabel: '乙路' },
+            { id: 999942, event: '丙', grade: 0, chance: 10, chanceGroup: '结局', chanceLabel: '丙路' },
+        ]
+        withFakeEvents(fakes, () => {
+            const rng = seedRandom('group-v2')
+            const counts = [0, 0, 0]
+            const ids = fakes.map(f => f.id)
+            for (let i = 0; i < 2000; i++) {
+                const gated = gateEventChance(
+                    ids.map(id => [id, 1] as [number, number]),
+                    baseState(), profile, rng,
+                )
+                expect(gated.candidates.length).toBeLessThanOrEqual(1)
+                const picked = gated.candidates[0]
+                if (picked) counts[ids.indexOf(picked[0])]++
+            }
+            // 30% / 20% / 10%，剩下 40% 什么都不发生
+            expect(counts[0]).toBeGreaterThan(540)
+            expect(counts[0]).toBeLessThan(660)
+            expect(counts[1]).toBeGreaterThan(340)
+            expect(counts[1]).toBeLessThan(460)
+            expect(counts[2]).toBeGreaterThan(140)
+            expect(counts[2]).toBeLessThan(260)
+        })
+    })
+
+    test('v2 概率流可复现；老词条仍不记账、不消耗随机流', () => {
+        const sample = (seed: string) => {
+            const rng = seedRandom(seed)
+            return Array.from({ length: 60 }, (_, i) =>
+                gateEventChance([[999950, 1]], baseState(), profile, rng).candidates.length,
+            )
+        }
+        withFakeEvents([{ id: 999950, event: '复现', grade: 0, chance: 35 }], () => {
+            expect(sample('chance-v2-seed')).toEqual(sample('chance-v2-seed'))
+            const ledger = gateEventChance(
+                [[999950, 1]], baseState(), profile, alwaysFail,
+            ).ledger
+            expect(ledger.size).toBe(1) // 写了 chance 才会记账
+        })
+        withFakeEvents([{ id: 999951, event: '老词条', grade: 0 }], () => {
+            const gated = gateEventChance(
+                [[999951, 1]], baseState(), profile, throwingRng,
+            )
+            expect(gated.candidates).toEqual([[999951, 1]])
+            expect(gated.ledger.size).toBe(0)
+            expect(gated.rolls.size).toBe(0)
+        })
+    })
+
+    test('next() 跨年累计：连续失败后封顶触发，触发那年账本清空', () => {
+        const fake: Event = {
+            id: 999960, event: '跨年累计', grade: 0,
+            chance: 10, chanceStep: 30, chanceCap: 100,
+        }
+        const pools = Array.from(ages.values()).map(
+            age => (age.event as any[])[0] as any[],
+        )
+        withFakeEvents([fake], () => {
+            pools.forEach(pool => pool.unshift([999960, 9999999]))
+            try {
+                let state = baseState()
+                const tries: (number | undefined)[] = []
+                for (let year = 0; year < 4; year++) {
+                    const result = next(state, profile, alwaysPass, alwaysFail)
+                    tries.push(result.state.chanceMemory.get(999960)?.tries)
+                    state = result.state
+                }
+                expect(tries).toEqual([1, 2, 3, undefined])
+            } finally {
+                pools.forEach(pool => pool.shift())
+            }
+        })
+    })
+
+    test('实际词条用上 v2：宠物线累计概率、主播线三结局互斥组', () => {
+        const pet = events.get(52201)!
+        expect(pet.chance).toBe(15)
+        expect(pet.chanceStep).toBe(15)
+        expect(pet.chanceCap).toBe(90)
+        const endings = [53680, 53681, 53682].map(id => events.get(id)!)
+        for (const ending of endings) {
+            expect(events.get(53663)).toBeDefined()
+            expect(ending.include).toContain('EVT?[53663]')
+            expect(ending.chanceGroup).toBe('streamerAfter')
+        }
+        expect(endings.map(e => e.chance)).toEqual([35, 30, 15])
+        expect(achievements.get(1038)?.condition)
+            .toBe('EVT?[53680,53681,53682]')
     })
 })

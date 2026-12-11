@@ -31,6 +31,19 @@ export type EventEffect = {
     }
 }
 
+/**
+ * 概率化 v2：局内事件尝试账本。
+ * tries = 连续未真正触发的次数（进池但没被抽中也算），触发后清零。
+ * 只存在本局 GameState，不写进跨局 ProfileState。
+ */
+export type EventChanceMemory = {
+    readonly tries: number
+    readonly lastAge: number
+    readonly firstAge: number
+    /** 上次百分比判定是否通过；0/1 */
+    readonly lastPassed: number
+}
+
 /** 概率化 v1：条件不同则用不同百分比 */
 export type EventChanceRule = {
     /** 该规则生效的条件 */
@@ -79,6 +92,20 @@ export type Event = {
     readonly chanceBy?: readonly EventChanceRule[]
     /** 日志里替代条件串的人话，可省略 */
     readonly chanceLabel?: string
+    /**
+     * 概率化 v2：每次未真正触发后，下一次判定的百分比增量。
+     * 例：chance=5, chanceStep=5 → 第 1 年 5%、第 2 年 10%……直到触发清零。
+     * 不填等于不累计，行为与 v1 完全一致。
+     */
+    readonly chanceStep?: number
+    /** 累计概率的上限，默认 100；仅在写了 chanceStep 时生效 */
+    readonly chanceCap?: number
+    /**
+     * 概率化 v2：互斥概率组名。同组事件共掷一次骰，chance 作为组内份额，
+     * 份额总和不足 100 时剩余概率为「什么都没发生」；超过 100 按比例归一化。
+     * 不填的事件仍走 v1 的独立判定。
+     */
+    readonly chanceGroup?: string
     /** 是否需要格式化 */
     readonly format?: boolean
 }
@@ -113,6 +140,20 @@ export const transformers = {
         const n = Number(val)
         if (Number.isNaN(n) || n < 0 || n > 100)
             throw new Error(`Invalid chance: ${val}`)
+        return n
+    },
+    chanceStep: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const n = Number(val)
+        if (Number.isNaN(n) || n < 0 || n > 100)
+            throw new Error(`Invalid chanceStep: ${val}`)
+        return n
+    },
+    chanceCap: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const n = Number(val)
+        if (Number.isNaN(n) || n < 0 || n > 100)
+            throw new Error(`Invalid chanceCap: ${val}`)
         return n
     },
     chanceBy: (val: any) => {

@@ -2,6 +2,144 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 08:25 · 概率化 v2：累计概率 / 局内状态记忆 / 互斥概率组
+
+- 改动文件：`packages/data/src/event.types.ts`、`packages/core/src/state.ts`、`packages/core/src/chance.ts`、`packages/core/src/event.ts`、`packages/core/src/game.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/event.spec.ts`；文档同步 `apps/web/src/containers/Guide.tsx`、工作区《人生模拟器词条总表.xlsx》与 `.人生模拟器词条总表.ref/build.py`、`DEVELOPMENT_PLAN.md`。
+- 为什么：用户原话「v2也做，继续深挖概率层，一个随机模拟游戏没有概率真是笑话」。v1 只做了单次百分比闸门，且**没有任何一条词条实际使用**；v2 补齐每年累计概率、局内尝试账本、互斥概率组，并把它们落进真实剧情。所有新字段缺省等于 v1 行为，原版词条零改动，不新增玩家决策点；概率骰子仍走独立的 `:chance` 流，账本只存在本局。
+- 改动前原文（`event.types.ts`，v1 字段之后）：
+  ```
+  /** 分支路线 */
+  export type EventBranch = {
+  ```
+  ```
+      /** 日志里替代条件串的人话，可省略 */
+      readonly chanceLabel?: string
+      /** 是否需要格式化 */
+      readonly format?: boolean
+  ```
+- 改动后原文（`event.types.ts`）：
+  ```
+  /**
+   * 概率化 v2：局内事件尝试账本。
+   * tries = 连续未真正触发的次数（进池但没被抽中也算），触发后清零。
+   * 只存在本局 GameState，不写进跨局 ProfileState。
+   */
+  export type EventChanceMemory = {
+      readonly tries: number
+      readonly lastAge: number
+      readonly firstAge: number
+      /** 上次百分比判定是否通过；0/1 */
+      readonly lastPassed: number
+  }
+  ```
+  ```
+      /**
+       * 概率化 v2：每次未真正触发后，下一次判定的百分比增量。
+       * 例：chance=5, chanceStep=5 → 第 1 年 5%、第 2 年 10%……直到触发清零。
+       * 不填等于不累计，行为与 v1 完全一致。
+       */
+      readonly chanceStep?: number
+      /** 累计概率的上限，默认 100；仅在写了 chanceStep 时生效 */
+      readonly chanceCap?: number
+      /**
+       * 概率化 v2：互斥概率组名。同组事件共掷一次骰，chance 作为组内份额，
+       * 份额总和不足 100 时剩余概率为「什么都没发生」；超过 100 按比例归一化。
+       * 不填的事件仍走 v1 的独立判定。
+       */
+      readonly chanceGroup?: string
+  ```
+
+## 2026-12-11 08:25 · 概率化 v2 首次落地到词条（宠物线 + 主播结局组）
+
+- 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`。
+- 为什么：v1 上线后词条表里没有一条使用概率字段，"随机模拟游戏"里看不到概率。按用户要求把机制用起来：宠物入口改为逐年累加，主播线加三条互斥结局。原版词条零改动，不新增玩家选择点。
+- 改动前原文（`extensions.ts` 52201）：
+  ```
+      {
+          id: 52201,
+          event: '你养的小家伙终于肯在你面前吃东西了。',
+          grade: 0,
+          include: 'EVT?[10906,10907,11189,11190,11191,11192,11193,11194,11195,11225,10742,10743]',
+          exclude: 'EVT?[52201]|EVT?[10744,10745,10908,10909]',
+      },
+  ```
+- 改动后原文（`extensions.ts` 52201）：
+  ```
+      {
+          id: 52201,
+          event: '你养的小家伙终于肯在你面前吃东西了。',
+          grade: 0,
+          include: 'EVT?[10906,10907,11189,11190,11191,11192,11193,11194,11195,11225,10742,10743]',
+          exclude: 'EVT?[52201]|EVT?[10744,10745,10908,10909]',
+          chance: 15,
+          chanceStep: 15,
+          chanceCap: 90,
+          chanceLabel: '养过小家伙',
+      },
+  ```
+- 改动前原文（`extensions.ts`：53663 之后直接是教练线注释；权重表无 53680~53682；成就表止于 1037）：
+  ```
+      // 电竞线通用的教练线：不当主播的人去带队伍。
+  ```
+  ```
+      [53663, 6000],
+      [53670, 12000],
+  ```
+  ```
+      { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ]
+  ```
+- 改动后原文（`extensions.ts` 新增事件 / 权重 / 成就）：
+  ```
+      {
+          id: 53680,
+          event: '你熬夜剪的合集突然上了热门，弹幕刷到看不清。',
+          grade: 2,
+          include: 'EVT?[53663]&AGE>=30&AGE<65',
+          exclude: 'EVT?[53680,53681,53682]',
+          chance: 35,
+          chanceGroup: 'streamerAfter',
+          chanceLabel: '爆红',
+          effect: { MNY: 3, SPR: 2 },
+      },
+      {
+          id: 53681,
+          event: '品牌方找你念十秒钟口播，你发现恰饭比冲分轻松。',
+          grade: 1,
+          include: 'EVT?[53663]&AGE>=30&AGE<65',
+          exclude: 'EVT?[53680,53681,53682]',
+          chance: 30,
+          chanceGroup: 'streamerAfter',
+          chanceLabel: '恰饭',
+          effect: { MNY: 4, SPR: -1 },
+      },
+      {
+          id: 53682,
+          event: '你关掉摄像头，发现窗外天已经亮了，忽然不想再播了。',
+          grade: 1,
+          include: 'EVT?[53663]&AGE>=30&AGE<65',
+          exclude: 'EVT?[53680,53681,53682]',
+          chance: 15,
+          chanceGroup: 'streamerAfter',
+          chanceLabel: '退网',
+          effect: { MNY: -1, SPR: 2 },
+      },
+  ```
+  ```
+      [53663, 6000],
+      // 三种主播结局的权重只用来和同年事件竞争；组内概率由 chanceGroup 决定。
+      [53680, 5000],
+      [53681, 5000],
+      [53682, 5000],
+      [53670, 12000],
+  ```
+  ```
+      { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+      // 概率化 v2 互斥组的证据：三种主播后续任一走到都算，不区分是哪一条。
+      { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ]
+  ```
+
 ## 2026-12-11 08:15 · 概率化 v1：事件字段结构扩展（未改任何词条正文）
 
 - 改动文件：`packages/data/src/event.types.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/chance.ts`、`packages/core/src/event.ts`、`packages/core/src/game.ts`、`packages/hooks/src/seed.ts`、`packages/hooks/src/play.ts`、`apps/web/src/containers/Play.tsx`、`Guide.tsx`。

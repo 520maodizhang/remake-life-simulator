@@ -71,12 +71,22 @@ export function next(
     const events = ageEvents?.event ?? []
     let event: Event['id'] | null = null
     const notes: string[] = []
+    let gatedLedger = tr.state.chanceMemory
     for (const level of events) {
         const filtered = level.filter(([e]) => ec(e, tr.state, profile))
         if (filtered.length < 1) continue
-        const gated = gateEventChance(filtered, tr.state, profile, chanceRng)
+        const gated = gateEventChance(
+            filtered,
+            tr.state,
+            profile,
+            chanceRng,
+            gatedLedger,
+        )
+        gatedLedger = gated.ledger
         const picked = pickWeight(gated.candidates, rng)
         if (picked !== null) {
+            // v2：真正抽中才算发生，账本清零；只是进池没抽中仍继续累计。
+            gated.ledger.delete(picked)
             const roll = gated.rolls.get(picked)
             if (roll) notes.push(chanceNote(roll, true))
             event = picked
@@ -89,7 +99,11 @@ export function next(
     // 年龄越界（如复活后超过 500 岁）或该年龄所有事件都被条件过滤掉时，
     // 不再抛错中断整局，而是生成寿终事件并让生命归零，走正常结算流程。
     if (event === null) event = EXHAUSTED_EVENT
-    const er = etr(event, tr.state, profile, chanceRng)
+    // v2：把更新后的概率账本带进结算，trigger 里会清掉真正触发的事件。
+    const withLedger = produce(tr.state, draft => {
+        draft.chanceMemory = gatedLedger
+    })
+    const er = etr(event, withLedger, profile, chanceRng)
     notes.push(...(er.notes ?? []))
     const finalNotes = notes.length ? notes : undefined
     if (event === EXHAUSTED_EVENT) {

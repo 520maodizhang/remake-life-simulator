@@ -12,13 +12,21 @@ const SUPPORTED_KEYS = new Set([
     'AGE', 'CHR', 'INT', 'STR', 'MNY', 'SPR',
     'HAGE', 'HCHR', 'HINT', 'HSTR', 'HMNY', 'HSPR',
     'LAGE', 'LCHR', 'LINT', 'LSTR', 'LMNY', 'LSPR',
-    'LIF', 'TLT', 'EVT', 'TMS', 'AEVT', 'ATLT', 'AACH', 'SUM',
+    'LIF', 'TLT', 'EVT', 'TRIES', 'SINCE', 'LAST',
+    'TMS', 'AEVT', 'ATLT', 'AACH', 'SUM',
 ])
 
 const checkChance = (value: number | undefined, source: string, issues: string[]) => {
     if (value === undefined) return
     if (!Number.isInteger(value) || value < 0 || value > 100)
         issues.push(`${source}: chance 必须是 0~100 的整数 [${value}]`)
+}
+
+const checkV2 = (e: { chanceStep?: number; chanceCap?: number; chanceGroup?: string }, source: string, issues: string[]) => {
+    checkChance(e.chanceStep, `${source} chanceStep`, issues)
+    checkChance(e.chanceCap, `${source} chanceCap`, issues)
+    if (e.chanceGroup !== undefined && (typeof e.chanceGroup !== 'string' || !e.chanceGroup.trim()))
+        issues.push(`${source}: chanceGroup 必须是非空字符串 [${e.chanceGroup}]`)
 }
 
 describe('data 完整性', () => {
@@ -63,6 +71,7 @@ describe('data 完整性', () => {
             check(e.include, `event ${id} include`)
             check(e.exclude, `event ${id} exclude`)
             checkChance(e.chance, `event ${id} chance`, issues)
+            checkV2(e, `event ${id}`, issues)
             e.chanceBy?.forEach(r => {
                 check(r.condition, `event ${id} chanceBy`)
                 checkChance(r.chance, `event ${id} chanceBy chance`, issues)
@@ -109,6 +118,7 @@ describe('data 完整性', () => {
                     issues.push(`扩展事件 ${e.id}: ${issue.reason} [${c}]`)
             }
             checkChance(e.chance, `扩展事件 ${e.id} chance`, issues)
+            checkV2(e, `扩展事件 ${e.id}`, issues)
             for (const r of e.chanceBy ?? []) {
                 for (const issue of validateCondition(r.condition, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id} chanceBy: ${issue.reason} [${r.condition}]`)

@@ -33,6 +33,8 @@ export function trigger(
     const { effect, branch } = events.get(eventId)!
     const newState = produce(state, draft => {
         draft.events.add(eventId)
+        // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
+        draft.chanceMemory?.delete(eventId)
         if (!effect) return
         if (effect.LIF) draft.life += effect.LIF
         const pe: Partial<Properties> = {}

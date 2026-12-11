@@ -614,7 +614,11 @@
       "event": "你养的小家伙终于肯在你面前吃东西了。",
       "grade": 0,
       "include": "EVT?[10906,10907,11189,11190,11191,11192,11193,11194,11195,11225,10742,10743]",
-      "exclude": "EVT?[52201]|EVT?[10744,10745,10908,10909]"
+      "exclude": "EVT?[52201]|EVT?[10744,10745,10908,10909]",
+      "chance": 15,
+      "chanceStep": 15,
+      "chanceCap": 90,
+      "chanceLabel": "养过小家伙"
     },
     {
       "id": 52202,
@@ -3108,6 +3112,48 @@
       "effect": {
         "MNY": 2,
         "SPR": 1
+      }
+    },
+    {
+      "id": 53680,
+      "event": "你熬夜剪的合集突然上了热门，弹幕刷到看不清。",
+      "grade": 2,
+      "include": "EVT?[53663]&AGE>=30&AGE<65",
+      "exclude": "EVT?[53680,53681,53682]",
+      "chance": 35,
+      "chanceGroup": "streamerAfter",
+      "chanceLabel": "爆红",
+      "effect": {
+        "MNY": 3,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53681,
+      "event": "品牌方找你念十秒钟口播，你发现恰饭比冲分轻松。",
+      "grade": 1,
+      "include": "EVT?[53663]&AGE>=30&AGE<65",
+      "exclude": "EVT?[53680,53681,53682]",
+      "chance": 30,
+      "chanceGroup": "streamerAfter",
+      "chanceLabel": "恰饭",
+      "effect": {
+        "MNY": 4,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53682,
+      "event": "你关掉摄像头，发现窗外天已经亮了，忽然不想再播了。",
+      "grade": 1,
+      "include": "EVT?[53663]&AGE>=30&AGE<65",
+      "exclude": "EVT?[53680,53681,53682]",
+      "chance": 15,
+      "chanceGroup": "streamerAfter",
+      "chanceLabel": "退网",
+      "effect": {
+        "MNY": -1,
+        "SPR": 2
       }
     },
     {
