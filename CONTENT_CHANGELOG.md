@@ -1,3 +1,778 @@
+## 2026-12-11 12:10 · 风味去重 / 隐藏概率提示 / 家境门槛 / 成就文案学原版
+
+- 改了哪些文件：`packages/core/src/relations.ts`（风味池去重）、`packages/core/src/relations.spec.ts`（四项专项测试）、`apps/web/src/containers/Play.tsx`（不再把 notes 显示成「概率」日志行）、`apps/web/src/containers/Guide.tsx`、`DEVELOPMENT_PLAN.md`、`.人生模拟器词条总表.ref/build.py`（说明同步）；词条在 `packages/data/src/extensions.ts`（53803 / 53806 / 53825 与 77 条成就）。
+- 为什么：用户明确四点——①「风味出现过一次就不要出现了，特别是像买了车，还有家里省吃俭用」；②「概率文本谁让你显示出来的，学原版不好吗」；③「省吃俭用，你不检测家境吗，你财富这么高省啥吃用呀，注意和数值还有其他线的联动和冲突」；④「成就名和成就描述越来越敷衍，完全就是抄的文本，你能学学人家原版吗」。
+- 处理方式：① 风味池进池前按 EVT 过滤已触发过的风味事件，一生一次，引擎统一保证（含以后新增风味）；概率文本仍留在引擎 notes 供测试/开发者查看，但玩家日志只念事件文字，与原版一致；③ 只给自创风味补条件，原版词条一字未动；④ 对照原版 165 条成就「短名 + 简短结果描述」的写法，重写 77 条自创成就，ID / 条件 / 稀有度 / 隐藏标记一律不动，红传承线点名的写实词汇保留。
+
+**改动前原文 / 改动后原文（事件条件，一字不改）**
+
+`packages/data/src/extensions.ts` — 53803：
+- 改前：
+```
+    {
+        id: 53803, event: '家里省吃俭用，供你读书。', grade: 2,
+        include: `AGE>=12&AGE<22&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { INT: 1, SPR: 1, flags: { F_REL_PARENT: 1 } },
+        postEvent: '母亲说，砸锅卖铁也供你。',
+    },
+```
+- 改后：
+```
+    {
+        id: 53803, event: '家里省吃俭用，供你读书。', grade: 2,
+        // 只有家境不宽裕才谈得上省吃俭用；有钱人家不会突然开始砸锅卖铁。
+        include: `AGE>=12&AGE<22&MNY<3&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { INT: 1, SPR: 1, flags: { F_REL_PARENT: 1 } },
+        postEvent: '母亲说，砸锅卖铁也供你。',
+    },
+```
+
+`packages/data/src/extensions.ts` — 53806（补上父母死亡停轨；遗产另由 53808 接）：
+- 改前：
+```
+    {
+        id: 53806, event: '你给父母买了套带电梯的房子。', grade: 2,
+        include: 'AGE>=35&AGE<70&MNY>=5',
+        flavor: 'parent', flavorContact: true,
+        effect: { MNY: -3, SPR: 2, flags: { F_REL_PARENT: 2 } },
+        postEvent: '父亲嘴上说乱花钱，钥匙却收得很快。',
+    },
+```
+- 改后：
+```
+    {
+        id: 53806, event: '你给父母买了套带电梯的房子。', grade: 2,
+        // 父母已走就停止上轨日常；遗产另由 53808 接，不会串戏。
+        include: `AGE>=35&AGE<70&MNY>=5&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { MNY: -3, SPR: 2, flags: { F_REL_PARENT: 2 } },
+        postEvent: '父亲嘴上说乱花钱，钥匙却收得很快。',
+    },
+```
+
+`packages/data/src/extensions.ts` — 53825（家徒四壁时不包大红包）：
+- 改前：
+```
+    {
+        id: 53825, event: '兄弟姐妹结婚了，你包了个大红包。', grade: 1,
+        include: 'AGE>=25&EVT?[10012,10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { MNY: -1, SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '宴席上，你们聊起小时候的事。',
+    },
+```
+- 改后：
+```
+    {
+        id: 53825, event: '兄弟姐妹结婚了，你包了个大红包。', grade: 1,
+        // 家徒四壁时包不起大红包，留给手头有余的人。
+        include: 'AGE>=25&MNY>=1&EVT?[10012,10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { MNY: -1, SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '宴席上，你们聊起小时候的事。',
+    },
+```
+
+**改动前原文 / 改动后原文（77 条成就，逐条贴全行）**
+
+- **938**
+  改前：
+  ```
+  { id: 938, name: '天才少年', description: '被叫去办公室做一份不属于这个年级的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **939**
+  改前：
+  ```
+  { id: 939, name: '保送', description: '省一等奖贴在走廊最显眼的那面墙上', grade: 2, condition: 'EVT?[52302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 939, name: '保送', description: '拿了省一等奖', grade: 2, condition: 'EVT?[52302]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **940**
+  改前：
+  ```
+  { id: 940, name: '清华', description: '报到那天，在校门口站了很久', grade: 3, condition: 'EVT?[52313]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 940, name: '清华', description: '到清华报到了', grade: 3, condition: 'EVT?[52313]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **949**
+  改前：
+  ```
+  { id: 949, name: '上天', description: '发射那天，家里人挤在电视机前，谁都没说话', grade: 3, condition: 'EVT?[52712]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 949, name: '上天', description: '把人送上了天', grade: 3, condition: 'EVT?[52712]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **951**
+  改前：
+  ```
+  { id: 951, name: '停飞', description: '体检报告上写着脊柱的问题', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 951, name: '停飞', description: '体检没过，停飞了', grade: 1, condition: 'EVT?[52714]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **952**
+  改前：
+  ```
+  { id: 952, name: '借尸还魂', description: '奖杯里那位瑞典人没打招呼就住了进来', grade: 3, condition: 'EVT?[52720]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 952, name: '借尸还魂', description: '瑞典人借尸还魂', grade: 3, condition: 'EVT?[52720]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **953**
+  改前：
+  ```
+  { id: 953, name: '火药味', description: '把诺贝尔奖章吃了，从此打嗝都带硝烟', grade: 2, condition: 'EVT?[52721]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 953, name: '火药味', description: '吞下诺贝尔奖章', grade: 2, condition: 'EVT?[52721]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **956**
+  改前：
+  ```
+  { id: 956, name: '诺贝尔飞升', description: '一个十九世纪的瑞典人，成了仙', grade: 3, condition: '(EVT?[52721])&(EVT?[10409,40050])', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 956, name: '诺贝尔飞升', description: '瑞典人借你飞升', grade: 3, condition: '(EVT?[52721])&(EVT?[10409,40050])', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **957**
+  改前：
+  ```
+  { id: 957, name: '爆炸就是艺术', description: '炸死一个筑基修士，搜走他的财物', grade: 2, condition: 'EVT?[52724]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 957, name: '爆炸就是艺术', description: '炸修士后搜走财物', grade: 2, condition: 'EVT?[52724]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **958**
+  改前：
+  ```
+  { id: 958, name: '诈尸', description: '你复活了，他们吓了一跳', grade: 2, condition: 'EVT?[52730,52731,52732,52733,52735,52736,52737]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 958, name: '诈尸', description: '复活吓了一跳', grade: 2, condition: 'EVT?[52730,52731,52732,52733,52735,52736,52737]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **960**
+  改前：
+  ```
+  { id: 960, name: '教子有方', description: '孩子的成绩慢慢跟了上来', grade: 1, condition: 'EVT?[52801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 960, name: '教子有方', description: '孩子成绩跟上了', grade: 1, condition: 'EVT?[52801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **961**
+  改前：
+  ```
+  { id: 961, name: '望子成龙', description: '家里不宽裕，钱都花在孩子的功课上', grade: 1, condition: 'EVT?[52803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 961, name: '望子成龙', description: '钱都花在孩子功课上', grade: 1, condition: 'EVT?[52803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **962**
+  改前：
+  ```
+  { id: 962, name: '管不了', description: '孩子不听你的话，你也没能力管教', grade: 0, condition: 'EVT?[52802]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 962, name: '管不了', description: '孩子不服管', grade: 0, condition: 'EVT?[52802]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **966**
+  改前：
+  ```
+  { id: 966, name: '记得', description: '你从很小就开始等一个人', grade: 2, condition: 'EVT?[52931]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 966, name: '记得', description: '从小等到大', grade: 2, condition: 'EVT?[52931]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **967**
+  改前：
+  ```
+  { id: 967, name: '先知', description: '你知道这一百年会发生什么', grade: 2, condition: 'EVT?[52941]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 967, name: '先知', description: '知道未来一百年', grade: 2, condition: 'EVT?[52941]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **971**
+  改前：
+  ```
+  { id: 971, name: '够上清华', description: '你的分数够上清华', grade: 2, condition: 'EVT?[53023]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 971, name: '够上清华', description: '分数够上清华', grade: 2, condition: 'EVT?[53023]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **972**
+  改前：
+  ```
+  { id: 972, name: '有房', description: '家里凑了首付，你在北京买了房', grade: 2, condition: 'EVT?[53032]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 972, name: '有房', description: '在北京买了房', grade: 2, condition: 'EVT?[53032]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **976**
+  改前：
+  ```
+  { id: 976, name: '不用问', description: '你从小就知道，有些事不用问', grade: 2, condition: 'EVT?[53301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 976, name: '不用问', description: '有些事不用问', grade: 2, condition: 'EVT?[53301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **979**
+  改前：
+  ```
+  { id: 979, name: '跟当年一样', description: '你进了人大附中，孩子也进了最好的学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 979, name: '跟当年一样', description: '两代人进同一所学校', grade: 3, condition: 'EVT?[53412]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **980**
+  改前：
+  ```
+  { id: 980, name: '熬出头', description: '你熬成了科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 980, name: '熬出头', description: '熬成科室负责人', grade: 2, condition: 'EVT?[53505,53531]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **982**
+  改前：
+  ```
+  { id: 982, name: '除名', description: '查了半年，你被开除了党籍', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 982, name: '除名', description: '被开除党籍', grade: 2, condition: 'EVT?[53511]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **983**
+  改前：
+  ```
+  { id: 983, name: '人大', description: '你主持召开了一次全国人民代表大会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 983, name: '人大', description: '主持全国人民代表大会', grade: 3, condition: 'EVT?[53306]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **984**
+  改前：
+  ```
+  { id: 984, name: '主席令', description: '你签发了第一道主席令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 984, name: '主席令', description: '签发第一道主席令', grade: 3, condition: 'EVT?[53307]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **986**
+  改前：
+  ```
+  { id: 986, name: '当然选择原谅TA', description: '对方说，先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 986, name: '当然选择原谅TA', description: '先别告诉你妈', grade: 1, condition: 'EVT?[53521]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **988**
+  改前：
+  ```
+  { id: 988, name: '世道变了', description: '你出来了，街上的招牌换了一批', grade: 1, condition: 'EVT?[53524]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 988, name: '世道变了', description: '出来后招牌换了一批', grade: 1, condition: 'EVT?[53524]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **989**
+  改前：
+  ```
+  { id: 989, name: '联合公报', description: '你出访了美国，并和美国总统签订了联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 989, name: '联合公报', description: '访美并签联合公报', grade: 3, condition: 'EVT?[53308]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **990**
+  改前：
+  ```
+  { id: 990, name: '反腐败', description: '你领导了反腐败斗争，清理了一批地方大员', grade: 3, condition: 'EVT?[53310]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 990, name: '反腐败', description: '清理一批地方大员', grade: 3, condition: 'EVT?[53310]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **991**
+  改前：
+  ```
+  { id: 991, name: '超级大国', description: '中国成为世界上唯一的超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 991, name: '超级大国', description: '中国成为唯一超级大国', grade: 3, condition: 'EVT?[53311]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **992**
+  改前：
+  ```
+  { id: 992, name: '忧心', description: '你对西方白左思想的渗透感到担忧', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 992, name: '忧心', description: '担忧西方白左渗透', grade: 3, condition: 'EVT?[53312]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **993**
+  改前：
+  ```
+  { id: 993, name: '头疼', description: '年轻人不愿结婚生育，社会矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 993, name: '头疼', description: '生育率下降，矛盾加剧', grade: 3, condition: 'EVT?[53313]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **994**
+  改前：
+  ```
+  { id: 994, name: '格外客气', description: '幼儿园的阿姨记得你爸妈的单位', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 994, name: '格外客气', description: '幼儿园阿姨格外客气', grade: 1, condition: 'EVT?[53314]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **995**
+  改前：
+  ```
+  { id: 995, name: '没人敢惹', description: '别的小孩抢不过你，没人告诉你是为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 995, name: '没人敢惹', description: '没人告诉你为什么', grade: 2, condition: 'EVT?[53317]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **996**
+  改前：
+  ```
+  { id: 996, name: '全票当选', description: '你以全票当选了中华人民共和国主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 996, name: '全票当选', description: '全票当选国家主席', grade: 3, condition: 'EVT?[53318]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **997**
+  改前：
+  ```
+  { id: 997, name: '总书记', description: '你成功当选了党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 997, name: '总书记', description: '当选党中央总书记', grade: 3, condition: 'EVT?[53319]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **998**
+  改前：
+  ```
+  { id: 998, name: '封疆', description: '你做上了省委书记，一方水土都归你管', grade: 2, condition: 'EVT?[53320]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 998, name: '封疆', description: '当上省委书记', grade: 2, condition: 'EVT?[53320]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **999**
+  改前：
+  ```
+  { id: 999, name: '被拿下', description: '你作为省长/省党委书记被现任主席以贪污罪拿下', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 999, name: '被拿下', description: '以贪污罪被拿下', grade: 1, condition: 'EVT?[53322]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1002**
+  改前：
+  ```
+  { id: 1002, name: '下半辈子', description: '日子一天天地过，没有什么事发生', grade: 0, condition: 'EVT?[53326]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1002, name: '下半辈子', description: '日子照旧过', grade: 0, condition: 'EVT?[53326]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1004**
+  改前：
+  ```
+  { id: 1004, name: '听到大', description: '饭桌上的话题，你从小听到大', grade: 1, condition: 'EVT?[53328]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1004, name: '听到大', description: '饭桌话题从小听到大', grade: 1, condition: 'EVT?[53328]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1007**
+  改前：
+  ```
+  { id: 1007, name: '哪一级', description: '父亲让你叫伯伯，你后来才知道那是哪一级', grade: 2, condition: 'EVT?[53331]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1007, name: '哪一级', description: '后来才知道是哪一级', grade: 2, condition: 'EVT?[53331]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1011**
+  改前：
+  ```
+  { id: 1011, name: '写进那几年', description: '有人整理材料，把你的名字写进了那几年', grade: 2, condition: 'EVT?[53335]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1011, name: '写进那几年', description: '名字写进那几年', grade: 2, condition: 'EVT?[53335]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1012**
+  改前：
+  ```
+  { id: 1012, name: '大家一起', description: '后辈问起当年，你说，都是大家一起做的', grade: 2, condition: 'EVT?[53336]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1012, name: '大家一起', description: '功劳归于大家一起', grade: 2, condition: 'EVT?[53336]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1013**
+  改前：
+  ```
+  { id: 1013, name: '不关心', description: '年轻人抱怨党和国家的声音传到耳边，你一点都不关心', grade: 3, condition: 'EVT?[53337]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1013, name: '不关心', description: '听见抱怨，没放心上', grade: 3, condition: 'EVT?[53337]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1014**
+  改前：
+  ```
+  { id: 1014, name: '取消任期', description: '你取消了任期制度，国内有不少人很不满意', grade: 3, condition: 'EVT?[53338]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1014, name: '取消任期', description: '取消任期制度', grade: 3, condition: 'EVT?[53338]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1015**
+  改前：
+  ```
+  { id: 1015, name: '第一排', description: '你出席了二十国集团峰会，坐在第一排', grade: 3, condition: 'EVT?[53339]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1015, name: '第一排', description: 'G20 峰会坐第一排', grade: 3, condition: 'EVT?[53339]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1016**
+  改前：
+  ```
+  { id: 1016, name: '私下见面', description: '几位大国领导人和你私下见了面，全世界震惊你的影响力', grade: 3, condition: 'EVT?[53340]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1016, name: '私下见面', description: '与大国领导人私下会面', grade: 3, condition: 'EVT?[53340]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1017**
+  改前：
+  ```
+  { id: 1017, name: '第一位', description: '议程上，你的发言排在第一位', grade: 3, condition: 'EVT?[53341]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1017, name: '第一位', description: '议程上第一个发言', grade: 3, condition: 'EVT?[53341]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1018**
+  改前：
+  ```
+  { id: 1018, name: '休会', description: '两国代表为一句话争了半个钟头，最后休会', grade: 3, condition: 'EVT?[53342]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1018, name: '休会', description: '谈判争到休会', grade: 3, condition: 'EVT?[53342]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1019**
+  改前：
+  ```
+  { id: 1019, name: '记在日程表', description: '几个常任理事国先后打来电话，你让秘书记在日程表上', grade: 3, condition: 'EVT?[53343]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1019, name: '记在日程表', description: '常任理事国排队约见', grade: 3, condition: 'EVT?[53343]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1020**
+  改前：
+  ```
+  { id: 1020, name: '翻纸的声音', description: '你在联合国大会发言，会场安静得能听见翻纸', grade: 3, condition: 'EVT?[53344]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1020, name: '翻纸的声音', description: '联大发言，全场安静', grade: 3, condition: 'EVT?[53344]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1021**
+  改前：
+  ```
+  { id: 1021, name: '第六常', description: '印度成为联合国第六常，你投了赞成票', grade: 3, condition: 'EVT?[53345]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1021, name: '第六常', description: '赞成印度入常', grade: 3, condition: 'EVT?[53345]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1022**
+  改前：
+  ```
+  { id: 1022, name: '否决票', description: '安理会上，你手里有一张否决票', grade: 3, condition: 'EVT?[53346]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1022, name: '否决票', description: '手握安理会否决票', grade: 3, condition: 'EVT?[53346]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1023**
+  改前：
+  ```
+  { id: 1023, name: '遴选卡住', description: '秘书长的遴选卡住了，五个常任理事国各有一张否决票', grade: 3, condition: 'EVT?[53347]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1023, name: '遴选卡住', description: '秘书长遴选卡住', grade: 3, condition: 'EVT?[53347]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1024**
+  改前：
+  ```
+  { id: 1024, name: '没点头', description: '有个候选人只差你一张票，你没点头', grade: 3, condition: 'EVT?[53348]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1024, name: '没点头', description: '只差你一票，你没点头', grade: 3, condition: 'EVT?[53348]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1025**
+  改前：
+  ```
+  { id: 1025, name: '登在报纸上', description: '你出访的行程，提前一周就登在了报纸上', grade: 3, condition: 'EVT?[53349]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1025, name: '登在报纸上', description: '出访行程上了报纸', grade: 3, condition: 'EVT?[53349]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1026**
+  改前：
+  ```
+  { id: 1026, name: '没有卸任', description: '任期取消后，你没再有卸任那天，会照旧开，日子照旧过', grade: 3, condition: 'EVT?[53350]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1026, name: '没有卸任', description: '任期取消，再无卸任', grade: 3, condition: 'EVT?[53350]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1028**
+  改前：
+  ```
+  { id: 1028, name: 'LPL', description: '你站上了 LPL 的赛场', grade: 2, condition: 'EVT?[53621,53643,53644,53645,53646]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1028, name: 'LPL', description: '打进 LPL', grade: 2, condition: 'EVT?[53621,53643,53644,53645,53646]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1029**
+  改前：
+  ```
+  { id: 1029, name: 'KPL', description: '你站上了 KPL 的赛场', grade: 2, condition: 'EVT?[53623]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1029, name: 'KPL', description: '打进 KPL', grade: 2, condition: 'EVT?[53623]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1030**
+  改前：
+  ```
+  { id: 1030, name: 'VCT CN', description: '你站上了 VCT CN 的赛场', grade: 2, condition: 'EVT?[53625]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1030, name: 'VCT CN', description: '打进 VCT CN', grade: 2, condition: 'EVT?[53625]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1031**
+  改前：
+  ```
+  { id: 1031, name: 'TI', description: '你拿到了 TI 的门票', grade: 3, condition: 'EVT?[53627]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1031, name: 'TI', description: '拿到 TI 门票', grade: 3, condition: 'EVT?[53627]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1032**
+  改前：
+  ```
+  { id: 1032, name: 'CS2', description: '你打上了 CS2 的职业比赛', grade: 2, condition: 'EVT?[53629]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1032, name: 'CS2', description: '打上 CS2 职业赛', grade: 2, condition: 'EVT?[53629]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1033**
+  改前：
+  ```
+  { id: 1033, name: 'PEL', description: '你站上了 PEL 的赛场', grade: 2, condition: 'EVT?[53631]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1033, name: 'PEL', description: '打进 PEL', grade: 2, condition: 'EVT?[53631]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1034**
+  改前：
+  ```
+  { id: 1034, name: '又赢一次', description: '你在项目决赛里又举了一次奖杯', grade: 3, condition: 'EVT?[53622,53624,53626,53628,53630,53632]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1034, name: '又赢一次', description: '又举起一座奖杯', grade: 3, condition: 'EVT?[53622,53624,53626,53628,53630,53632]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1035**
+  改前：
+  ```
+  { id: 1035, name: '女首发', description: 'IVL 里只有你一个女选手', grade: 3, condition: 'EVT?[53633]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1035, name: '女首发', description: 'IVL 唯一的女选手', grade: 3, condition: 'EVT?[53633]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1036**
+  改前：
+  ```
+  { id: 1036, name: '亚运金牌', description: '你说自己只是普通职业选手', grade: 3, condition: 'EVT?[53634]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1036, name: '亚运金牌', description: '拿了亚运金牌', grade: 3, condition: 'EVT?[53634]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1037**
+  改前：
+  ```
+  { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1037, name: '翻过那座山', description: '越过 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1038**
+  改前：
+  ```
+  { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1038, name: '第二种人生', description: '主播之后又拐弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1039**
+  改前：
+  ```
+  { id: 1039, name: '名人堂', description: '你的名字被刻在场馆外的那面墙上', grade: 3, condition: 'EVT?[53691]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1039, name: '名人堂', description: '名字刻上名人堂', grade: 3, condition: 'EVT?[53691]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1040**
+  改前：
+  ```
+  { id: 1040, name: '掌心的温度', description: '母亲整夜抱着你，你攥着她的衣角', grade: 1, condition: 'EVT?[53801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1040, name: '掌心的温度', description: '被母亲抱了整夜', grade: 1, condition: 'EVT?[53801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1041**
+  改前：
+  ```
+  { id: 1041, name: '砸锅卖铁', description: '家里那么穷，还是供你读到了书', grade: 2, condition: 'EVT?[53803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1041, name: '砸锅卖铁', description: '穷家里供你读书', grade: 2, condition: 'EVT?[53803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1042**
+  改前：
+  ```
+  { id: 1042, name: '一桌菜', description: '过年回家，母亲做了一桌子你爱吃的', grade: 1, condition: 'EVT?[53805]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1042, name: '一桌菜', description: '回家吃了一桌菜', grade: 1, condition: 'EVT?[53805]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1043**
+  改前：
+  ```
+  { id: 1043, name: '带电梯的房子', description: '你给父母买了套带电梯的房子', grade: 2, condition: 'EVT?[53806]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1043, name: '电梯房', description: '给父母买了电梯房', grade: 2, condition: 'EVT?[53806]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1044**
+  改前：
+  ```
+  { id: 1044, name: '旧照片', description: '父母走了，留下遗产和一些旧照片', grade: 2, condition: 'EVT?[53808]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1044, name: '旧照片', description: '父母留下遗产和照片', grade: 2, condition: 'EVT?[53808]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1045**
+  改前：
+  ```
+  { id: 1045, name: '第一抱', description: '你整夜抱着刚出生的孩子，不敢睡', grade: 1, condition: 'EVT?[53811]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1045, name: '初抱', description: '抱了孩子一整夜', grade: 1, condition: 'EVT?[53811]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1046**
+  改前：
+  ```
+  { id: 1046, name: '首付', description: '你拿出积蓄，帮孩子付了首付', grade: 2, condition: 'EVT?[53814]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1046, name: '首付', description: '帮孩子付了首付', grade: 2, condition: 'EVT?[53814]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1047**
+  改前：
+  ```
+  { id: 1047, name: '满屋子人', description: '孩子带着孙辈回来看你', grade: 2, condition: 'EVT?[53816]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1047, name: '儿孙满堂', description: '孩子带孙辈回家', grade: 2, condition: 'EVT?[53816]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1048**
+  改前：
+  ```
+  { id: 1048, name: '抢电视', description: '你和兄弟姐妹吵得不可开交', grade: 0, condition: 'EVT?[53823]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1048, name: '抢电视', description: '和兄弟姐妹抢电视', grade: 0, condition: 'EVT?[53823]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+- **1049**
+  改前：
+  ```
+  { id: 1049, name: '大红包', description: '兄弟姐妹结婚，你包了个大红包', grade: 1, condition: 'EVT?[53825]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+  改后：
+  ```
+  { id: 1049, name: '大红包', description: '给兄弟姐妹包大红包', grade: 1, condition: 'EVT?[53825]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ```
+
+其余 29 条自创成就（936 / 937 / 950 / 954 / 955 / 959 / 963~965 / 968~970 / 973~975 / 977 / 978 / 1000 / 1001 / 1003 / 1005 / 1006 / 1008~1010 / 1027 / 981 / 985 / 987）原文已经符合原版风格，未改动。
+
 # 词条更新清单
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。

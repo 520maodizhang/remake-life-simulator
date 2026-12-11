@@ -22,19 +22,20 @@ const profile = {
 const baseState = () =>
     createState({ charm: 2, intelligence: 2, strength: 2, money: 3, spirit: 5 }, [])
 
-/** 造一个指定年龄、带若干 EVT 旗标的状态 */
-const stateAt = (age: number, evts: number[]) => {
+/** 造一个指定年龄、带若干 EVT 旗标的状态；money 可覆盖默认家境 */
+const stateAt = (age: number, evts: number[], money = 3) => {
     let s = baseState()
     s = produce(s, draft => {
         draft.props.current.age = age
+        draft.props.current.money = money
         for (const id of evts) draft.events.add(id)
     })
     return s
 }
 
 /** 用 fake 事件包装，测量风味逻辑（真实词条已注册在 events 里） */
-const runAt = (age: number, evts: number[], seed: string) => {
-    const state = stateAt(age, evts)
+const runAt = (age: number, evts: number[], seed: string, money = 3) => {
+    const state = stateAt(age, evts, money)
     const ledger = createRelationLedger()
     return advanceRelations(state, profile, ledger, seedRandom(seed), (id, s, rng) =>
         trigger(id, s, profile, rng),
@@ -55,6 +56,18 @@ describe('3.5 社会关系：三代风味轨道', () => {
         const r = runAt(10, [10009], 'flavor-interval')
         expect(r.events).toHaveLength(0)
         expect(r.notes).toHaveLength(0)
+    })
+
+    test('风味一生只出现一次：怀抱哄睡触发后不再来第二遍', () => {
+        const first = runAt(3, [10009], 'flavor-once-first')
+        expect(first.events).toContain(53801)
+        // 3 岁触发后把年龄推到 6 岁再抽：53801 的年龄区间仍满足，但 EVT 里已经有了。
+        const older = produce(first.state, draft => {
+            draft.props.current.age = 6
+        })
+        const second = advanceRelations(older, profile, first.ledger, seedRandom('flavor-once-second'),
+            (id, s, rng) => trigger(id, s, profile, rng))
+        expect(second.events).not.toContain(53801)
     })
 
     test('3 岁整触发上轨风味，写 F_REL_PARENT 与 SPR', () => {
@@ -87,10 +100,18 @@ describe('3.5 社会关系：三代风味轨道', () => {
     })
 
     test('父母双亡后上轨停：不出 parent 风味', () => {
-        const r = runAt(48, [10009, 10125, 10126], 'flavor-parent-dead')
-        // 父母死亡旗标命中，53801~53807 的 EVT! 全挡；53808 遗产虽可触发但 AGE>=45
+        // 家境给足，专门验 53806 的死亡停轨不是靠 MNY 门槛挡掉的
+        const r = runAt(48, [10009, 10125, 10126], 'flavor-parent-dead', 10)
+        // 父母死亡旗标命中，53801~53807 的 EVT! 全挡；53808 遗产另算
         const parentDaily = [53801, 53802, 53803, 53804, 53805, 53806, 53807]
         expect(r.events.some(id => parentDaily.includes(id))).toBe(false)
+    })
+
+    test('家境门槛：富人不再省吃俭用，穷人不包大红包', () => {
+        const rich = runAt(18, [10009], 'flavor-rich', 8)
+        expect(rich.events).not.toContain(53803)
+        const poor = runAt(30, [10012], 'flavor-poor', -2)
+        expect(poor.events).not.toContain(53825)
     })
 
     test('风味事件保留完整 effect：遗产加钱、悲伤减快乐', () => {
@@ -102,10 +123,10 @@ describe('3.5 社会关系：三代风味轨道', () => {
     })
 
     test('独立随机流：同一年龄多条候选时，不同种子抽到不同风味', () => {
-        // 18 岁上轨有两条候选：53803 砸锅供读(联系) / 53804 吵架摔门(非联系)
+        // 18 岁上轨有两条候选：53803 砸锅供读(要求 MNY<3) / 53804 吵架摔门(非联系)
         const picks = new Set<number>()
         for (let i = 0; i < 40; i++) {
-            const r = runAt(18, [10009], `seed-flavor-${i}`)
+            const r = runAt(18, [10009], `seed-flavor-${i}`, 1)
             r.events.forEach(id => picks.add(id))
         }
         // 两条候选都出现过，说明抽取由 :flavor 流决定，不是写死一条

@@ -14,6 +14,8 @@ import { produce } from 'immer'
  * 三条风味轨（parent/child/sibling）每 3 年各抽一条事件；每条事件用
  * include 里的 AGE 区间与 EVT 旗标自己控制"什么时候能出现、对象死了就停"，
  * 引擎不硬编码死亡事件 ID——原版只增不改，靠词条声明。
+ * 风味事件一辈子只出现一次：进池前先按 EVT 去掉已触发过的，
+ * 像「孩子买了车」「家里省吃俭用」这种就不会隔几年又来一遍。
  *
  * 关系演化：距上次"联系类"风味事件超过 N 年，按累加概率衰减 F_REL_*。
  * 只看时间维度，不看个人属性，守住"属性不碰运气"的世界法则。
@@ -77,6 +79,8 @@ function flavorCandidates(
     const out: [Event['id'], number][] = []
     for (const [id, event] of events) {
         if (event.flavor !== track || event.NoRandom) continue
+        // 风味是一生的片段，不是年年重复的日常：触发过就永久退出本轨。
+        if (state.events.has(id)) continue
         if (!checkEvent(id, state, profile)) continue
         out.push([id, extendedEventWeights.get(id) ?? 1])
     }
