@@ -2123,3 +2123,60 @@ describe('结果互斥分流 branch group（结算规则变更）', () => {
         expect(r.notes?.join(' ')).toContain('结果分流')
     })
 })
+
+describe('伴生追加文本（癌症被攻克双线，原版零改动）', () => {
+    const p = {
+        times: 0,
+        talents: new Set<number>(),
+        achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const fresh = (withEvents: number[]) => {
+        let s = createState({ charm: 2, intelligence: 2, strength: 2, money: 3, spirit: 5 }, [])
+        return produce(s, draft => { for (const id of withEvents) draft.events.add(id) })
+    }
+
+    test('原版 11305 词条一字未动，映射只登记 ID 与条件', () => {
+        expect(events.get(11305)?.event).toBe('癌症被攻克了。')
+        expect(events.get(11305)?.include).toBe('EVT?[10010]')
+        expect(events.get(11305)?.branch).toBeUndefined()
+        expect(events.get(53874)?.NoRandom).toBe(true)
+        expect(events.get(53875)?.NoRandom).toBe(true)
+        expect(events.get(53874)?.effect).toBeUndefined()
+    })
+
+    test('已得癌的人抽到癌症被攻克：追加劫后余生', () => {
+        const r = trigger(11305, fresh([53847]), p)
+        expect(r.triggers).toContain(11305)
+        expect(r.triggers).toContain(53875)
+        expect(r.triggers).not.toContain(53874)
+        expect(r.state.events.has(53875)).toBe(true)
+    })
+
+    test('攻克之后再确诊癌症：追加吞金兽感慨', () => {
+        const r = trigger(53853, fresh([11305]), p)
+        expect(r.triggers).toContain(53853)
+        expect(r.triggers).toContain(53874)
+        expect(r.triggers).not.toContain(53875)
+    })
+
+    test('无前置不追加，原版主链条不受影响', () => {
+        const r = trigger(11305, fresh([]), p)
+        expect(r.triggers).toEqual([11305])
+        const r2 = trigger(53853, fresh([]), p)
+        expect(r2.triggers).not.toContain(53874)
+    })
+
+    test('追加文本一生一次', () => {
+        const first = trigger(11305, fresh([53847]), p)
+        const again = trigger(11305, first.state, p)
+        expect(again.triggers).not.toContain(53875)
+    })
+
+    test('追加事件是纯文本，不带数值效果', () => {
+        const before = fresh([53847])
+        const r = trigger(11305, before, p)
+        expect(r.state.props).toEqual(before.props)
+        expect(r.state.life).toBe(before.life)
+    })
+})

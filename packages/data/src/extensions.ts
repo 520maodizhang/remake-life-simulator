@@ -2739,6 +2739,54 @@ const flavoredEvents: Event[] = [
     },
 ]
 
+/** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
+const cancerDiagnosisEvents = [
+    10290, 11306,                       // 原版查出晚期 / 癌症去世
+    53847, 53852,                       // 早发现确诊 / 早发现转晚期
+    53853, 53857, 53861, 53865,         // 四种易治愈癌种入口
+    53871,                              // 多癌种线转晚期
+] as const
+const CANCER_EVER = `EVT?[${cancerDiagnosisEvents.join(',')}]`
+const CURED = 'EVT?[11305]'
+
+/**
+ * 伴生追加文本：宿主事件触发后，若条件命中，紧接着追加一段文字。
+ *
+ * 用途（2026-12-12 用户点名）：原版 11305「癌症被攻克了。」一字不改。
+ * - 已得癌的人抽到攻克 → 追加「恭喜你好运…延续人生」；
+ * - 攻克之后又得癌 → 追加「癌症只是听话的吞金兽…肯花钱能保命」。
+ *
+ * 追加事件本身是纯文本：NoRandom、不进抽取池、无数值效果、一生一次。
+ * 宿主只登记 ID 与条件，不碰原版词条——原版零改动。
+ */
+export interface EventAddendum {
+    readonly condition: string
+    readonly event: Event['id']
+}
+
+const addendumEvents: Event[] = [
+    {
+        id: 53874,
+        event: '好消息是，现在的癌症对人类来说只是一只听话的吞金兽——只要肯花钱，总能保住你这条小命。',
+        grade: 2,
+        NoRandom: true,
+    },
+    {
+        id: 53875,
+        event: '恭喜你的好运气，癌症被攻克了，你能延续属于你自己的人生了。',
+        grade: 3,
+        NoRandom: true,
+    },
+]
+extendedEvents.push(...addendumEvents)
+
+export const eventAddenda: Partial<Record<Event['id'], readonly EventAddendum[]>> = {
+    // 已得癌的人抽到「癌症被攻克」：追加劫后余生。
+    11305: [{ condition: CANCER_EVER, event: 53875 }],
+    // 攻克之后再确诊癌症：追加吞金兽的世道感慨。
+    ...Object.fromEntries(cancerDiagnosisEvents.map(id => [id, [{ condition: CURED, event: 53874 }]])),
+}
+
 extendedEvents.push(...flavoredEvents)
 
 
@@ -3204,11 +3252,11 @@ export const extendedAchievements: Achievement[] = [
     // 收支 / 健康风味轨的证据：挣钱、负债、透支、还债、扛过病。
     { id: 1050, name: '第一笔积蓄', description: '工资攒下了余钱', grade: 1, condition: 'EVT?[53831]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1051, name: '年终奖', description: '奖金比预想的多', grade: 1, condition: 'EVT?[53832]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1052, name: '薪资榜', description: '名字上了行业薪资榜', grade: 3, condition: 'EVT?[53833]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1052, name: '薪资榜', description: '收入挤进同行前列', grade: 3, condition: 'EVT?[53833]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1053, name: '加班费', description: '熬夜的钱到账了', grade: 1, condition: 'EVT?[53834]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1054, name: '月供', description: '房贷又扣走一笔', grade: 1, condition: 'EVT?[53835]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1055, name: '养娃', description: '奶粉钱一样样涨了', grade: 1, condition: 'EVT?[53836]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1056, name: '一场病', description: '积蓄去了大半', grade: 2, condition: 'EVT?[53837]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1056, name: '一场病', description: '看病掏空了存款', grade: 2, condition: 'EVT?[53837]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1057, name: '没买新衣', description: '这一年省了下来', grade: 0, condition: 'EVT?[53838]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1058, name: '熬夜', description: '靠咖啡撑了几个晚上', grade: 0, condition: 'EVT?[53841]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1059, name: '报告塞进抽屉', description: '996 加烟酒换了张报告', grade: 1, condition: 'EVT?[53842]', hide: false, opportunity: AchievementOpportunity.Trajectory },
@@ -3216,18 +3264,18 @@ export const extendedAchievements: Achievement[] = [
     { id: 1061, name: '没挺过去', description: '旧病扛不住了', grade: 3, condition: 'EVT?[53844]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1062, name: '住了几天院', description: '病了一场，早点睡了', grade: 1, condition: 'EVT?[53845]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 早发现线：短名 + 简短结果描述，学原版语感。
-    { id: 1063, name: '年年体检', description: '报告收在抽屉底下', grade: 1, condition: 'EVT?[53846]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1064, name: '发现得早', description: '幸亏查出来了', grade: 2, condition: 'EVT?[53847]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1065, name: '化疗', description: '第一次做完吐了很久', grade: 2, condition: 'EVT?[53848]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1066, name: '头发掉了', description: '一把一把地掉', grade: 2, condition: 'EVT?[53849]', hide: true, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1067, name: '一天不如一天', description: '身体渐渐虚了', grade: 2, condition: 'EVT?[53850]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1063, name: '年年体检', description: '体检成了每年的习惯', grade: 1, condition: 'EVT?[53846]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1064, name: '发现得早', description: '查得早，还有得治', grade: 2, condition: 'EVT?[53847]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1065, name: '化疗', description: '治疗比想象的难过', grade: 2, condition: 'EVT?[53848]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1066, name: '头发掉了', description: '头发没能保住', grade: 2, condition: 'EVT?[53849]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1067, name: '一天不如一天', description: '疗程里日渐虚弱', grade: 2, condition: 'EVT?[53850]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1068, name: '指标正常', description: '复查过关了', grade: 2, condition: 'EVT?[53851]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1069, name: '还是晚期', description: '发现得早也没留住', grade: 3, condition: 'EVT?[53852]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1070, name: '甲状腺结节', description: '查出来了，做了手术', grade: 2, condition: 'EVT?[53853]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1071, name: '乳腺阴影', description: '疗程做完头发掉了一片', grade: 2, condition: 'EVT?[53857]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1071, name: '乳腺阴影', description: '治疗是一段煎熬', grade: 2, condition: 'EVT?[53857]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1072, name: '指标往上走', description: '前列腺也查了一遍', grade: 2, condition: 'EVT?[53861]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1073, name: '瘦了一圈', description: '睾丸癌的疗程反应不错', grade: 2, condition: 'EVT?[53865]', hide: false, opportunity: AchievementOpportunity.Trajectory },
-    { id: 1074, name: '慢慢好了', description: '治疗结束， 往后每年都去复查', grade: 2, condition: 'EVT?[53870]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1073, name: '瘦了一圈', description: '治疗的反应还算好', grade: 2, condition: 'EVT?[53865]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1074, name: '慢慢好了', description: '康复后年年复查', grade: 2, condition: 'EVT?[53870]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1075, name: '没留住', description: '还是到了晚期', grade: 3, condition: 'EVT?[53871]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1076, name: '那段时间', description: '碰过不该碰的，后来戒了', grade: 2, condition: 'EVT?[53872]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

@@ -1,4 +1,4 @@
-import { type Event, events, suppressedEvents } from '@remake/data'
+import { type Event, events, suppressedEvents, eventAddenda } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
@@ -24,7 +24,7 @@ export function check(
     return true
 }
 
-export function trigger(
+function triggerCore(
     eventId: number,
     state: GameState,
     profile: ProfileState,
@@ -157,3 +157,34 @@ export function trigger(
         notes: notes.length ? notes : undefined,
     }
 }
+
+/**
+ * 伴生追加文本：宿主结算完毕后，按 eventAddenda 的条件追一段纯文本事件。
+ * 条件读的是宿主结算后的状态（如 11305 触发后 EVT 里就有它），
+ * 追加事件本身是 NoRandom 纯文本，用 triggerCore 触发，不递归再查伴生表。
+ * 一生一次：已触发过的追加事件跳过。
+ */
+export function trigger(
+    eventId: number,
+    state: GameState,
+    profile: ProfileState,
+    chanceRng?: RNG,
+): TriggerResult<Event['id']> {
+    const core = triggerCore(eventId, state, profile, chanceRng)
+    const addenda = eventAddenda[eventId]
+    if (!addenda || addenda.length === 0) return core
+    const flat = createFlatState(core.state, profile)
+    let next = core.state
+    const ids: Event['id'][] = [...core.triggers]
+    const notes: string[] = [...(core.notes ?? [])]
+    for (const a of addenda) {
+        if (next.events.has(a.event)) continue
+        if (!checkCondition(flat, a.condition)) continue
+        const extra = triggerCore(a.event, next, profile, chanceRng)
+        next = extra.state
+        ids.push(...extra.triggers)
+        if (extra.notes) notes.push(...extra.notes)
+    }
+    return { state: next, triggers: ids, notes: notes.length ? notes : undefined }
+}
+
