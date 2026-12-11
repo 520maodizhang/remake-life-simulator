@@ -14,37 +14,22 @@ import type { Event, EventFlavorTrack } from './event.types'
 import { AchievementOpportunity, type Achievement } from './achievement.types'
 
 /**
- * 原版事件搬入风味轨：只改"在哪个池里被抽"，不改词条的
- * 文本 / 数值 / 名字 / include / exclude / branch 一个字。
- * 合并层按这张表克隆原版事件、附加 flavor 标记；主线池随即过滤掉它们，
- * 由 health 风味轨每 3 年抽一条、一生一次。
+ * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
  *
- * 吸毒链 10217→10220→10222（10221 日渐消瘦、10228 相亲靠 EVT 旗标跟进，照常留在主线）；
- * 癌症链只有非致命的 10803（感叹医学）/11305（攻克）留在 health 轨当风味。
- * 致死的 10290（查出晚期）/11306（去世）已撤回主线：原版 41 岁起按年龄权重进池、
- * 命中即 branch 致死，这种"某年突然查出晚期"的戏剧性不能被风味轨的 delay+低概率冲淡。
- * 早发现/化疗的渐进线另写成自创 health 词条（见 53846+）。
+ * 用户明确：原版不能随意跨轨。原版吸毒链（10217/10220/10221/10222）、
+ * 癌症链（10290/10803/11305/11306）全部留在主线原来的年龄池，一个字不改。
+ * 健康轨需要吸毒 / 癌症内容时，照抄原版笔法另写自创新词条（见 53846+），
+ * 数值自行定标、概率不读个人属性——参考可以，搬运不行。
+ *
+ * 合并层仍保留这张表的读取（老存档/配置兼容），但不再登记任何原版 ID。
  */
 export interface FlavorRelocation {
     readonly track: EventFlavorTrack
-    /** 搬运副本的进池等待年数；原版词条字段一字不动，只给副本加轨道元信息 */
     readonly delay?: readonly [number, number]
-    /** 搬运副本的进池概率；致死词条靠它把"查出即死"压成真实风险 */
     readonly chance?: number
 }
 
-export const flavorRelocations: Record<number, FlavorRelocation> = {
-    10217: { track: 'health', delay: [12, 20], chance: 8 }, // 沾染毒品：少年期低概率，每 3 年可重试但风险可控
-    10220: { track: 'health' },                  // 被捕（include EVT?[10217] 天然跟进）
-    10221: { track: 'health' },                  // 日渐消瘦
-    10222: { track: 'health' },                  // 戒掉
-    // 晚期癌症 10290 / 癌症去世 11306 撤回主线：它们的 branch 指向"你死了"，
-    // 原版靠 41 岁起的年龄权重把"某年突然查出晚期"的戏剧性交给主线触发。
-    // 搬进风味轨会加 delay+chance 保护、把冲击冲淡成温吞慢性病，故不再搬。
-    // 非致命的两条继续留在 health 轨当风味。
-    10803: { track: 'health' },                  // 感叹医学（无致死）
-    11305: { track: 'health', delay: [40, 55] }, // 癌症被攻克（与去世互斥，同步进池）
-}
+export const flavorRelocations: Record<number, FlavorRelocation> = {}
 
 /** 扩展天赋：ID 从 9001 开始 */
 export const extendedTalents: Talent[] = [
@@ -2636,8 +2621,8 @@ const flavoredEvents: Event[] = [
         flavor: 'health',
         effect: { STR: -1, SPR: -2, flags: { F_HEALTH: 2 } },
         branch: [
-            { condition: 'AGE>=0', event: 53851, chance: 85, chanceLabel: '复查指标正常', group: 'earlyOutcome' },
-            { condition: 'AGE>=0', event: 53852, chance: 15, chanceLabel: '癌症到了晚期', group: 'earlyOutcome' },
+            { condition: 'AGE>=0', event: 53851, chance: 95, chanceLabel: '复查指标正常', group: 'earlyOutcome' },
+            { condition: 'AGE>=0', event: 53852, chance: 5, chanceLabel: '癌症到了晚期', group: 'earlyOutcome' },
         ],
     },
     {
@@ -2657,6 +2642,100 @@ const flavoredEvents: Event[] = [
         flavor: 'health',
         effect: { SPR: -3, flags: { F_HEALTH: 3 } },
         branch: [{ condition: 'AGE>=0', event: 10000 }],
+    },
+
+    // ===== 男女分流的多癌种线：原版出生旗标分流，全部自创，原版一字不动 =====
+    // 性别直接读原版 10001(男孩)/10002(女孩)，10110/10111 按原版恋爱线的写法并入双方。
+    // 入口概率很小（1~2%/年）、年龄窗口错开；治疗有真实支出；治愈后每年留一笔小复查费。
+    // 康复判定只读 F_CHECKUP（体检行为旗标），不读任何个人属性——守住世界法则。
+    {
+        id: 53853, event: '体检报告上写着一个你没见过的词：甲状腺结节。', grade: 2,
+        include: 'AGE>=28&AGE<=52&EVT?[10002,10110,10111]&EVT![53853]',
+        flavor: 'health', chance: 2, chanceLabel: '甲状腺问题被查出来',
+        effect: { SPR: -1, flags: { F_CASH: -20 } },
+        branch: [{ condition: 'AGE>=0', event: 53854 }],
+    },
+    {
+        id: 53854, event: '甲状腺手术做完了，接下来还要吃药和复查。', grade: 2,
+        include: 'EVT?[53853]', NoRandom: true, flavor: 'health',
+        effect: { STR: -1, SPR: -1, flags: { F_CASH: -40, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53869 }],
+    },
+    {
+        id: 53857, event: '乳腺彩超照出一小块阴影，医生说要再做一次。', grade: 2,
+        include: 'AGE>=38&AGE<=68&EVT?[10002,10110,10111]&EVT![53857]',
+        flavor: 'health', chance: 2, chanceLabel: '乳腺问题被查出来',
+        effect: { SPR: -1, flags: { F_CASH: -25 } },
+        branch: [{ condition: 'AGE>=0', event: 53858 }],
+    },
+    {
+        id: 53858, event: '手术后你做完了疗程，头发掉了一片。', grade: 2,
+        include: 'EVT?[53857]', NoRandom: true, flavor: 'health',
+        effect: { CHR: -1, SPR: -2, flags: { F_CASH: -50, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53869 }],
+    },
+    {
+        id: 53861, event: '体检的指标一路往上走，医生建议再查一次前列腺。', grade: 2,
+        include: 'AGE>=52&AGE<=82&EVT?[10001,10110,10111]&EVT![53861]',
+        flavor: 'health', chance: 2, chanceLabel: '前列腺问题被查出来',
+        effect: { SPR: -1, flags: { F_CASH: -20 } },
+        branch: [{ condition: 'AGE>=0', event: 53862 }],
+    },
+    {
+        id: 53862, event: '治疗结束，你开始按时吃药，夜里起身的次数多了。', grade: 2,
+        include: 'EVT?[53861]', NoRandom: true, flavor: 'health',
+        effect: { STR: -1, SPR: -1, flags: { F_CASH: -35, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53869 }],
+    },
+    {
+        id: 53865, event: '你摸到一处不对劲，去了医院，结果出来得很不妙。', grade: 2,
+        include: 'AGE>=18&AGE<=45&EVT?[10001,10110,10111]&EVT![53865]',
+        flavor: 'health', chance: 1, chanceLabel: '被查出问题',
+        effect: { SPR: -1, flags: { F_CASH: -15 } },
+        branch: [{ condition: 'AGE>=0', event: 53866 }],
+    },
+    {
+        id: 53866, event: '化疗做了几个疗程，你瘦了一圈，但医生说反应不错。', grade: 2,
+        include: 'EVT?[53865]', NoRandom: true, flavor: 'health',
+        effect: { STR: -1, CHR: -1, flags: { F_CASH: -25, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53869 }],
+    },
+    {
+        // 结果分流：同一组里按 F_CHECKUP 分两套份额——体检的人康复率明显更高。
+        id: 53869, event: '一个疗程下来，你在等复查结果。', grade: 2,
+        include: 'EVT?[53854,53858,53862,53866]', NoRandom: true, flavor: 'health',
+        branch: [
+            { condition: 'F_CHECKUP>=1', event: 53870, chance: 95, group: 'cancerOutcome', chanceLabel: '年年体检，复查过关' },
+            { condition: 'F_CHECKUP>=1', event: 53871, chance: 5, group: 'cancerOutcome', chanceLabel: '还是复发了' },
+            { condition: 'F_CHECKUP<1', event: 53870, chance: 60, group: 'cancerOutcomeLate', chanceLabel: '复查过关' },
+            { condition: 'F_CHECKUP<1', event: 53871, chance: 40, group: 'cancerOutcomeLate', chanceLabel: '拖成晚期' },
+        ],
+    },
+    {
+        id: 53870, event: '复查结果出来了，指标都回到了正常范围。', grade: 2,
+        include: 'EVT?[53869]', NoRandom: true, flavor: 'health',
+        effect: { SPR: 3, flags: { F_HEALTH: -2 }, setFlags: { F_FOLLOWUP: 1 } },
+        postEvent: '医生说往后每年都要复查，你把日子记在了日历上。',
+    },
+    {
+        id: 53871, event: '复查结果不好，癌症已经到了晚期。', grade: 3,
+        include: 'EVT?[53869]', NoRandom: true, flavor: 'health',
+        effect: { SPR: -3, flags: { F_HEALTH: 3 } },
+        branch: [{ condition: 'AGE>=0', event: 10000 }],
+    },
+
+    // ===== 自创吸毒风味：参考原版日渐消瘦的笔法，不搬原版词条 =====
+    {
+        id: 53872, event: '那段时间你常跟人混到深夜，有人递来一支烟，说吸了就不烦。', grade: 2,
+        include: 'AGE>=15&AGE<=30&EVT![53872]',
+        flavor: 'health', chance: 1, chanceLabel: '好奇尝了一口',
+        effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -10 } },
+        branch: [{ condition: 'AGE>=0', event: 53873 }],
+    },
+    {
+        id: 53873, event: '后来你把这个习惯戒掉了，说起那段日子只当是走错了一步。', grade: 1,
+        include: 'EVT?[53872]', NoRandom: true, flavor: 'health',
+        effect: { SPR: 1, flags: { F_HEALTH: -1 } },
     },
 ]
 
@@ -3144,4 +3223,11 @@ export const extendedAchievements: Achievement[] = [
     { id: 1067, name: '一天不如一天', description: '身体渐渐虚了', grade: 2, condition: 'EVT?[53850]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1068, name: '指标正常', description: '复查过关了', grade: 2, condition: 'EVT?[53851]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1069, name: '还是晚期', description: '发现得早也没留住', grade: 3, condition: 'EVT?[53852]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1070, name: '甲状腺结节', description: '查出来了，做了手术', grade: 2, condition: 'EVT?[53853]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1071, name: '乳腺阴影', description: '疗程做完头发掉了一片', grade: 2, condition: 'EVT?[53857]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1072, name: '指标往上走', description: '前列腺也查了一遍', grade: 2, condition: 'EVT?[53861]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1073, name: '瘦了一圈', description: '睾丸癌的疗程反应不错', grade: 2, condition: 'EVT?[53865]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1074, name: '慢慢好了', description: '治疗结束， 往后每年都去复查', grade: 2, condition: 'EVT?[53870]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1075, name: '没留住', description: '还是到了晚期', grade: 3, condition: 'EVT?[53871]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1076, name: '那段时间', description: '碰过不该碰的，后来戒了', grade: 2, condition: 'EVT?[53872]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

@@ -4263,14 +4263,14 @@
         {
           "condition": "AGE>=0",
           "event": 53851,
-          "chance": 85,
+          "chance": 95,
           "chanceLabel": "复查指标正常",
           "group": "earlyOutcome"
         },
         {
           "condition": "AGE>=0",
           "event": 53852,
-          "chance": 15,
+          "chance": 5,
           "chanceLabel": "癌症到了晚期",
           "group": "earlyOutcome"
         }
@@ -4310,6 +4310,290 @@
           "event": 10000
         }
       ]
+    },
+    {
+      "id": 53853,
+      "event": "体检报告上写着一个你没见过的词：甲状腺结节。",
+      "grade": 2,
+      "include": "AGE>=28&AGE<=52&EVT?[10002,10110,10111]&EVT![53853]",
+      "flavor": "health",
+      "chance": 2,
+      "chanceLabel": "甲状腺问题被查出来",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -20
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53854
+        }
+      ]
+    },
+    {
+      "id": 53854,
+      "event": "甲状腺手术做完了，接下来还要吃药和复查。",
+      "grade": 2,
+      "include": "EVT?[53853]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -40,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53869
+        }
+      ]
+    },
+    {
+      "id": 53857,
+      "event": "乳腺彩超照出一小块阴影，医生说要再做一次。",
+      "grade": 2,
+      "include": "AGE>=38&AGE<=68&EVT?[10002,10110,10111]&EVT![53857]",
+      "flavor": "health",
+      "chance": 2,
+      "chanceLabel": "乳腺问题被查出来",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -25
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53858
+        }
+      ]
+    },
+    {
+      "id": 53858,
+      "event": "手术后你做完了疗程，头发掉了一片。",
+      "grade": 2,
+      "include": "EVT?[53857]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "CHR": -1,
+        "SPR": -2,
+        "flags": {
+          "F_CASH": -50,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53869
+        }
+      ]
+    },
+    {
+      "id": 53861,
+      "event": "体检的指标一路往上走，医生建议再查一次前列腺。",
+      "grade": 2,
+      "include": "AGE>=52&AGE<=82&EVT?[10001,10110,10111]&EVT![53861]",
+      "flavor": "health",
+      "chance": 2,
+      "chanceLabel": "前列腺问题被查出来",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -20
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53862
+        }
+      ]
+    },
+    {
+      "id": 53862,
+      "event": "治疗结束，你开始按时吃药，夜里起身的次数多了。",
+      "grade": 2,
+      "include": "EVT?[53861]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -35,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53869
+        }
+      ]
+    },
+    {
+      "id": 53865,
+      "event": "你摸到一处不对劲，去了医院，结果出来得很不妙。",
+      "grade": 2,
+      "include": "AGE>=18&AGE<=45&EVT?[10001,10110,10111]&EVT![53865]",
+      "flavor": "health",
+      "chance": 1,
+      "chanceLabel": "被查出问题",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -15
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53866
+        }
+      ]
+    },
+    {
+      "id": 53866,
+      "event": "化疗做了几个疗程，你瘦了一圈，但医生说反应不错。",
+      "grade": 2,
+      "include": "EVT?[53865]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "CHR": -1,
+        "flags": {
+          "F_CASH": -25,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53869
+        }
+      ]
+    },
+    {
+      "id": 53869,
+      "event": "一个疗程下来，你在等复查结果。",
+      "grade": 2,
+      "include": "EVT?[53854,53858,53862,53866]",
+      "NoRandom": true,
+      "flavor": "health",
+      "branch": [
+        {
+          "condition": "F_CHECKUP>=1",
+          "event": 53870,
+          "chance": 95,
+          "group": "cancerOutcome",
+          "chanceLabel": "年年体检，复查过关"
+        },
+        {
+          "condition": "F_CHECKUP>=1",
+          "event": 53871,
+          "chance": 5,
+          "group": "cancerOutcome",
+          "chanceLabel": "还是复发了"
+        },
+        {
+          "condition": "F_CHECKUP<1",
+          "event": 53870,
+          "chance": 60,
+          "group": "cancerOutcomeLate",
+          "chanceLabel": "复查过关"
+        },
+        {
+          "condition": "F_CHECKUP<1",
+          "event": 53871,
+          "chance": 40,
+          "group": "cancerOutcomeLate",
+          "chanceLabel": "拖成晚期"
+        }
+      ]
+    },
+    {
+      "id": 53870,
+      "event": "复查结果出来了，指标都回到了正常范围。",
+      "grade": 2,
+      "include": "EVT?[53869]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": 3,
+        "flags": {
+          "F_HEALTH": -2
+        },
+        "setFlags": {
+          "F_FOLLOWUP": 1
+        }
+      },
+      "postEvent": "医生说往后每年都要复查，你把日子记在了日历上。"
+    },
+    {
+      "id": 53871,
+      "event": "复查结果不好，癌症已经到了晚期。",
+      "grade": 3,
+      "include": "EVT?[53869]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": -3,
+        "flags": {
+          "F_HEALTH": 3
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 10000
+        }
+      ]
+    },
+    {
+      "id": 53872,
+      "event": "那段时间你常跟人混到深夜，有人递来一支烟，说吸了就不烦。",
+      "grade": 2,
+      "include": "AGE>=15&AGE<=30&EVT![53872]",
+      "flavor": "health",
+      "chance": 1,
+      "chanceLabel": "好奇尝了一口",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_HEALTH": 2,
+          "F_CASH": -10
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53873
+        }
+      ]
+    },
+    {
+      "id": 53873,
+      "event": "后来你把这个习惯戒掉了，说起那段日子只当是走错了一步。",
+      "grade": 1,
+      "include": "EVT?[53872]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_HEALTH": -1
+        }
+      }
     }
   ]
 }

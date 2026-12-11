@@ -46,18 +46,15 @@ const runAt = (age: number, evts: number[], seed: string, money = 3) => {
 describe('3.5 社会关系：三代风味轨道', () => {
     test('风味事件都带 flavor 标记，分属五条轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        // 21 条三代 + 6 条搬入的原版吸毒/非致命癌症 + 8 条 cash + 5 条 health 新风味
-        // + 7 条早发现化疗链（53846~53852）
-        // （10290/11306 致死癌症已撤回主线，不计入风味轨）
-        expect(flavored.length).toBe(47)
+        // 三代 14 + cash 8 + health 25（含早发现链、男女癌种线、自创吸毒；原版 8 条全部撤回主线）
+        expect(flavored.length).toBe(54)
         const tracks = new Set(flavored.map(e => e.flavor))
         expect([...tracks].sort()).toEqual(['cash', 'child', 'health', 'parent', 'sibling'])
-        // 原版吸毒只是被克隆打标，文本与数值字段仍在
+        // 新红线：原版吸毒 / 癌症全部不跨轨，文本、数值、年龄权重、即死分支一字不动
+        for (const id of [10217, 10220, 10221, 10222, 10803, 11305, 10290, 11306]) {
+            expect(events.get(id)?.flavor).toBeUndefined()
+        }
         expect(events.get(10217)?.event).toBe('被同学骗沾染毒品。')
-        expect(events.get(10217)?.flavor).toBe('health')
-        // 致死癌症撤回主线：不再带 flavor，保留原版年龄权重与即死分支
-        expect(events.get(11306)?.flavor).toBeUndefined()
-        expect(events.get(10290)?.flavor).toBeUndefined()
     })
 
     test('每 3 年才触发风味，非 3 倍年龄零产出', () => {
@@ -95,7 +92,8 @@ describe('3.5 社会关系：三代风味轨道', () => {
     })
 
     test('孩子出生后可触发下轨风味，写 F_REL_CHILD', () => {
-        const r = runAt(21, [10009, 10268], 'flavor-child')
+        // 子女轨 2 年一次，用 22 岁（偶数），避开其他轨同年的候选竞争
+        const r = runAt(22, [10009, 10268], 'flavor-child')
         // 53811 初抱 AGE 20~45；21 岁符合
         expect(r.events).toContain(53811)
         expect(r.state.flags.get('F_REL_CHILD')).toBeGreaterThan(3)
@@ -180,35 +178,19 @@ describe('3.5 社会关系：三代风味轨道', () => {
         expect(settled.notes).toHaveLength(0)
     })
 
-    test('搬入的原版吸毒/非致命癌症在 health 轨可被抽到，且一生一次', () => {
-        // 沾染毒品 10217（EVT 10009）留在 health 轨；致死癌症已撤回主线。
-        // 风味轨只在 age%3===0 那一年跑，起点必须是 3 的倍数。
-        const picks = new Set<number>()
-        for (let i = 0; i < 60; i++) {
-            let s = stateAt(45, [10009])
-            const ledger = createRelationLedger()
-            let timing = new Map<number, { firstHitAge?: number; lastTriggerAge?: number; delayYears?: number; cooldownYears?: number }>()
-            for (let age = 45; age <= 120; age += 3) {
-                s = produce(s, draft => { draft.props.current.age = age })
-                const r = advanceRelations(s, profile, ledger, seedRandom(`hr-${i}-${age}`),
-                    (id, st, rng) => trigger(id, st, profile, rng),
-                    undefined, new Map(), seedRandom(`hrt-${i}`), timing)
-                r.events.forEach(id => picks.add(id))
-                s = r.state
-                timing = new Map(r.timingLedger)
-            }
+    test('原版吸毒/癌症全部留主线：不跨轨、不进 health 风味池', () => {
+        // 2026-12-12 新红线：原版事件不许跨轨，健康轨的吸毒/癌症内容全改成自创词条。
+        const originals = [10217, 10220, 10221, 10222, 10803, 11305, 10290, 11306]
+        for (const id of originals) {
+            expect(events.get(id)?.flavor).toBeUndefined()
+            expect(events.get(id)?.delay).toBeUndefined()
+            expect(events.get(id)?.chance).toBeUndefined()
         }
-        const relocated = [10217, 10220, 10221, 10222, 10803, 11305]
-        expect([...picks].some(id => relocated.includes(id))).toBe(true)
-    })
-
-    test('致死癌症撤回主线：不带 delay、3 岁不进 health 池', () => {
-        // 撤回后恢复原版年龄权重（41 岁起），不再靠副本 delay 保护。
-        expect(events.get(10290)?.delay).toBeUndefined()
-        expect(events.get(11306)?.delay).toBeUndefined()
-        // 3 岁整轮抽，撤回主线的癌症不会出现在风味产出里
-        const r = runAt(3, [10009], 'health-infant')
-        expect([10290, 11306].some(id => r.events.includes(id))).toBe(false)
+        const picks = new Set<number>()
+        for (let i = 0; i < 40; i++) {
+            runAt(45 + (i % 3), [10009], `no-relocate-${i}`).events.forEach(id => picks.add(id))
+        }
+        expect(originals.some(id => picks.has(id))).toBe(false)
     })
 
     test('独立随机流：同一年龄多条候选时，不同种子抽到不同风味', () => {
@@ -305,5 +287,72 @@ describe('早发现线：体检钥匙 → 化疗链 → 康复/晚期', () => {
             return cured / 300
         }
         expect(curedRate(2)).toBe(curedRate(15))
+    })
+})
+
+describe('3.6 癌种线 / 独立节奏 / 复查年费', () => {
+    test('男女癌种按原版出生旗标分流，不另造性别状态', () => {
+        // 原版 10001 男孩 / 10002 女孩 / 10110 无性 / 10111 双性，
+        // 恋爱线把 10110/10111 并入双方，癌种照抄这个写法。
+        for (const id of [53853, 53857]) {
+            const inc = events.get(id)!.include!
+            expect(inc).toContain('10002')
+            expect(inc).not.toContain('10001')
+        }
+        for (const id of [53861, 53865]) {
+            const inc = events.get(id)!.include!
+            expect(inc).toContain('10001')
+            expect(inc).not.toContain('10002')
+        }
+        for (const id of [53853, 53857, 53861, 53865]) {
+            expect(events.get(id)!.include).toContain('10110')
+            expect(events.get(id)!.include).toContain('10111')
+        }
+    })
+
+    test('体检者康复率明显更高：95% vs 60%，概率只读行为旗标', () => {
+        const cured = (checkup: number) => {
+            let n = 0
+            for (let i = 0; i < 400; i++) {
+                let s = stateAt(50, [53869])
+                s = produce(s, draft => { draft.flags.set('F_CHECKUP', checkup) })
+                const r = trigger(53869, s, profile, seedRandom(`outcome-${checkup}-${i}`))
+                if (r.triggers.includes(53870)) n++
+            }
+            return n / 400
+        }
+        const withCheckup = cured(1)
+        const withoutCheckup = cured(0)
+        expect(withCheckup).toBeGreaterThan(0.88)
+        expect(withoutCheckup).toBeGreaterThan(0.5)
+        expect(withoutCheckup).toBeLessThan(0.7)
+        expect(withCheckup - withoutCheckup).toBeGreaterThan(0.2)
+    })
+
+    test('治疗有真实支出，治愈后复查费按年扣且远小于治疗费', () => {
+        const treated = trigger(53854, stateAt(35, [53853]), profile)
+        expect(treated.state.flags.get('F_CASH')).toBe(-40)
+        const cured = trigger(53870, stateAt(35, [53869]), profile)
+        expect(cured.state.flags.get('F_FOLLOWUP')).toBe(1)
+
+        // 1 岁：cash/health 轨每年到期；带复查旗标的人账本每年少 3 点
+        const withFlag = stateAt(1, [])
+        const flagged = produce(withFlag, draft => { draft.flags.set('F_FOLLOWUP', 1) })
+        const r = advanceRelations(flagged, profile, createRelationLedger(), seedRandom('fee-1'),
+            (id, s, rng) => trigger(id, s, profile, rng))
+        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-3)
+        // 无旗标的人不扣复查费
+        const plain = advanceRelations(withFlag, profile, createRelationLedger(), seedRandom('fee-2'),
+            (id, s, rng) => trigger(id, s, profile, rng))
+        expect(plain.state.flags.get('F_CASH') ?? 0).toBeGreaterThan(-3)
+    })
+
+    test('每轨独立节奏：收支/健康每年，父母 3 年、子女 2 年、兄弟 4 年', () => {
+        // 10 岁：父母轨不到期（10%3≠0），子女轨到期（10%2=0）
+        const at10 = runAt(10, [10009], 'interval-parent')
+        expect(at10.events.some(id => [53801, 53802, 53803, 53804].includes(id))).toBe(false)
+        // 12 岁：父母轨到期（12%3=0）
+        const at12 = runAt(12, [10009], 'interval-parent-12')
+        expect(at12.events.some(id => [53801, 53802, 53803, 53804].includes(id))).toBe(true)
     })
 })

@@ -3,7 +3,7 @@
  *
  *   bun scripts/simulate.ts [局数] [起始种子]
  *
- * 输出：寿命分布、事件条数、结局分、扩展词条（>=50000）命中率。
+ * 输出：寿命分布、事件条数、结局分、扩展词条与原版癌症/吸毒链的命中率。
  * 只读数据，不修改任何文件。
  */
 import { pull, pick, start, next, summary } from '../packages/core/src/index.ts'
@@ -13,6 +13,15 @@ import { seedRandom, shuffle } from '../packages/vitex/index.ts'
 
 const GAMES = Number(process.argv[2] ?? 50)
 const SEED_BASE = Number(process.argv[3] ?? 20261203)
+
+/** 原版重点链：出生性别 + 吸毒链 + 癌症链（统计口径必须和自创新线一起看） */
+const ORIGINAL_WATCH = new Set([
+    10001, 10002, 10110, 10111,             // 出生性别：癌种分流用
+    10217, 10220, 10221, 10222,             // 吸毒链
+    10290, 10803, 11305, 11306,             // 癌症链
+    10000,                                   // 你死了（看总死亡率）
+])
+const originalHit = new Map<number, number>()
 
 // 与 apps/web/src/config.ts 保持一致的基础配置
 const PULL = {
@@ -96,6 +105,7 @@ for (let i = 0; i < GAMES; i++) {
                 ext.push(e)
                 extHit.set(e, (extHit.get(e) ?? 0) + 1)
             }
+            if (ORIGINAL_WATCH.has(e)) originalHit.set(e, (originalHit.get(e) ?? 0) + 1)
         }
         if (r.end) break
     }
@@ -145,13 +155,19 @@ if (hits.length === 0) {
     console.log('  一局都没触发 —— 需要检查条件或年龄池')
 } else {
     for (const [id, n] of hits) {
-        const name = eventMap.get(id)?.name ?? '?'
+        const name = eventMap.get(id)?.event ?? '?'
         console.log(`  ${id} ${name.padEnd(20)} ${n} 次 / ${GAMES} 局 (${((n / GAMES) * 100).toFixed(0)}%)`)
     }
     const never = Array.from(eventMap.keys()).filter(id => id >= 50000 && !extHit.has(id))
     if (never.length > 0) {
-        console.log(`  从未触发：${never.map(id => `${id} ${eventMap.get(id)?.name ?? '?'}`).join('、')}`)
+        console.log(`  从未触发：${never.map(id => `${id} ${eventMap.get(id)?.event ?? '?'}`).join('、')}`)
     }
+}
+
+console.log('\n原版重点链命中（出生性别 / 吸毒 / 癌症 / 死亡）：')
+for (const id of ORIGINAL_WATCH) {
+    const n = originalHit.get(id) ?? 0
+    console.log(`  ${id} ${(eventMap.get(id)?.event ?? '?').padEnd(20)} ${n} 次 / ${GAMES} 局 (${((n / GAMES) * 100).toFixed(0)}%)`)
 }
 
 // 空事件年（该年没有任何事件）统计

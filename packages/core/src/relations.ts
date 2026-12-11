@@ -28,8 +28,22 @@ import { produce } from 'immer'
  * 只看时间维度，不看个人属性，守住"属性不碰运气"的世界法则。
  */
 
-/** 全部风味轨：每 3 年各抽一条 */
+/** 全部风味轨：每轨独立节奏，不再五轨同步每 3 年抽一次 */
 const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling', 'cash', 'health']
+/**
+ * 各轨的抽取间隔（年）。关系轨按联系频率：父母 3 年、兄弟姐妹 4 年；
+ * 子女成长快，2 年一次；收支/健康是年度账本，每年一次——
+ * 工资、体检、治疗费、治愈后的复查费本来就是按年发生的。
+ */
+const TRACK_INTERVAL: Readonly<Record<EventFlavorTrack, number>> = {
+    parent: 3,
+    child: 2,
+    sibling: 4,
+    cash: 1,
+    health: 1,
+}
+/** 治愈后每年复查费：相对治疗期（25~50 点）大减，但不是零 */
+const FOLLOWUP_FEE_PER_YEAR = 3
 /** 只有前三条是关系轨，参与联系/衰减；cash/health 是生活账本轨 */
 const RELATION_TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
 const isRelationTrack = (t: EventFlavorTrack) => RELATION_TRACKS.includes(t)
@@ -50,7 +64,6 @@ const CASH_PER_MNY = 30
 // 每 4 点扣 1 会让熬夜人群大量跌破 2，早夭率翻倍。放宽到 6 点，
 // 一生透支约掉 1~2 点 STR，仍有代价但不压垮原版分布。
 const HEALTH_PER_STR = 6
-const FLAVOR_INTERVAL = 3
 /** 上次联系后满几年开始衰减 */
 const DECAY_AFTER = 6
 const DECAY_CHANCE = 20
@@ -164,7 +177,8 @@ export interface RelationResult {
 }
 
 /**
- * 到期抽风味事件 + 关系衰减。只在满 FLAVOR_INTERVAL 年的那一年跑。
+ * 到期抽风味事件 + 关系衰减。每年都会进到这里，但每条轨按自己的间隔到期；
+ * 收支/健康每年一次，所以账本也按年兑现（治愈后的复查费即按年扣）。
  * trigger 由 game.ts 注入（用 etr），避免循环依赖，同时让风味事件
  * 走与主线完全一致的结算路径（effect / flags / branch / 成就由外层统一触发）。
  */
@@ -184,8 +198,8 @@ export function advanceRelations(
     timingLedger: TimingLedger = new Map(state.timeMemory),
 ): RelationResult {
     const { age } = state.props.current
-    // 从 3 岁起每 3 年一次；出生年 age=-1，不会误触发
-    if (age < 3 || age % FLAVOR_INTERVAL !== 0) {
+    // 从 1 岁起每年判定（条目按自己的间隔过滤）；出生年 age=-1、0 岁不会误触发。
+    if (age < 1) {
         return {
             state, events: [], ledger,
             chanceLedger: new Map(state.chanceMemory),
@@ -195,6 +209,14 @@ export function advanceRelations(
     }
 
     let next = initFlags(state)
+    // 治愈后的年度复查费：治疗期一次几十点，治好了每年只扣 3 点——
+    // 支出大减但不是零。F_FOLLOWUP 由康复结局写下，重开即清零。
+    const followup = next.flags.get('F_FOLLOWUP') ?? 0
+    if (followup > 0) {
+        next = produce(next, draft => {
+            draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) - FOLLOWUP_FEE_PER_YEAR * followup)
+        })
+    }
     let nextChance = new Map(chanceLedger)
     let nextTiming = new Map(timingLedger)
     const triggered: Event['id'][] = []
@@ -210,6 +232,8 @@ export function advanceRelations(
     const nextTries = new Map(ledger.decayTries)
 
     for (const track of TRACKS) {
+        // 每轨独立节奏：没到期的轨这年不抽，也不消耗任何随机流。
+        if (age % TRACK_INTERVAL[track] !== 0) continue
         const candidates = flavorCandidates(track, next, profile)
         // 池子空 = 对象还没出生或已去世（生活轨则是当前没有可读的收支/健康风味）
         if (candidates.length === 0) continue

@@ -1,3 +1,84 @@
+## 2026-12-12 06:30 · 原版不跨轨红线 + 男女多癌种线 + 五轨独立节奏 + 统计纳入原版链
+
+- 改了哪些文件：`packages/data/src/extensions.ts`（搬池清单清空、53846 康复率 85→95、新增 53853~53873 共 13 条自创 health 词条、成就 1070~1076）、`packages/core/src/relations.ts`（每轨独立间隔 + 治愈后复查年费）、`packages/core/src/relations.spec.ts`（4 项专项）、`scripts/simulate.ts`（原版重点链统计 + 修事件名显示）。
+- 为什么：用户明确三条：①「原版也不能随意跨轨，但有相关的可以参考然后进行拓展和增轨，数值必须合理」——撤回之前搬进 health 轨的全部 8 条原版吸毒/癌症词条；②「得那些容易治愈的癌症（写成多条，男人和女人容易得的也不一样）」「最后被治疗成功但是支出每年都要大减的」「每年体检的人康复概率也大」「得癌症治疗没支出也太不合理了吧」；③「统计的时候为什么不带着原版的癌症和吸毒一起统计」「不会咱们的风味轨道每一个都是 3 年抽一次吧，这儿很不合理呀」。用户另纠正：性别照原版出生事件判定，不自己造状态；节奏选「每轨独立节奏」。
+- 改动前后原文（逐处）：
+
+**1. 搬池清单（extensions.ts 顶部）**
+
+改前：
+```
+export const flavorRelocations: Record<number, FlavorRelocation> = {
+    10217: { track: 'health', delay: [12, 20], chance: 8 },
+    10220: { track: 'health' },
+    10221: { track: 'health' },
+    10222: { track: 'health' },
+    10803: { track: 'health' },
+    11305: { track: 'health', delay: [40, 55] },
+}
+```
+改后：
+```
+export const flavorRelocations: Record<number, FlavorRelocation> = {}
+```
+说明：新红线要求原版不跨轨。原版 8 条（含此前已撤回的 10290/11306）全部留主线，一个字不改；健康轨内容全部自创。
+
+**2. 早发现康复率（53850 branch）**
+
+改前：
+```
+{ condition: 'AGE>=0', event: 53851, chance: 85, chanceLabel: '复查指标正常', group: 'earlyOutcome' },
+{ condition: 'AGE>=0', event: 53852, chance: 15, chanceLabel: '癌症到了晚期', group: 'earlyOutcome' },
+```
+改后：
+```
+{ condition: 'AGE>=0', event: 53851, chance: 95, chanceLabel: '复查指标正常', group: 'earlyOutcome' },
+{ condition: 'AGE>=0', event: 53852, chance: 5, chanceLabel: '癌症到了晚期', group: 'earlyOutcome' },
+```
+理由：每年体检的人康复概率要明显更大。
+
+**3. 新增多癌种线（extensions.ts，全部自创 health 词条）**
+
+- 入口（进池，概率小）：53853 甲状腺结节（女，AGE 28~52，chance 2）、53857 乳腺阴影（女，AGE 38~68，chance 2）、53861 前列腺指标（男，AGE 52~82，chance 2）、53865 摸到不对劲（男，AGE 18~45，chance 1）。include 照原版恋爱线写法：女 `EVT?[10002,10110,10111]`、男 `EVT?[10001,10110,10111]`——性别完全用原版出生旗标，不造新状态。
+- 治疗（NoRandom，branch 级联）：53854／53858／53862／53866，各扣 F_CASH 25~50、F_HEALTH+1，接 53869。
+- 结局分流 53869：按 F_CHECKUP 分两组互斥——体检者康复 95%/晚期 5%，未体检者 60%/40%。只读行为旗标，不读任何个人属性。
+- 结局 53870 康复（setFlags F_FOLLOWUP=1，往后每年复查费）/ 53871 晚期（接原版 10000）。
+- 自创吸毒风味 53872→53873（参考原版日渐消瘦笔法，不搬原版词条），chance 1。
+
+改前：无这些词条。
+改后：见 `extensions.ts` 53853~53873（13 条），成就 1070~1076（7 条，短名+短结果描述）。
+
+**4. 风味轨节奏（relations.ts）**
+
+改前：
+```
+const FLAVOR_INTERVAL = 3
+// 从 3 岁起每 3 年一次
+if (age < 3 || age % FLAVOR_INTERVAL !== 0) return ...
+for (const track of TRACKS) { ... }
+```
+改后：
+```
+const TRACK_INTERVAL = { parent: 3, child: 2, sibling: 4, cash: 1, health: 1 }
+const FOLLOWUP_FEE_PER_YEAR = 3
+if (age < 1) return ...
+const followup = next.flags.get('F_FOLLOWUP') ?? 0
+if (followup > 0) { F_CASH -= 3 * followup }
+for (const track of TRACKS) {
+    if (age % TRACK_INTERVAL[track] !== 0) continue
+    ...
+}
+```
+理由：五轨同步每 3 年抽一次不合理——工资、体检、治疗费、复查费都是按年发生的；关系轨才按联系频率拉长间隔。
+
+**5. 统计脚本（simulate.ts）**
+
+改前：只统计 `id >= 50000` 的扩展词条，输出标题「扩展词条命中（>=50000）」。
+改后：加 `ORIGINAL_WATCH`（10001/10002/10110/10111 出生性别、10217/10220/10221/10222 吸毒、10290/10803/11305/11306 癌症、10000 死亡）与独立输出段「原版重点链命中」；顺手把事件名从 `?.name` 改成 `?.event`（原来全部显示 `?`）。
+
+- 实测（120 局）：体检 68%、甲状腺 15%、乳腺 13%、前列腺 9%、睾丸 8%、康复 41%、晚期 8%；原版晚发现 4%、去世 1%、原版吸毒 5%；寿命中位 62（此前 60）。数值未再调整（吸毒自创线从 3% 降到 1%，目标约 10%）。
+- 验证：209 项测试全过 + typecheck；HTML / Excel 同步重建。
+
 ## 2026-12-12 05:50 · 晚发现癌症撤回主线 + 早发现体检化疗链
 
 - 改了哪些文件：`packages/data/src/extensions.ts`（搬池清单删 10290/11306、新增 53846~53852 共 7 条自创词条、成就 1063~1069 共 7 条）、`packages/core/src/relations.spec.ts`（搬池断言改 40 条、新增早发现链 4 项专项）。
