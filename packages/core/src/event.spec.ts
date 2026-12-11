@@ -1,7 +1,10 @@
 import { expect, test, describe } from 'bun:test'
-import { achievements, events } from '@remake/data'
+import { achievements, events, type Event } from '@remake/data'
+import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger, check } from './event'
+import { gateEventChance, rollChance, chanceNote } from './chance'
+import { next } from './game'
 import { replacement } from './talent'
 import { enableMapSet, produce } from 'immer'
 enableMapSet()
@@ -1137,5 +1140,123 @@ describe('电竞线扩展：城市入口与项目分流（53601~53641）', () =>
             // 转型旗标自身与后续职业线不被自己的屏蔽截断
             expect(check(53661, stateWith([flag, 53660], { age: 26 }), profile)).toBe(true)
         }
+    })
+})
+
+describe('概率化 v1（结算规则变更）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set<number>(),
+        achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const poorState = () => createState({
+        charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+    }, [])
+    const richState = () => createState({
+        charm: 2, intelligence: 2, strength: 10, money: 10, spirit: 5,
+    }, [])
+    const throwingRng = () => {
+        throw new Error('chanceRng 不应被调用')
+    }
+    const withFakeEvents = (fakes: Event[], fn: () => void) => {
+        const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
+        try {
+            fakes.forEach(e => events.set(e.id, e))
+            fn()
+        } finally {
+            saved.forEach(([id, original]) => {
+                if (original) events.set(id, original)
+                else events.delete(id)
+            })
+        }
+    }
+
+    test('没写 chance 时候选全保留，且不消耗概率随机流', () => {
+        withFakeEvents([{ id: 999901, event: '测试默认', grade: 0 }], () => {
+            const gate = gateEventChance(
+                [[999901, 100]], poorState(), profile, throwingRng,
+            )
+            expect(gate.candidates).toEqual([[999901, 100]])
+            expect(gate.rolls.size).toBe(0)
+            expect(rollChance(100, throwingRng)).toBe(true)
+            expect(rollChance(0, throwingRng)).toBe(false)
+        })
+    })
+
+    test('固定 chance 按百分比进池，主随机源不受影响', () => {
+        withFakeEvents([{ id: 999902, event: '测试三成', grade: 0, chance: 30 }], () => {
+            const rng = seedRandom('chance-v1-fixed')
+            let passed = 0
+            for (let i = 0; i < 1000; i++) {
+                const gate = gateEventChance(
+                    [[999902, 1]], poorState(), profile, rng,
+                )
+                if (gate.candidates.length) passed++
+            }
+            expect(passed).toBeGreaterThan(270)
+            expect(passed).toBeLessThan(330)
+        })
+    })
+
+    test('chanceBy 按条件命中，日志用人话写百分比', () => {
+        const fake: Event = {
+            id: 999903,
+            event: '测试条件概率',
+            grade: 0,
+            chanceBy: [{
+                condition: 'STR<2&MNY<3',
+                chance: 30,
+                chanceLabel: '体质<2 且 家境<3',
+            }],
+        }
+        withFakeEvents([fake], () => {
+            const gate = gateEventChance(
+                [[999903, 1]], poorState(), profile, () => 0,
+            )
+            const roll = gate.rolls.get(999903)!
+            expect(gate.candidates.length).toBe(1)
+            expect(roll.chance).toBe(30)
+            expect(roll.condition).toBe('体质<2 且 家境<3')
+            expect(chanceNote(roll)).toBe('因 体质<2 且 家境<3，有 30% 概率触发')
+            // 条件不满足时回落到 100%，不掷骰
+            const rich = gateEventChance(
+                [[999903, 1]], richState(), profile, throwingRng,
+            )
+            expect(rich.rolls.get(999903)?.chance).toBe(100)
+            expect(rich.candidates.length).toBe(1)
+        })
+    })
+
+    test('branch 概率失败后继续尝试下一条分支，并留下日志', () => {
+        const fakes: Event[] = [
+            { id: 999910, event: '父事件', grade: 0, branch: [
+                { condition: 'EVT![999999]', event: 999911, chance: 0, chanceLabel: '第一岔' },
+                { condition: 'EVT![999999]', event: 999912 },
+            ] },
+            { id: 999911, event: '不该走到', grade: 0 },
+            { id: 999912, event: '兜底分支', grade: 0 },
+        ]
+        withFakeEvents(fakes, () => {
+            const result = trigger(999910, poorState(), profile)
+            expect(result.triggers).toEqual([999910, 999912])
+            expect(result.notes).toEqual(['因 第一岔，0% 判定未通过'])
+        })
+    })
+
+    test('同种子概率流可复现；未写 chance 的年份不消耗概率流', () => {
+        withFakeEvents([{ id: 999920, event: '测试复现', grade: 0, chance: 40 }], () => {
+            const sample = (seed: string) => {
+                const rng = seedRandom(seed)
+                return Array.from({ length: 80 }, () =>
+                    gateEventChance([[999920, 1]], poorState(), profile, rng).candidates.length,
+                )
+            }
+            expect(sample('chance-v1-seed')).toEqual(sample('chance-v1-seed'))
+        })
+        const state = createState({
+            charm: 2, intelligence: 2, strength: 2, money: 2, spirit: 5,
+        }, [])
+        expect(() => next(state, profile, seedRandom('main'), throwingRng)).not.toThrow()
     })
 })

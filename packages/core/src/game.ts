@@ -8,6 +8,7 @@ import { pull, exclude, replacement, additionalPoints } from './talent'
 import { trigger as ttr } from './talent'
 import { trigger as atr } from './achievement'
 import { trigger as etr, check as ec } from './event'
+import { gateEventChance, chanceNote } from './chance'
 import type { RNG } from '@remake/vitex'
 import { pickWeight } from '@remake/vitex'
 import { produce, enableMapSet } from 'immer'
@@ -16,6 +17,8 @@ enableMapSet()
 export interface TriggerResult<T> {
     state: GameState
     triggers: T[]
+    /** 概率化 v1 的日志原因；没有 chance 的事件不产生 */
+    notes?: string[]
 }
 export interface PickResult {
     talents: ReplacementResult
@@ -46,6 +49,8 @@ export interface NextResult {
     events: Event['id'][]
     talents: Talent['id'][]
     end: boolean
+    /** 概率化 v1 的触发/未通过说明 */
+    notes?: string[]
 }
 
 /** 无事件可选时的兜底事件：寿元终。见 packages/data/BUGS.md 复活 Bug */
@@ -55,6 +60,7 @@ export function next(
     state: GameState,
     profile: ProfileState,
     rng?: RNG,
+    chanceRng?: RNG,
 ): NextResult {
     let s = produce(state, draft => {
         draft.props = propsEffect(state.props, { age: 1 })
@@ -64,16 +70,28 @@ export function next(
     const ageEvents = ages.get(age)
     const events = ageEvents?.event ?? []
     let event: Event['id'] | null = null
+    const notes: string[] = []
     for (const level of events) {
         const filtered = level.filter(([e]) => ec(e, tr.state, profile))
         if (filtered.length < 1) continue
-        event = pickWeight(filtered, rng)
+        const gated = gateEventChance(filtered, tr.state, profile, chanceRng)
+        const picked = pickWeight(gated.candidates, rng)
+        if (picked !== null) {
+            const roll = gated.rolls.get(picked)
+            if (roll) notes.push(chanceNote(roll, true))
+            event = picked
+        } else {
+            const failed = [...gated.rolls.values()].find(r => !r.passed)
+            if (failed) notes.push(chanceNote(failed, false))
+        }
         break
     }
     // 年龄越界（如复活后超过 500 岁）或该年龄所有事件都被条件过滤掉时，
     // 不再抛错中断整局，而是生成寿终事件并让生命归零，走正常结算流程。
     if (event === null) event = EXHAUSTED_EVENT
-    const er = etr(event, tr.state, profile)
+    const er = etr(event, tr.state, profile, chanceRng)
+    notes.push(...(er.notes ?? []))
+    const finalNotes = notes.length ? notes : undefined
     if (event === EXHAUSTED_EVENT) {
         const dead = produce(er.state, draft => {
             draft.life = 0
@@ -86,6 +104,7 @@ export function next(
             events: er.triggers,
             talents: tr.triggers,
             end: true,
+            notes: finalNotes,
         }
     }
     const ar = atr(Ao.Trajectory, er.state, profile)
@@ -97,6 +116,7 @@ export function next(
         events: er.triggers,
         talents: tr.triggers,
         end,
+        notes: finalNotes,
     }
 }
 

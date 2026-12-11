@@ -353,6 +353,40 @@
       "effect": {
         "INT": 5
       }
+    },
+    {
+      "id": 9331,
+      "name": "超忆症",
+      "description": "什么都忘不掉，智力+2 快乐-4。时光倒流后，你记得彩票的开奖号码",
+      "grade": 1,
+      "max": 1,
+      "effect": {
+        "INT": 2,
+        "SPR": -4
+      }
+    },
+    {
+      "id": 9332,
+      "name": "红的传承",
+      "description": "快乐+5。家里有些事，不必说得太明白",
+      "grade": 3,
+      "max": 1,
+      "effect": {
+        "SPR": 5
+      },
+      "replacement": {
+        "talent": [
+          [
+            1010,
+            1
+          ]
+        ]
+      },
+      "exclude": [
+        1012,
+        1013,
+        1014
+      ]
     }
   ],
   "events": [
@@ -515,6 +549,7 @@
       "event": "高考结束，志愿表摊在桌上。",
       "grade": 0,
       "include": "AGE>15&AGE<25",
+      "exclude": "EVT?[50020,10237,10238,10239,10579,10580,10581,10582,10583,10584,10586,10587,11067,11071,11072,50021,50022,50023,50024,52313,52314,53022,53023,53024,53025,53026]",
       "branch": [
         {
           "condition": "INT>=8",
@@ -572,6 +607,43 @@
       "NoRandom": true,
       "effect": {
         "SPR": 1
+      }
+    },
+    {
+      "id": 52201,
+      "event": "你养的小家伙终于肯在你面前吃东西了。",
+      "grade": 0,
+      "include": "EVT?[10906,10907,11189,11190,11191,11192,11193,11194,11195,11225,10742,10743]",
+      "exclude": "EVT?[52201]|EVT?[10744,10745,10908,10909]"
+    },
+    {
+      "id": 52202,
+      "event": "你给它取了个名字，从此每天多了一件事。",
+      "grade": 1,
+      "include": "EVT?[52201]",
+      "exclude": "EVT?[52202]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 52203,
+      "event": "它老了，动作慢下来了。",
+      "grade": 1,
+      "include": "EVT?[52202]",
+      "exclude": "EVT?[52203]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 52204,
+      "event": "你最后送它走，在楼下那棵树下给它留了个位置。",
+      "grade": 1,
+      "include": "EVT?[52203]",
+      "exclude": "EVT?[52204]",
+      "effect": {
+        "SPR": -3
       }
     },
     {
@@ -640,7 +712,7 @@
       "event": "分数出来了。你的分够上任何一所。",
       "grade": 2,
       "include": "(EVT?[52302,52303])&(AGE>=17)",
-      "exclude": "EVT?[52312]",
+      "exclude": "EVT?[52312,10237,10238,10239,10579,10580,10581,10582,10583,10584,10586,10587,11067,11071,11072,50021,50022,50023,50024,52313,52314,53022,53023,53024,53025,53026]",
       "effect": {
         "MNY": 1,
         "SPR": 2
@@ -791,6 +863,2349 @@
       "effect": {
         "STR": -2,
         "MNY": 1
+      }
+    },
+    {
+      "id": 52720,
+      "event": "诺贝尔的亡灵从奖章里出来，借走了你的身体。",
+      "grade": 3,
+      "include": "EVT?[10679,10680,10681,52904]",
+      "exclude": "EVT?[52720,52721]",
+      "effect": {
+        "set": {
+          "CHR": 5,
+          "INT": 6,
+          "STR": 3,
+          "MNY": 6
+        }
+      },
+      "postEvent": "从此你死了，现在我是诺贝尔，一个十九世纪的瑞典人。"
+    },
+    {
+      "id": 52721,
+      "event": "你把诺贝尔奖章连带着诺贝尔老不死的灵魂咬下来一块，吞了。",
+      "grade": 2,
+      "include": "EVT?[10679,10680,10681,52904]",
+      "exclude": "EVT?[52720,52721]",
+      "effect": {
+        "CHR": 5,
+        "INT": 6,
+        "STR": 3,
+        "MNY": 6
+      },
+      "postEvent": "从此打嗝都带着火药味。"
+    },
+    {
+      "id": 52722,
+      "event": "你死过一次。诺贝尔的亡灵把你推了回来。",
+      "grade": 2,
+      "include": "EVT?[11504]",
+      "exclude": "EVT?[52722]",
+      "postEvent": "他还需要这副身体，暂时不肯让你死。"
+    },
+    {
+      "id": 52723,
+      "event": "你在洞府里配出一种黄色粉末，点着了。整座山都响了一声。",
+      "grade": 3,
+      "include": "EVT?[52721]&(EVT?[10345,10361,40010,40028])",
+      "exclude": "EVT?[52723]",
+      "effect": {
+        "INT": 2,
+        "STR": 20
+      },
+      "postEvent": "Explosion är konst（爆炸就是艺术）。"
+    },
+    {
+      "id": 52724,
+      "event": "你用炸药炸死了一个筑基修士，拿走了他的储物袋。",
+      "grade": 2,
+      "include": "EVT?[52723]",
+      "exclude": "EVT?[52724]",
+      "effect": {
+        "MNY": 2
+      },
+      "postEvent": "袋子里有些散碎银钱。"
+    },
+    {
+      "id": 52730,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10268]&EVT![10283,11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "女儿吓了一跳。她高兴地抱住你。"
+    },
+    {
+      "id": 52731,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10268]&EVT?[10283]&EVT![11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "女儿吓了一跳。她脸色不太好看。"
+    },
+    {
+      "id": 52732,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10269]&EVT![10283,11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "儿子吓了一跳。他高兴地抱住你。"
+    },
+    {
+      "id": 52733,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10269]&EVT?[10283]&EVT![11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "儿子吓了一跳。他脸色不太好看。"
+    },
+    {
+      "id": 52735,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10272,11240,10621]&EVT![10268,10269,10283,11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "孩子吓了一跳。抱住你。"
+    },
+    {
+      "id": 52736,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&EVT?[10272,11240,10621]&EVT?[10283]&EVT![11311]",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "孩子吓了一跳。脸色不太好看。"
+    },
+    {
+      "id": 52737,
+      "event": "你复活了。",
+      "grade": 2,
+      "include": "EVT?[20000,20001,11504]&(EVT![10268,10269,10272,11240,10621]|EVT?[11311])",
+      "exclude": "EVT?[52730,52731,52732,52733,52735,52736,52737]",
+      "postEvent": "护士吓了一跳。"
+    },
+    {
+      "id": 52801,
+      "event": "你经常教孩子写作业。",
+      "grade": 1,
+      "include": "INT>6&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<50",
+      "exclude": "EVT?[52801,52802,52803,52804]",
+      "effect": {
+        "SPR": 2
+      },
+      "postEvent": "孩子的成绩慢慢跟了上来。"
+    },
+    {
+      "id": 52802,
+      "event": "孩子不听你的话，你也没能力管教。",
+      "grade": 0,
+      "include": "INT<4&EVT?[10283]&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<50",
+      "exclude": "EVT?[52801,52802,52803,52804]",
+      "effect": {
+        "SPR": -2
+      }
+    },
+    {
+      "id": 52803,
+      "event": "你们生活得不怎么样，孩子却很听话。你望子成龙。",
+      "grade": 1,
+      "include": "MNY<4&EVT?[10268,10269,10272,11240,10621]&EVT![10283,11311]&AGE<50",
+      "exclude": "EVT?[52801,52802,52803,52804]",
+      "effect": {
+        "SPR": 2,
+        "MNY": -1
+      },
+      "postEvent": "你把攒下的钱都花在孩子的功课上。"
+    },
+    {
+      "id": 52804,
+      "event": "白发人送黑发人。",
+      "grade": 1,
+      "include": "EVT?[11311]&EVT?[10268,10269,10272,11240,10621]",
+      "exclude": "EVT?[52804]",
+      "effect": {
+        "SPR": -1
+      },
+      "postEvent": "你再也高兴不起来了。"
+    },
+    {
+      "id": 52901,
+      "event": "电视里在直播诺贝尔奖颁奖。",
+      "grade": 2,
+      "include": "INT>=15&AGE>=25",
+      "exclude": "EVT?[52901]",
+      "postEvent": "获奖论文你记住了。"
+    },
+    {
+      "id": 52902,
+      "event": "你还记得那篇论文。",
+      "grade": 2,
+      "include": "EVT?[52901]&EVT?[11468]&INT>=15",
+      "exclude": "EVT?[52902]"
+    },
+    {
+      "id": 52903,
+      "event": "你把那篇论文抄了一遍，署上自己的名字。",
+      "grade": 2,
+      "include": "EVT?[52902]",
+      "exclude": "EVT?[52903]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52904,
+      "event": "你获得了诺贝尔奖。",
+      "grade": 3,
+      "include": "EVT?[52903]",
+      "exclude": "EVT?[52904]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 52911,
+      "event": "成绩单发下来了。",
+      "grade": 0,
+      "include": "EVT?[10237]",
+      "exclude": "EVT?[52911]"
+    },
+    {
+      "id": 52912,
+      "event": "你记得那张成绩单。",
+      "grade": 2,
+      "include": "EVT?[52911]&EVT?[11469]",
+      "exclude": "EVT?[52912]"
+    },
+    {
+      "id": 52913,
+      "event": "你把志愿表重新填了一遍。",
+      "grade": 2,
+      "include": "EVT?[52912]",
+      "exclude": "EVT?[52913]",
+      "branch": [
+        {
+          "condition": "INT>=9",
+          "event": 52313
+        },
+        {
+          "condition": "INT<9",
+          "event": 52314
+        }
+      ]
+    },
+    {
+      "id": 52921,
+      "event": "比赛结束，你在网吧坐了很久。",
+      "grade": 0,
+      "include": "EVT?[10192]",
+      "exclude": "EVT?[52921]"
+    },
+    {
+      "id": 52922,
+      "event": "你还记得那场比赛。",
+      "grade": 1,
+      "include": "EVT?[52921]&EVT?[11468]",
+      "exclude": "EVT?[52922]"
+    },
+    {
+      "id": 52923,
+      "event": "你重新打进了决赛。",
+      "grade": 1,
+      "include": "EVT?[52922]",
+      "exclude": "EVT?[52923]"
+    },
+    {
+      "id": 52924,
+      "event": "你又赢了。",
+      "grade": 1,
+      "include": "EVT?[52923]",
+      "exclude": "EVT?[52924,52925]",
+      "branch": [
+        {
+          "condition": "EVT?[52923]",
+          "event": 10193
+        }
+      ]
+    },
+    {
+      "id": 52925,
+      "event": "你还是输了。这次你打得比上次好。",
+      "grade": 0,
+      "include": "EVT?[52923]",
+      "exclude": "EVT?[52924,52925]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 52931,
+      "event": "你记得上一世。",
+      "grade": 2,
+      "include": "EVT?[20409]&INT>=15",
+      "exclude": "EVT?[52931]",
+      "effect": {
+        "INT": 2,
+        "SPR": 1
+      },
+      "postEvent": "你从很小就开始等一个人。"
+    },
+    {
+      "id": 52932,
+      "event": "你按记忆里的地址找过去。",
+      "grade": 1,
+      "include": "EVT?[52931]&AGE>=20",
+      "exclude": "EVT?[52932]",
+      "effect": {
+        "SPR": 2
+      },
+      "postEvent": "他把你也认出来了。"
+    },
+    {
+      "id": 52941,
+      "event": "你在一百年前醒来。",
+      "grade": 2,
+      "include": "EVT?[20390]",
+      "exclude": "EVT?[52941]",
+      "effect": {
+        "SPR": 1
+      },
+      "postEvent": "你知道这一百年会发生什么。"
+    },
+    {
+      "id": 52951,
+      "event": "由于你的逆天记忆，你记得中奖号码。",
+      "grade": 2,
+      "include": "TLT?[9331]&EVT?[11468,11469,20390,20409]&AGE>=18",
+      "exclude": "EVT?[52951]",
+      "effect": {
+        "MNY": 5
+      },
+      "postEvent": "你买了两注，中了奖。"
+    },
+    {
+      "id": 52952,
+      "event": "你记得考题和范围。",
+      "grade": 1,
+      "include": "EVT?[11468,11469,20390,20409]&EVT?[10101]",
+      "exclude": "EVT?[52952]",
+      "effect": {
+        "INT": 2,
+        "SPR": 1
+      },
+      "postEvent": "你刻苦训练，努力学习。"
+    },
+    {
+      "id": 52953,
+      "event": "你记得自己生过那场病。",
+      "grade": 1,
+      "include": "EVT?[11468,11469,20390,20409]&EVT?[10003]",
+      "exclude": "EVT?[52953]",
+      "effect": {
+        "STR": 2,
+        "SPR": 1
+      },
+      "postEvent": "那一年你没病。"
+    },
+    {
+      "id": 52954,
+      "event": "你记得比特币以后会涨。",
+      "grade": 2,
+      "include": "EVT?[11468,11469,20390,20409]&AGE>=18",
+      "exclude": "EVT?[52954]",
+      "postEvent": "你把钱都换成比特币。"
+    },
+    {
+      "id": 52955,
+      "event": "比特币涨了。",
+      "grade": 2,
+      "include": "EVT?[52954]&AGE>=25",
+      "exclude": "EVT?[52955]",
+      "effect": {
+        "MNY": 5
+      },
+      "postEvent": "你把比特币卖了。"
+    },
+    {
+      "id": 53001,
+      "event": "你到了入园的年纪。",
+      "grade": 1,
+      "include": "TLT?[1010]&AGE>=4&AGE<9&EVT![10822,10823]",
+      "exclude": "EVT?[53001,10822,10823]",
+      "branch": [
+        {
+          "condition": "MNY>=7",
+          "event": 53002
+        },
+        {
+          "condition": "INT>=7",
+          "event": 53003
+        },
+        {
+          "condition": "CHR>=7",
+          "event": 53004
+        },
+        {
+          "condition": "SPR>=7",
+          "event": 53005
+        },
+        {
+          "condition": "EVT?[53001]",
+          "event": 53006
+        }
+      ]
+    },
+    {
+      "id": 53002,
+      "event": "你家在学区买了房。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      },
+      "postEvent": "对口一所好幼儿园。"
+    },
+    {
+      "id": 53003,
+      "event": "老师让你跳了一级。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53004,
+      "event": "你被选去拍幼儿园的宣传照。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53005,
+      "event": "你在幼儿园里玩得很开心。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53006,
+      "event": "你上了一家普通的幼儿园。",
+      "grade": 1,
+      "NoRandom": true
+    },
+    {
+      "id": 53011,
+      "event": "你能在北京参加中考。",
+      "grade": 1,
+      "include": "TLT?[1010]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53011]",
+      "branch": [
+        {
+          "condition": "MNY>=7",
+          "event": 53012
+        },
+        {
+          "condition": "INT>=7",
+          "event": 53013
+        },
+        {
+          "condition": "CHR>=7",
+          "event": 53014
+        },
+        {
+          "condition": "SPR>=7",
+          "event": 53015
+        },
+        {
+          "condition": "EVT?[53011]",
+          "event": 53016
+        }
+      ]
+    },
+    {
+      "id": 53012,
+      "event": "家里给你报了最贵的补习班。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53013,
+      "event": "你的分数够了。",
+      "grade": 2,
+      "NoRandom": true,
+      "branch": [
+        {
+          "condition": "EVT?[53013]",
+          "event": 10946
+        }
+      ]
+    },
+    {
+      "id": 53014,
+      "event": "你在学校里很受欢迎。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "CHR": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53015,
+      "event": "你没怎么补课，过得很快活。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53016,
+      "event": "你上了一所普通的中学。",
+      "grade": 1,
+      "NoRandom": true
+    },
+    {
+      "id": 53021,
+      "event": "你能在北京参加高考。",
+      "grade": 1,
+      "include": "TLT?[1010]&AGE>=18&AGE<25",
+      "exclude": "EVT?[53021,10237,10238,10239,10579,10580,10581,10582,10583,10584,10586,10587,11067,11071,11072,50021,50022,50023,50024,52313,52314,53022,53023,53024,53025,53026]",
+      "branch": [
+        {
+          "condition": "MNY>=7",
+          "event": 53022
+        },
+        {
+          "condition": "INT>=9",
+          "event": 53023
+        },
+        {
+          "condition": "CHR>=7",
+          "event": 53024
+        },
+        {
+          "condition": "SPR>=7",
+          "event": 53025
+        },
+        {
+          "condition": "EVT?[53021]",
+          "event": 53026
+        }
+      ]
+    },
+    {
+      "id": 53022,
+      "event": "家里出钱，你去了国外读书。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "INT": 2,
+        "MNY": -2
+      }
+    },
+    {
+      "id": 53023,
+      "event": "你的分数够上清华。",
+      "grade": 3,
+      "NoRandom": true,
+      "branch": [
+        {
+          "condition": "EVT?[53023]",
+          "event": 11071
+        }
+      ]
+    },
+    {
+      "id": 53024,
+      "event": "你在大学里谈了一场恋爱。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "CHR": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53025,
+      "event": "你上了一所离家近的大学。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53026,
+      "event": "你上了一所普通的大学。",
+      "grade": 1,
+      "NoRandom": true
+    },
+    {
+      "id": 53031,
+      "event": "你三十岁了，户口还在北京。",
+      "grade": 1,
+      "include": "TLT?[1010]&AGE>=30&AGE<45",
+      "exclude": "EVT?[53031]",
+      "branch": [
+        {
+          "condition": "MNY>=8",
+          "event": 53032
+        },
+        {
+          "condition": "INT>=9",
+          "event": 53033
+        },
+        {
+          "condition": "CHR>=8",
+          "event": 53034
+        },
+        {
+          "condition": "SPR>=8",
+          "event": 53035
+        },
+        {
+          "condition": "EVT?[53031]",
+          "event": 53036
+        }
+      ]
+    },
+    {
+      "id": 53032,
+      "event": "家里凑了首付，你在北京买了房。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -3,
+        "SPR": 3
+      },
+      "postEvent": "从此你不用再解释户口的事。"
+    },
+    {
+      "id": 53033,
+      "event": "你靠学历留在了北京。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      },
+      "postEvent": "租的房子离公司很近。"
+    },
+    {
+      "id": 53034,
+      "event": "你结了婚，对方也是北京人。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53035,
+      "event": "你觉得在哪都一样，回了老家。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 2,
+        "MNY": -1
+      },
+      "postEvent": "户口本还留着。"
+    },
+    {
+      "id": 53036,
+      "event": "你住在燕郊，每天通勤两小时去北京上班。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": -2
+      }
+    },
+    {
+      "id": 53327,
+      "event": "你出生在北京。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE<1",
+      "exclude": "EVT?[53327]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53328,
+      "event": "饭桌上的话题，你从小听到大。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53328]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53329,
+      "event": "家里的电话，你很早就学会了不追问。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=6&AGE<16",
+      "exclude": "EVT?[53329]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53330,
+      "event": "长辈当着你的面谈事，你只负责倒茶。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=10&AGE<20",
+      "exclude": "EVT?[53330]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53331,
+      "event": "有人来家里，父亲让你叫伯伯。你后来才知道那是哪一级。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=12&AGE<22",
+      "exclude": "EVT?[53331]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53332,
+      "event": "你旁听了一次会，全程没说话。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=22&AGE<40",
+      "exclude": "EVT?[53332]",
+      "effect": {
+        "INT": 1,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53333,
+      "event": "一份文件递到你手上，你签了字。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=30&AGE<50",
+      "exclude": "EVT?[53333]",
+      "effect": {
+        "MNY": 1,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53334,
+      "event": "你早年定下的事，如今还在办。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=50&AGE<70",
+      "exclude": "EVT?[53334]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53335,
+      "event": "有人整理材料，把你的名字写进了那几年。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=60&AGE<90",
+      "exclude": "EVT?[53335]",
+      "effect": {
+        "CHR": 2
+      }
+    },
+    {
+      "id": 53336,
+      "event": "后辈问起当年，你说，都是大家一起做的。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=65&AGE<90",
+      "exclude": "EVT?[53336]",
+      "effect": {
+        "SPR": 1,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53301,
+      "event": "你从小就知道，有些事不用问。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53301]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53302,
+      "event": "大人带你见过一次世面。你没看懂，但记住了。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53302]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53303,
+      "event": "同学家里是做什么的，你一眼就看得出来。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=12&AGE<22",
+      "exclude": "EVT?[53303]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53304,
+      "event": "家里的事，你从不往外说。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=18&AGE<90",
+      "exclude": "EVT?[53304]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53314,
+      "event": "幼儿园的阿姨记得你爸妈的单位，对你格外客气。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53314]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53315,
+      "event": "你小时候坐的车，从来不按喇叭。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53315]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53316,
+      "event": "家里来往的人，你从小就知道该叫叔叔还是伯伯。",
+      "grade": 1,
+      "include": "TLT?[9332]&AGE>=6&AGE<16",
+      "exclude": "EVT?[53316]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53317,
+      "event": "别的小孩抢不过你，没人告诉你是为什么。",
+      "grade": 2,
+      "include": "TLT?[9332]&AGE>=6&AGE<14",
+      "exclude": "EVT?[53317]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53401,
+      "event": "双语幼儿园的学费单，你一次都没见过。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&EVT?[10822]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53401]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53402,
+      "event": "园长记得你的名字，也记得你家里人的名字。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=4&AGE<12",
+      "exclude": "EVT?[53402]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53403,
+      "event": "你的同桌家里，也认识你家里人。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53403]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53404,
+      "event": "老师问你长大想做什么。你说没想过。",
+      "grade": 1,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53404]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53405,
+      "event": "学校组织参观。你以前来过。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53405]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53406,
+      "event": "有人想把孩子调到你那个班。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=12&AGE<18",
+      "exclude": "EVT?[53406]",
+      "effect": {
+        "MNY": 1
+      }
+    },
+    {
+      "id": 53407,
+      "event": "你的分数够了，家里也够。",
+      "grade": 3,
+      "include": "TLT?[9332]&TLT?[1010]&EVT?[10946]",
+      "exclude": "EVT?[53407]",
+      "effect": {
+        "INT": 2
+      },
+      "postEvent": "你进了人大附中，跟当年一样。"
+    },
+    {
+      "id": 53408,
+      "event": "填志愿那天，没人催你。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=18&AGE<25",
+      "exclude": "EVT?[53408]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53409,
+      "event": "第一份工作，家里没问你。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=22",
+      "exclude": "EVT?[53409]",
+      "effect": {
+        "MNY": 2
+      }
+    },
+    {
+      "id": 53410,
+      "event": "同事管你叫某哥。你没纠正。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=22",
+      "exclude": "EVT?[53410]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53411,
+      "event": "相亲对象家里，跟你家是世交。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=25&AGE<40",
+      "exclude": "EVT?[53411]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53412,
+      "event": "孩子在最好的学校读书，跟当年的你一样。",
+      "grade": 2,
+      "include": "TLT?[9332]&TLT?[1010]&AGE>=40&EVT?[10268,10269,10272,11240,10621]",
+      "exclude": "EVT?[53412]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53305,
+      "event": "家里给你安排了一个关键岗位。",
+      "grade": 3,
+      "include": "TLT?[9332]&AGE>=28&AGE<90",
+      "exclude": "EVT?[53305]",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53320,
+      "event": "你做上了省委书记，一方水土都归你管。",
+      "grade": 3,
+      "include": "TLT?[9332]&EVT?[53305]&AGE>=32&AGE<90",
+      "exclude": "EVT?[53320]",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      },
+      "branch": [
+        {
+          "condition": "INT>=8&CHR>=8",
+          "event": 53321
+        },
+        {
+          "condition": "INT<8|CHR<8",
+          "event": 53322
+        }
+      ]
+    },
+    {
+      "id": 53321,
+      "event": "换届那关你稳稳过了，没人动得了你。",
+      "grade": 3,
+      "NoRandom": true,
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53322,
+      "event": "在一场关于中国最高权力的斗争中，你作为省长/省党委书记被现任主席以贪污罪拿下。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "MNY": -5,
+        "CHR": -3,
+        "SPR": -5
+      }
+    },
+    {
+      "id": 53323,
+      "event": "调查组进驻了你原来的办公室。",
+      "grade": 2,
+      "include": "EVT?[53322]&AGE>=34&AGE<90",
+      "exclude": "EVT?[53323]",
+      "effect": {
+        "SPR": -2,
+        "MNY": -2
+      }
+    },
+    {
+      "id": 53324,
+      "event": "你被送进了一座私人监狱。",
+      "grade": 2,
+      "include": "EVT?[53323]&AGE>=36&AGE<90",
+      "exclude": "EVT?[53324]",
+      "effect": {
+        "MNY": -3,
+        "CHR": -2,
+        "SPR": -3
+      }
+    },
+    {
+      "id": 53325,
+      "event": "有人看着你，你走到哪儿都有人跟着。",
+      "grade": 1,
+      "include": "EVT?[53324]&AGE>=42&AGE<90",
+      "exclude": "EVT?[53325]",
+      "effect": {
+        "SPR": -2,
+        "INT": -1
+      }
+    },
+    {
+      "id": 53326,
+      "event": "日子一天天地过，没有什么事发生。",
+      "grade": 1,
+      "include": "EVT?[53325]&AGE>=50&AGE<90",
+      "exclude": "EVT?[53326]",
+      "effect": {
+        "SPR": -4,
+        "CHR": -1
+      }
+    },
+    {
+      "id": 53306,
+      "event": "你主持召开了一次全国人民代表大会。",
+      "grade": 3,
+      "include": "EVT?[53305,53321]&EVT![53322]&AGE>=38&AGE<90",
+      "exclude": "EVT?[53306]",
+      "effect": {
+        "CHR": 2
+      }
+    },
+    {
+      "id": 53318,
+      "event": "借助你和你家族的政治力量和人脉，你以全票当选了中华人民共和国主席。",
+      "grade": 3,
+      "include": "TLT?[9332]&EVT?[53306]&AGE>=40&AGE<90",
+      "exclude": "EVT?[53318]",
+      "effect": {
+        "SPR": 5,
+        "CHR": 3,
+        "MNY": 3
+      }
+    },
+    {
+      "id": 53319,
+      "event": "你成功当选了党中央总书记。",
+      "grade": 3,
+      "include": "EVT?[53318]&AGE>=43&AGE<90",
+      "exclude": "EVT?[53319]",
+      "effect": {
+        "SPR": 4,
+        "CHR": 2,
+        "MNY": 2
+      }
+    },
+    {
+      "id": 53307,
+      "event": "你签发了第一道主席令。",
+      "grade": 3,
+      "include": "EVT?[53306,53318,53319]&AGE>=45&AGE<90",
+      "exclude": "EVT?[53307]",
+      "effect": {
+        "MNY": 3,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53308,
+      "event": "你出访了美国，并和美国总统签订了联合公报。",
+      "grade": 3,
+      "include": "EVT?[53307]&AGE>=52&AGE<90",
+      "exclude": "EVT?[53308]",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53309,
+      "event": "回国那天，门口站满了人。",
+      "grade": 3,
+      "include": "EVT?[53308]&AGE>=55&AGE<90",
+      "exclude": "EVT?[53309]",
+      "effect": {
+        "SPR": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53310,
+      "event": "你领导了反腐败斗争，清理了一批地方大员。",
+      "grade": 3,
+      "include": "TLT?[9332]&EVT?[53309]&AGE>=58&AGE<90",
+      "exclude": "EVT?[53310]",
+      "effect": {
+        "SPR": 3,
+        "MNY": 3
+      }
+    },
+    {
+      "id": 53311,
+      "event": "在你的英明领导下，中国成为世界上唯一的超级大国，形成了以中国为核心的世界和平局面。",
+      "grade": 3,
+      "include": "EVT?[53310]&AGE>=60&AGE<90",
+      "exclude": "EVT?[53311]",
+      "effect": {
+        "SPR": 4,
+        "MNY": 2
+      }
+    },
+    {
+      "id": 53312,
+      "event": "你对西方白左思想的渗透感到担忧。",
+      "grade": 3,
+      "include": "EVT?[53311]&AGE>=62&AGE<90",
+      "exclude": "EVT?[53312]",
+      "effect": {
+        "SPR": -2
+      }
+    },
+    {
+      "id": 53313,
+      "event": "新一代年轻人的生育率和结婚意愿显著降低，社会矛盾加剧，你感到很头疼。",
+      "grade": 3,
+      "include": "EVT?[53312]&AGE>=64&AGE<90",
+      "exclude": "EVT?[53313]",
+      "effect": {
+        "SPR": -3
+      }
+    },
+    {
+      "id": 53337,
+      "event": "常有年轻人抱怨党和国家的声音传到耳边，你一点都不关心。",
+      "grade": 3,
+      "include": "EVT?[53312]&AGE>=68&AGE<90",
+      "exclude": "EVT?[53337]",
+      "effect": {
+        "SPR": -1,
+        "CHR": -1
+      }
+    },
+    {
+      "id": 53338,
+      "event": "你取消了任期制度，国内有不少人很不满意。",
+      "grade": 3,
+      "include": "EVT?[53337]&AGE>=72&AGE<90",
+      "exclude": "EVT?[53338]",
+      "effect": {
+        "SPR": -2,
+        "CHR": -2
+      }
+    },
+    {
+      "id": 53339,
+      "event": "你出席了二十国集团峰会，坐在第一排。",
+      "grade": 3,
+      "include": "TLT?[9332]&EVT?[53308]&AGE>=56&AGE<90",
+      "exclude": "EVT?[53339]",
+      "effect": {
+        "CHR": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53340,
+      "event": "几位大国领导人和你私下见了面，照片是后来才登出来的。全世界震惊你的影响力。",
+      "grade": 3,
+      "include": "EVT?[53339]&AGE>=58&AGE<90",
+      "exclude": "EVT?[53340]",
+      "effect": {
+        "CHR": 2,
+        "MNY": 1
+      }
+    },
+    {
+      "id": 53341,
+      "event": "议程上，你的发言排在第一位。",
+      "grade": 3,
+      "include": "EVT?[53340]&AGE>=60&AGE<90",
+      "exclude": "EVT?[53341]",
+      "effect": {
+        "CHR": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53342,
+      "event": "两国代表为一句话争了半个钟头，最后休会。",
+      "grade": 3,
+      "include": "EVT?[53341]&AGE>=61&AGE<90",
+      "exclude": "EVT?[53342]",
+      "effect": {
+        "CHR": 2,
+        "INT": 1
+      }
+    },
+    {
+      "id": 53343,
+      "event": "几个常任理事国先后打来电话，你让秘书记在日程表上。",
+      "grade": 3,
+      "include": "EVT?[53342]&AGE>=62&AGE<90",
+      "exclude": "EVT?[53343]",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53344,
+      "event": "联合国大会上，你发言时，会场安静得能听见翻纸的声音。",
+      "grade": 3,
+      "include": "EVT?[53343]&AGE>=64&AGE<90",
+      "exclude": "EVT?[53344]",
+      "effect": {
+        "CHR": 3,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53345,
+      "event": "印度成为联合国第六常，你投了赞成票。",
+      "grade": 3,
+      "include": "EVT?[53344]&EVT?[11432]&AGE>=66&AGE<90",
+      "exclude": "EVT?[53345]",
+      "effect": {
+        "CHR": 2,
+        "MNY": 2
+      }
+    },
+    {
+      "id": 53346,
+      "event": "安理会上，你手里有一张否决票。",
+      "grade": 3,
+      "include": "EVT?[53344]&AGE>=68&AGE<90",
+      "exclude": "EVT?[53346]",
+      "effect": {
+        "CHR": 3,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53347,
+      "event": "秘书长的遴选卡住了，五个常任理事国各有一张否决票。",
+      "grade": 3,
+      "include": "EVT?[53346]&AGE>=70&AGE<90",
+      "exclude": "EVT?[53347]",
+      "effect": {
+        "CHR": 2,
+        "MNY": 1
+      }
+    },
+    {
+      "id": 53348,
+      "event": "有个候选人只差你一张票，你没点头。",
+      "grade": 3,
+      "include": "EVT?[53347]&AGE>=72&AGE<90",
+      "exclude": "EVT?[53348]",
+      "effect": {
+        "CHR": 2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53349,
+      "event": "你出访的行程，提前一周就登在了报纸上。",
+      "grade": 3,
+      "include": "EVT?[53346]&AGE>=74&AGE<90",
+      "exclude": "EVT?[53349]",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53350,
+      "event": "任期取消后，你没再有卸任那天。会照旧开，日子照旧过。",
+      "grade": 3,
+      "include": "EVT?[53348]&AGE>=78&AGE<90",
+      "exclude": "EVT?[53350]",
+      "effect": {
+        "SPR": 2,
+        "CHR": 2
+      }
+    },
+    {
+      "id": 53501,
+      "event": "你被分到了基层。",
+      "grade": 2,
+      "include": "EVT?[11127]",
+      "exclude": "EVT?[53501]|TLT?[9332]",
+      "effect": {
+        "SPR": 1
+      },
+      "branch": [
+        {
+          "condition": "MNY>=7",
+          "event": 53513
+        },
+        {
+          "condition": "CHR>=8&EVT?[10001]",
+          "event": 53516
+        },
+        {
+          "condition": "CHR>=8&EVT?[10002]",
+          "event": 53537
+        },
+        {
+          "condition": "INT>=7",
+          "event": 53502
+        },
+        {
+          "condition": "MNY<7&CHR<8&INT<7",
+          "event": 53523
+        }
+      ]
+    },
+    {
+      "id": 53502,
+      "event": "基层两年，你见了不少人。",
+      "grade": 2,
+      "include": "EVT?[53501]&EVT![53513,53516,53523,53537]",
+      "exclude": "EVT?[53502]",
+      "effect": {
+        "INT": 1
+      }
+    },
+    {
+      "id": 53503,
+      "event": "有人问你愿不愿意去更难的地方。",
+      "grade": 2,
+      "include": "EVT?[53502]&AGE>=26",
+      "exclude": "EVT?[53503]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53504,
+      "event": "你被列进了后备名单。",
+      "grade": 2,
+      "include": "EVT?[53503]&AGE>=30",
+      "exclude": "EVT?[53504]"
+    },
+    {
+      "id": 53505,
+      "event": "你熬成了科室负责人。",
+      "grade": 2,
+      "include": "EVT?[53504]&AGE>=35",
+      "exclude": "EVT?[53505]|TLT?[9007]",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53506,
+      "event": "上级单位借调你帮忙。",
+      "grade": 2,
+      "include": "EVT?[53505,53531]&AGE>=45&INT>=9",
+      "exclude": "EVT?[53506]|TLT?[9007]",
+      "effect": {
+        "MNY": 1
+      }
+    },
+    {
+      "id": 53507,
+      "event": "你在借调的岗位上留了下来。",
+      "grade": 2,
+      "include": "EVT?[53506,53532]&AGE>=50",
+      "exclude": "EVT?[53507]|TLT?[9007]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53508,
+      "event": "你没等到借调，成了单位里最老的那个人。",
+      "grade": 2,
+      "include": "EVT?[53505,53531]&AGE>=55&EVT![53506,53532]",
+      "exclude": "EVT?[53508]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53509,
+      "event": "你领着退休金，日子一天天过。",
+      "grade": 2,
+      "include": "EVT?[53507,53533]&AGE>=58",
+      "exclude": "EVT?[53509]|TLT?[9007]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53526,
+      "event": "世界变得很快，你只看得懂新闻标题。",
+      "grade": 1,
+      "include": "EVT?[53509,53534]&AGE>=65",
+      "exclude": "EVT?[53526]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53513,
+      "event": "你把奖金装进信封，放在桌上。",
+      "grade": 2,
+      "include": "EVT?[53501]&MNY>=7",
+      "exclude": "EVT?[53513]",
+      "effect": {
+        "MNY": -2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53514,
+      "event": "你被调去了好一点的岗位。",
+      "grade": 2,
+      "include": "EVT?[53513]&AGE>=30",
+      "exclude": "EVT?[53514]|TLT?[9007]",
+      "effect": {
+        "MNY": 2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53515,
+      "event": "有人开始翻旧账。",
+      "grade": 2,
+      "include": "EVT?[53514,53535]&AGE>=38",
+      "exclude": "EVT?[53515]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53516,
+      "event": "女上司总在下班后找你谈话。",
+      "grade": 2,
+      "include": "EVT?[53501]&CHR>=8&EVT?[10001]",
+      "exclude": "EVT?[53516]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53537,
+      "event": "男上司总在下班后找你谈话。",
+      "grade": 2,
+      "include": "EVT?[53501]&CHR>=8&EVT?[10002]",
+      "exclude": "EVT?[53537]",
+      "effect": {
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53517,
+      "event": "权色交易。她要的不是报表，是你。",
+      "grade": 2,
+      "include": "EVT?[53516]&AGE>=28",
+      "exclude": "EVT?[53517]",
+      "effect": {
+        "MNY": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53538,
+      "event": "权色交易。他要的不是报表，是你。",
+      "grade": 2,
+      "include": "EVT?[53537]&AGE>=28",
+      "exclude": "EVT?[53538]",
+      "effect": {
+        "MNY": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53518,
+      "event": "你被调到了上司身边。",
+      "grade": 3,
+      "include": "EVT?[53517,53538]&AGE>=32",
+      "exclude": "EVT?[53518]|TLT?[9007]",
+      "effect": {
+        "MNY": 2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53519,
+      "event": "伴侣看到了那条消息。",
+      "grade": 2,
+      "include": "EVT?[53517,53538]&EVT?[10229,10235,10236,10611,10612,11093,11171]&AGE>=33",
+      "exclude": "EVT?[53519]",
+      "effect": {
+        "SPR": -2
+      },
+      "branch": [
+        {
+          "condition": "CHR>=8",
+          "event": 53521
+        },
+        {
+          "condition": "CHR<8",
+          "event": 53522
+        }
+      ]
+    },
+    {
+      "id": 53521,
+      "event": "对方说，先别告诉你妈。",
+      "grade": 1,
+      "include": "EVT?[53519]",
+      "exclude": "EVT?[53521]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53522,
+      "event": "你把手机摔了，谁也没再提。",
+      "grade": 0,
+      "include": "EVT?[53519]",
+      "exclude": "EVT?[53522]",
+      "effect": {
+        "SPR": -3,
+        "CHR": -1
+      }
+    },
+    {
+      "id": 53510,
+      "event": "有人举报了你。",
+      "grade": 2,
+      "include": "(EVT?[53514,53535]|EVT?[53517,53538])&AGE>=40",
+      "exclude": "EVT?[53510]",
+      "effect": {
+        "SPR": -2
+      }
+    },
+    {
+      "id": 53511,
+      "event": "查了半年，你被开除了党籍。",
+      "grade": 2,
+      "include": "EVT?[53510]",
+      "exclude": "EVT?[53511]",
+      "effect": {
+        "SPR": -3,
+        "MNY": -2,
+        "CHR": -2
+      },
+      "branch": [
+        {
+          "condition": "EVT?[53511]",
+          "event": 53512
+        }
+      ]
+    },
+    {
+      "id": 53512,
+      "event": "你被判了两年。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": -2,
+        "MNY": -2
+      },
+      "branch": [
+        {
+          "condition": "EVT?[53512]",
+          "event": 53524
+        }
+      ]
+    },
+    {
+      "id": 53524,
+      "event": "你出来了，街上的招牌换了一批。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "SPR": 1
+      },
+      "branch": [
+        {
+          "condition": "EVT?[53524]",
+          "event": 53525
+        }
+      ]
+    },
+    {
+      "id": 53525,
+      "event": "你找了份工作，日子又和从前一样。",
+      "grade": 1,
+      "NoRandom": true
+    },
+    {
+      "id": 53523,
+      "event": "你在基层一待就是十年。",
+      "grade": 1,
+      "include": "EVT?[53501]&MNY<7&CHR<8&INT<7",
+      "exclude": "EVT?[53523]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53531,
+      "event": "你熬成了科室负责人。",
+      "grade": 2,
+      "include": "EVT?[53504]&AGE>=35&TLT?[9007]",
+      "exclude": "EVT?[53531,53505]",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53532,
+      "event": "上级单位借调你帮忙。",
+      "grade": 2,
+      "include": "EVT?[53505,53531]&AGE>=45&INT>=9&TLT?[9007]",
+      "exclude": "EVT?[53532,53506]",
+      "effect": {
+        "MNY": 1
+      }
+    },
+    {
+      "id": 53533,
+      "event": "你在借调的岗位上留了下来。",
+      "grade": 2,
+      "include": "EVT?[53506,53532]&AGE>=50&TLT?[9007]",
+      "exclude": "EVT?[53533,53507]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53534,
+      "event": "你领着退休金，日子一天天过。",
+      "grade": 2,
+      "include": "EVT?[53507,53533]&AGE>=58&TLT?[9007]",
+      "exclude": "EVT?[53534,53509]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53535,
+      "event": "你被调去了好一点的岗位。",
+      "grade": 2,
+      "include": "EVT?[53513]&AGE>=30&TLT?[9007]",
+      "exclude": "EVT?[53535,53514]",
+      "effect": {
+        "MNY": 2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53536,
+      "event": "你被调到了上司身边。",
+      "grade": 3,
+      "include": "EVT?[53517,53538]&AGE>=32&TLT?[9007]",
+      "exclude": "EVT?[53536,53518]",
+      "effect": {
+        "MNY": 2,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53601,
+      "event": "同学把手机递过来，你在排位里打了一晚上。",
+      "grade": 0,
+      "include": "EVT?[10010]&AGE>=10&AGE<16&(TLT?[1039]|(INT>=9&STR>=3)|(STR>=9)|(STR>=7&CHR>=8)|(CHR>=8)|(SPR>=8))",
+      "exclude": "TLT?[9332]|EVT?[53601,10188,10194,10190,10191,10192,10942]",
+      "effect": {
+        "SPR": 1
+      },
+      "postEvent": "你开始在游戏里熬夜。"
+    },
+    {
+      "id": 53602,
+      "event": "你用攒下的零花钱买了台二手电脑。",
+      "grade": 0,
+      "include": "EVT?[53601]&AGE>=12&AGE<19",
+      "exclude": "EVT?[53602]",
+      "effect": {
+        "MNY": -1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53603,
+      "event": "你在网赛里打出了名次，战队教练加了你。",
+      "grade": 1,
+      "include": "EVT?[53602]&EVT![10191]&AGE>=15&AGE<21",
+      "exclude": "EVT?[53603]",
+      "branch": [
+        {
+          "condition": "EVT?[53602]",
+          "event": 10191
+        }
+      ]
+    },
+    {
+      "id": 53610,
+      "event": "训练室墙上贴着赛程表，你的名字在首发名单里。",
+      "grade": 1,
+      "include": "EVT?[10191]&AGE>=17&AGE<25",
+      "exclude": "EVT?[53610,53611,53612,53613,53614,53615,53616,53617]",
+      "postEvent": "教练把项目表推过来，指着其中一行。",
+      "branch": [
+        {
+          "condition": "EVT?[10002]",
+          "event": 53617
+        },
+        {
+          "condition": "INT>=11&STR>=8",
+          "event": 53611
+        },
+        {
+          "condition": "INT>=9",
+          "event": 53612
+        },
+        {
+          "condition": "STR>=9",
+          "event": 53613
+        },
+        {
+          "condition": "STR>=7&CHR>=8",
+          "event": 53614
+        },
+        {
+          "condition": "CHR>=8|SPR>=8",
+          "event": 53615
+        },
+        {
+          "condition": "EVT?[10191]",
+          "event": 53616
+        }
+      ]
+    },
+    {
+      "id": 53611,
+      "event": "你开始打 DOTA2。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "训练赛从晚上打到天亮。",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53612,
+      "event": "你开始打英雄联盟。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "教练让你把每一波兵线背下来。",
+      "effect": {
+        "INT": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53613,
+      "event": "你开始打无畏契约。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "每天五百次压枪，手腕肿了。",
+      "effect": {
+        "STR": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53614,
+      "event": "你开始打 CS2。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "你对着墙练了一年爆头线。",
+      "effect": {
+        "STR": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53615,
+      "event": "你开始打王者荣耀。",
+      "grade": 0,
+      "NoRandom": true,
+      "postEvent": "手机屏幕上磨出了茧。",
+      "effect": {
+        "SPR": 1,
+        "STR": -1
+      }
+    },
+    {
+      "id": 53616,
+      "event": "你开始打和平精英。",
+      "grade": 0,
+      "NoRandom": true,
+      "postEvent": "你把每张地图的跳点都背熟了。",
+      "effect": {
+        "STR": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53617,
+      "event": "你开始打第五人格。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "你练的是求生者，机械师。",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53642,
+      "event": "冬季转会期，你收到 LPL 的试训通知。",
+      "grade": 1,
+      "include": "EVT?[53612]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53642,53621,53643,53644,53645,53646]",
+      "branch": [
+        {
+          "condition": "SPR>=8&CHR>=8",
+          "event": 53621
+        },
+        {
+          "condition": "INT>=11",
+          "event": 53643
+        },
+        {
+          "condition": "STR>=9",
+          "event": 53644
+        },
+        {
+          "condition": "CHR>=9",
+          "event": 53645
+        },
+        {
+          "condition": "EVT?[53612]",
+          "event": 53646
+        }
+      ]
+    },
+    {
+      "id": 53621,
+      "event": "你在 BLG 的试训名单里留到了最后。",
+      "grade": 2,
+      "include": "EVT?[53642]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53621]",
+      "NoRandom": true,
+      "postEvent": "冬季转会期结束，你的 ID 出现在首发名单上。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53643,
+      "event": "你加入了 JDG。",
+      "grade": 2,
+      "include": "EVT?[53642]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53643]",
+      "NoRandom": true,
+      "postEvent": "你用三个月把英雄池练到了五个。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53644,
+      "event": "你加入了 TES。",
+      "grade": 2,
+      "include": "EVT?[53642]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53644]",
+      "NoRandom": true,
+      "postEvent": "训练赛结束，你把对线细节写满一页。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53645,
+      "event": "你加入了 WBG。",
+      "grade": 2,
+      "include": "EVT?[53642]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53645]",
+      "NoRandom": true,
+      "postEvent": "第一次首发，你打满了三十分钟。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53646,
+      "event": "你从 EDG 的二队升上了一队。",
+      "grade": 2,
+      "include": "EVT?[53642]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53646]",
+      "NoRandom": true,
+      "postEvent": "老队员把训练赛的录像拷给了你。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53622,
+      "event": "夏季赛决赛第五局，你打满了最后一场团战。",
+      "grade": 3,
+      "include": "EVT?[53612]&EVT?[53621,53643,53644,53645,53646]&EVT?[10193]&AGE>=20&AGE<36",
+      "exclude": "EVT?[53622]",
+      "postEvent": "训练室里复盘过无数遍的那一波，你打出来了。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53623,
+      "event": "你打进了 KPL。",
+      "grade": 2,
+      "include": "EVT?[53615]&AGE>=18&AGE<30",
+      "exclude": "EVT?[53623]",
+      "postEvent": "比赛在城里打，场馆坐满了人。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53624,
+      "event": "KPL 的年度总决赛在成都打。",
+      "grade": 3,
+      "include": "EVT?[53615]&EVT?[53623]&EVT?[10193]&AGE>=19&AGE<35",
+      "exclude": "EVT?[53624]",
+      "postEvent": "你听了三遍主持人念你的名字。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53625,
+      "event": "你打进了 VCT CN。",
+      "grade": 2,
+      "include": "EVT?[53613]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53625]",
+      "postEvent": "第一场国际赛，你打出了两张地图。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53626,
+      "event": "VCT CN 的赛季结束了。",
+      "grade": 3,
+      "include": "EVT?[53613]&EVT?[53625]&EVT?[10193]&AGE>=20&AGE<35",
+      "exclude": "EVT?[53626]",
+      "postEvent": "你把比赛录像看了三遍。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53627,
+      "event": "你拿到了 TI 的门票。",
+      "grade": 2,
+      "include": "EVT?[53611]&AGE>=19&AGE<34",
+      "exclude": "EVT?[53627]",
+      "postEvent": "门票开售几分钟就没了。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53628,
+      "event": "TI 的小组赛打完了。",
+      "grade": 3,
+      "include": "EVT?[53611]&EVT?[53627]&EVT?[10193]&AGE>=20&AGE<38",
+      "exclude": "EVT?[53628]",
+      "postEvent": "你在休息室里睡了一觉。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53629,
+      "event": "你开始打 CS2 的职业比赛。",
+      "grade": 2,
+      "include": "EVT?[53614]&AGE>=19&AGE<32",
+      "exclude": "EVT?[53629]",
+      "postEvent": "队伍去了欧洲打邀请赛。",
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53630,
+      "event": "你在 CS2 邀请赛上打进了淘汰赛。",
+      "grade": 3,
+      "include": "EVT?[53614]&EVT?[53629]&EVT?[10193]&AGE>=20&AGE<35",
+      "exclude": "EVT?[53630]",
+      "postEvent": "回去的飞机上，你一直在看回放。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53631,
+      "event": "你打进了 PEL。",
+      "grade": 2,
+      "include": "EVT?[53616]&AGE>=18&AGE<30",
+      "exclude": "EVT?[53631]",
+      "postEvent": "比赛打到深夜，你还在复盘跳点。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53632,
+      "event": "PEL 的决赛打到了最后一局。",
+      "grade": 3,
+      "include": "EVT?[53616]&EVT?[53631]&EVT?[10193]&AGE>=19&AGE<35",
+      "exclude": "EVT?[53632]",
+      "postEvent": "结算画面停了很久。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53633,
+      "event": "你打进了 IVL。",
+      "grade": 2,
+      "include": "EVT?[53617]&AGE>=18&AGE<30",
+      "exclude": "EVT?[53633]",
+      "postEvent": "队里只有你一个女首发。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53634,
+      "event": "你拿了亚运金牌。",
+      "grade": 3,
+      "include": "EVT?[53617]&EVT?[53633]&EVT?[10193]&AGE>=19&AGE<35",
+      "exclude": "EVT?[53634]",
+      "postEvent": "赛后采访里，你说自己只是普通职业选手。",
+      "effect": {
+        "SPR": 3,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53651,
+      "event": "你在 TI 决赛举起了神盾。",
+      "grade": 1,
+      "include": "EVT?[53627]&EVT?[10193]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53651]",
+      "postEvent": "台下喊的是你的 ID，你把奖杯举过头顶。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53652,
+      "event": "从 EDG 那年算起，LPL 等了五年。这一次是你举起召唤师杯。",
+      "grade": 1,
+      "include": "EVT?[53622]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53652]",
+      "postEvent": "你翻出 2021 年的录像，关掉时天已经亮了。",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53654,
+      "event": "半决赛，你跨过了 Faker 和 T1 这座最高的山、最长的河。",
+      "grade": 2,
+      "include": "EVT?[53621]&EVT?[53622]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53654]",
+      "postEvent": "你们五个人都是中国人。决赛让一追三，奖杯上刻了你的名字。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53653,
+      "event": "你拿下了 CS 的 Major 冠军。",
+      "grade": 1,
+      "include": "EVT?[53629]&EVT?[10193]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53653]",
+      "postEvent": "回国那天，机场里有人认出了你。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53655,
+      "event": "你在伦敦大师赛决赛拿下了冠军。",
+      "grade": 1,
+      "include": "EVT?[53625]&EVT?[10193]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53655]",
+      "postEvent": "CN 赛区的队伍第一次站上这个位置。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53656,
+      "event": "你在 KPL 年度总决赛上拿下了冠军。",
+      "grade": 1,
+      "include": "EVT?[53624]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53656]",
+      "postEvent": "主持人念你的名字，场馆里的声音盖过了耳机。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53657,
+      "event": "你在 PMGC 总决赛拿下了世界冠军。",
+      "grade": 1,
+      "include": "EVT?[53631]&EVT?[10193]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53657]",
+      "postEvent": "最后一局的结算画面停了很久。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53641,
+      "event": "退役后你开了直播，弹幕还在问那场比赛。",
+      "grade": 1,
+      "include": "EVT?[53611,53612,53613,53614,53615,53616,53617]&EVT?[10195,10197]&AGE>=28&AGE<60",
+      "exclude": "EVT?[53641]",
+      "effect": {
+        "MNY": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53660,
+      "event": "你把训练室搬到了直播间。",
+      "grade": 1,
+      "include": "EVT?[53611,53612,53613,53614,53615,53616,53617,10191,10192,10193]&AGE>=20&AGE<45",
+      "exclude": "EVT?[53660]",
+      "postEvent": "开播第一天，弹幕只有十几个人，你打得很认真。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53661,
+      "event": "直播间的人越来越多。",
+      "grade": 2,
+      "include": "EVT?[53660]&AGE>=22&AGE<50",
+      "exclude": "EVT?[53661]",
+      "postEvent": "有人刷礼物，让你再打一局那年的决赛地图。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53662,
+      "event": "你签了直播合约。",
+      "grade": 2,
+      "include": "EVT?[53661]&AGE>=24&AGE<55",
+      "exclude": "EVT?[53662]",
+      "postEvent": "合同里写着，每周播满二十小时。",
+      "effect": {
+        "MNY": 3,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 53663,
+      "event": "你成了全职主播。",
+      "grade": 1,
+      "include": "EVT?[53662]&AGE>=28&AGE<60",
+      "exclude": "EVT?[53663]",
+      "postEvent": "新来的观众不知道你打过职业，你也不主动提。",
+      "effect": {
+        "MNY": 2,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53670,
+      "event": "退役那天，教练问你愿不愿意留下来。",
+      "grade": 1,
+      "include": "EVT?[53611,53612,53613,53614,53615,53616,53617,10191,10192,10193]&AGE>=26&AGE<48",
+      "exclude": "EVT?[53670]",
+      "postEvent": "你想了一晚上，第二天回了消息。",
+      "effect": {
+        "SPR": 1
+      },
+      "branch": [
+        {
+          "condition": "INT>=9",
+          "event": 53671
+        },
+        {
+          "condition": "CHR>=9",
+          "event": 53672
+        },
+        {
+          "condition": "EVT?[10193]",
+          "event": 53671
+        },
+        {
+          "condition": "EVT?[53611,53612,53613,53614,53615,53616,53617]",
+          "event": 53672
+        }
+      ]
+    },
+    {
+      "id": 53671,
+      "event": "你带起了青训。",
+      "grade": 1,
+      "NoRandom": true,
+      "postEvent": "你把自己当年写满细节的那本笔记给了他们。",
+      "effect": {
+        "INT": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53672,
+      "event": "你进了一队的教练组。",
+      "grade": 2,
+      "NoRandom": true,
+      "postEvent": "第一堂训练课，你把录像一帧一帧拆给他们看。",
+      "effect": {
+        "MNY": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53673,
+      "event": "你带的队伍打进了决赛。",
+      "grade": 2,
+      "include": "EVT?[53671,53672]&AGE>=30&AGE<58",
+      "exclude": "EVT?[53673]",
+      "postEvent": "你在教练席上，手里的战术板被捏出了折痕。",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 53674,
+      "event": "决赛最后一局，你叫了暂停。",
+      "grade": 3,
+      "include": "EVT?[53673]&AGE>=31&AGE<60",
+      "exclude": "EVT?[53674]",
+      "postEvent": "你布置完最后一波，他们围着战术板点了点头。",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53675,
+      "event": "你站在教练席上，看着自己带出来的队伍举起了奖杯。",
+      "grade": 3,
+      "include": "EVT?[53674]&AGE>=31&AGE<60",
+      "exclude": "EVT?[53675,53676]",
+      "postEvent": "这次你没上场，但奖杯从他们手里传到了你手上。",
+      "effect": {
+        "MNY": 3,
+        "SPR": 4,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 53676,
+      "event": "决赛还是输了。",
+      "grade": 1,
+      "include": "EVT?[53674]&AGE>=31&AGE<60",
+      "exclude": "EVT?[53675,53676]",
+      "postEvent": "你挨个拍了拍他们的肩，说明年再来。",
+      "effect": {
+        "SPR": -1,
+        "CHR": 1
       }
     }
   ]

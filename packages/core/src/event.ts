@@ -2,7 +2,9 @@ import { type Event, events, suppressedEvents } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
+import type { RNG } from '@remake/vitex'
 import type { TriggerResult } from './game'
+import { chanceNote, rollChance } from './chance'
 import { produce } from 'immer'
 
 export function check(
@@ -26,6 +28,7 @@ export function trigger(
     eventId: number,
     state: GameState,
     profile: ProfileState,
+    chanceRng?: RNG,
 ): TriggerResult<Event['id']> {
     const { effect, branch } = events.get(eventId)!
     const newState = produce(state, draft => {
@@ -52,16 +55,30 @@ export function trigger(
         draft.props = propsEffect(draft.props, pe)
     })
     const flatState = createFlatState(newState, profile)
+    const notes: string[] = []
     if (branch) {
-        for (const { condition, event } of branch) {
-            if (checkCondition(flatState, condition)) {
-                const result = trigger(event, newState, profile)
-                return {
-                    state: result.state,
-                    triggers: [eventId, ...result.triggers],
-                }
+        for (const { condition, event, chance = 100, chanceLabel } of branch) {
+            if (!checkCondition(flatState, condition)) continue
+            const passed = rollChance(chance, chanceRng)
+            if (chance < 100) {
+                notes.push(chanceNote({
+                    chance,
+                    condition: chanceLabel ?? condition,
+                    passed,
+                }, passed))
+            }
+            if (!passed) continue
+            const result = trigger(event, newState, profile, chanceRng)
+            return {
+                state: result.state,
+                triggers: [eventId, ...result.triggers],
+                notes: [...notes, ...(result.notes ?? [])],
             }
         }
     }
-    return { state: newState, triggers: [eventId] }
+    return {
+        state: newState,
+        triggers: [eventId],
+        notes: notes.length ? notes : undefined,
+    }
 }

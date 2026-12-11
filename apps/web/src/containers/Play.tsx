@@ -31,6 +31,9 @@ function buildLines(log: Log, index: number): LogLine[] {
             description: t.description,
         })
     }
+    for (const note of log.notes ?? []) {
+        lines.push({ grade: 0, tag: '概率', text: note })
+    }
     const last = log.events.length - 1
     log.events.forEach((id, i) => {
         let { event, postEvent, grade, format: f } = events.get(id)!

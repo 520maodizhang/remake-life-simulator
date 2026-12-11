@@ -2,6 +2,63 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 08:15 · 概率化 v1：事件字段结构扩展（未改任何词条正文）
+
+- 改动文件：`packages/data/src/event.types.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/chance.ts`、`packages/core/src/event.ts`、`packages/core/src/game.ts`、`packages/hooks/src/seed.ts`、`packages/hooks/src/play.ts`、`apps/web/src/containers/Play.tsx`、`Guide.tsx`。
+- 为什么：用户指出百分比触发是数据结构问题，要求启动独立 v1。新增 `chance` / `chanceBy` / `chanceLabel` 字段与概率闸门；**所有既有词条一个字未改**，新字段缺省 100%，原版与自创词条行为完全不变。
+- 改动前原文（`event.types.ts`）：
+  ```
+  /** 分支路线 */
+  export type EventBranch = {
+      /** 分支条件 */
+      condition: string
+      /** 分支事件ID */
+      event: number
+  }
+  ```
+  ```
+      /** 分支路线 */
+      readonly branch?: EventBranch[]
+      /** 是否需要格式化 */
+      readonly format?: boolean
+  ```
+- 改动后原文（`event.types.ts`）：
+  ```
+  /** 概率化 v1：条件不同则用不同百分比 */
+  export type EventChanceRule = {
+      /** 该规则生效的条件 */
+      readonly condition: string
+      /** 0~100 的整数百分比 */
+      readonly chance: number
+      /** 日志里替代条件串的人话，可省略 */
+      readonly chanceLabel?: string
+  }
+
+  /** 分支路线 */
+  export type EventBranch = {
+      /** 分支条件 */
+      condition: string
+      /** 分支事件ID */
+      event: number
+      /** 条件命中后再掷百分比，0~100；不填等于 100 */
+      chance?: number
+      /** 日志里替代条件串的人话，可省略 */
+      chanceLabel?: string
+  }
+  ```
+  ```
+      /** 分支路线 */
+      readonly branch?: EventBranch[]
+      /** 条件命中后进入随机池的百分比，0~100；不填等于 100 */
+      readonly chance?: number
+      /** 按条件覆盖 chance，按顺序取第一条命中的规则 */
+      readonly chanceBy?: readonly EventChanceRule[]
+      /** 日志里替代条件串的人话，可省略 */
+      readonly chanceLabel?: string
+      /** 是否需要格式化 */
+      readonly format?: boolean
+  ```
+
 ## 2026-12-11 07:12 · D6 宠物线改接原版养宠旗标（文案中性化，不写死猫）
 
 - 改动文件：`packages/data/src/extensions.ts`、`packages/core/src/event.spec.ts`、`STORYLINE_PLAN.md`。

@@ -15,6 +15,12 @@ const SUPPORTED_KEYS = new Set([
     'LIF', 'TLT', 'EVT', 'TMS', 'AEVT', 'ATLT', 'AACH', 'SUM',
 ])
 
+const checkChance = (value: number | undefined, source: string, issues: string[]) => {
+    if (value === undefined) return
+    if (!Number.isInteger(value) || value < 0 || value > 100)
+        issues.push(`${source}: chance 必须是 0~100 的整数 [${value}]`)
+}
+
 describe('data 完整性', () => {
     test('各数据表非空且 Map 结构正确', () => {
         expect(achievements.size).toBeGreaterThan(0)
@@ -56,7 +62,15 @@ describe('data 完整性', () => {
         for (const [id, e] of events) {
             check(e.include, `event ${id} include`)
             check(e.exclude, `event ${id} exclude`)
-            e.branch?.forEach(b => check(b.condition, `event ${id} branch`))
+            checkChance(e.chance, `event ${id} chance`, issues)
+            e.chanceBy?.forEach(r => {
+                check(r.condition, `event ${id} chanceBy`)
+                checkChance(r.chance, `event ${id} chanceBy chance`, issues)
+            })
+            e.branch?.forEach(b => {
+                check(b.condition, `event ${id} branch`)
+                checkChance(b.chance, `event ${id} branch chance`, issues)
+            })
         }
         for (const [id, a] of achievements) {
             check(a.condition, `achievement ${id}`)
@@ -94,9 +108,16 @@ describe('data 完整性', () => {
                 for (const issue of validateCondition(c, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id}: ${issue.reason} [${c}]`)
             }
+            checkChance(e.chance, `扩展事件 ${e.id} chance`, issues)
+            for (const r of e.chanceBy ?? []) {
+                for (const issue of validateCondition(r.condition, SUPPORTED_KEYS))
+                    issues.push(`扩展事件 ${e.id} chanceBy: ${issue.reason} [${r.condition}]`)
+                checkChance(r.chance, `扩展事件 ${e.id} chanceBy chance`, issues)
+            }
             for (const b of e.branch ?? []) {
                 for (const issue of validateCondition(b.condition, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id} 分支: ${issue.reason} [${b.condition}]`)
+                checkChance(b.chance, `扩展事件 ${e.id} 分支 chance`, issues)
                 if (!eventIds.has(b.event) && !events.has(b.event))
                     issues.push(`扩展事件 ${e.id} 分支指向不存在的 ${b.event}`)
             }

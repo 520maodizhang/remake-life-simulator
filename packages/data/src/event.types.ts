@@ -31,12 +31,26 @@ export type EventEffect = {
     }
 }
 
+/** 概率化 v1：条件不同则用不同百分比 */
+export type EventChanceRule = {
+    /** 该规则生效的条件 */
+    readonly condition: string
+    /** 0~100 的整数百分比 */
+    readonly chance: number
+    /** 日志里替代条件串的人话，可省略 */
+    readonly chanceLabel?: string
+}
+
 /** 分支路线 */
 export type EventBranch = {
     /** 分支条件 */
     condition: string
     /** 分支事件ID */
     event: number
+    /** 条件命中后再掷百分比，0~100；不填等于 100 */
+    chance?: number
+    /** 日志里替代条件串的人话，可省略 */
+    chanceLabel?: string
 }
 
 /** 事件 */
@@ -59,6 +73,12 @@ export type Event = {
     readonly exclude?: string
     /** 分支路线 */
     readonly branch?: EventBranch[]
+    /** 条件命中后进入随机池的百分比，0~100；不填等于 100 */
+    readonly chance?: number
+    /** 按条件覆盖 chance，按顺序取第一条命中的规则 */
+    readonly chanceBy?: readonly EventChanceRule[]
+    /** 日志里替代条件串的人话，可省略 */
+    readonly chanceLabel?: string
     /** 是否需要格式化 */
     readonly format?: boolean
 }
@@ -88,14 +108,53 @@ export const transformers = {
         }
         return val
     },
+    chance: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const n = Number(val)
+        if (Number.isNaN(n) || n < 0 || n > 100)
+            throw new Error(`Invalid chance: ${val}`)
+        return n
+    },
+    chanceBy: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const rules = typeof val === 'string' ? JSON.parse(val) : val
+        if (!Array.isArray(rules)) throw new Error(`Invalid chanceBy: ${val}`)
+        for (const rule of rules) {
+            const n = Number(rule.chance)
+            if (Number.isNaN(n) || n < 0 || n > 100)
+                throw new Error(`Invalid chanceBy chance: ${rule.chance}`)
+            rule.chance = n
+        }
+        return rules
+    },
     branch: (val?: any[]) => {
         if (!val) return
+        const toChance = (raw: any) => {
+            if (raw === undefined || raw === null || raw === '') return undefined
+            const n = Number(raw)
+            if (Number.isNaN(n) || n < 0 || n > 100)
+                throw new Error(`Invalid branch chance: ${raw}`)
+            return n
+        }
         for (const key in val) {
-            const [condition, eventId] = val[key]!.split(':')
-            const event = Number(eventId)
-            if (isNaN(event))
-                throw new Error(`Invalid event ID in branch: ${eventId}`)
-            val[key] = { condition, event }
+            const item = val[key]!
+            if (typeof item === 'string') {
+                const [condition, eventId, rawChance] = item.split(':')
+                const event = Number(eventId)
+                if (isNaN(event))
+                    throw new Error(`Invalid event ID in branch: ${eventId}`)
+                val[key] = { condition, event }
+                const chance = toChance(rawChance)
+                if (chance !== undefined) val[key]!.chance = chance
+            } else {
+                const event = Number(item.event)
+                if (isNaN(event))
+                    throw new Error(`Invalid event ID in branch: ${item.event}`)
+                item.event = event
+                const chance = toChance(item.chance)
+                if (chance !== undefined) item.chance = chance
+                val[key] = item
+            }
         }
         return val
     },
