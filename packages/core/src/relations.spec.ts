@@ -46,14 +46,18 @@ const runAt = (age: number, evts: number[], seed: string, money = 3) => {
 describe('3.5 社会关系：三代风味轨道', () => {
     test('风味事件都带 flavor 标记，分属五条轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        // 21 条三代 + 8 条搬入的原版吸毒/癌症 + 8 条 cash + 5 条 health 新风味
-        expect(flavored.length).toBe(42)
+        // 21 条三代 + 6 条搬入的原版吸毒/非致命癌症 + 8 条 cash + 5 条 health 新风味
+        // + 7 条早发现化疗链（53846~53852）
+        // （10290/11306 致死癌症已撤回主线，不计入风味轨）
+        expect(flavored.length).toBe(47)
         const tracks = new Set(flavored.map(e => e.flavor))
         expect([...tracks].sort()).toEqual(['cash', 'child', 'health', 'parent', 'sibling'])
-        // 原版吸毒/癌症只是被克隆打标，文本与数值字段仍在
+        // 原版吸毒只是被克隆打标，文本与数值字段仍在
         expect(events.get(10217)?.event).toBe('被同学骗沾染毒品。')
         expect(events.get(10217)?.flavor).toBe('health')
-        expect(events.get(11306)?.flavor).toBe('health')
+        // 致死癌症撤回主线：不再带 flavor，保留原版年龄权重与即死分支
+        expect(events.get(11306)?.flavor).toBeUndefined()
+        expect(events.get(10290)?.flavor).toBeUndefined()
     })
 
     test('每 3 年才触发风味，非 3 倍年龄零产出', () => {
@@ -176,15 +180,14 @@ describe('3.5 社会关系：三代风味轨道', () => {
         expect(settled.notes).toHaveLength(0)
     })
 
-    test('搬入的原版吸毒/癌症在 health 轨可被抽到，且一生一次', () => {
-        // 低体质农村孩子：10290 晚期癌症（STR<6 + EVT 10009）应进 health 池。
-        // 搬运副本带 delay（防婴幼儿期抽到必死癌症），需从 45 岁连续推进到 80 岁。
+    test('搬入的原版吸毒/非致命癌症在 health 轨可被抽到，且一生一次', () => {
+        // 沾染毒品 10217（EVT 10009）留在 health 轨；致死癌症已撤回主线。
+        // 风味轨只在 age%3===0 那一年跑，起点必须是 3 的倍数。
         const picks = new Set<number>()
         for (let i = 0; i < 60; i++) {
             let s = stateAt(45, [10009])
             const ledger = createRelationLedger()
             let timing = new Map<number, { firstHitAge?: number; lastTriggerAge?: number; delayYears?: number; cooldownYears?: number }>()
-            // 癌症副本 delay 35~55 年，推到 120 岁确保等到期
             for (let age = 45; age <= 120; age += 3) {
                 s = produce(s, draft => { draft.props.current.age = age })
                 const r = advanceRelations(s, profile, ledger, seedRandom(`hr-${i}-${age}`),
@@ -195,17 +198,17 @@ describe('3.5 社会关系：三代风味轨道', () => {
                 timing = new Map(r.timingLedger)
             }
         }
-        const relocated = [10217, 10220, 10221, 10222, 10290, 10803, 11305, 11306]
+        const relocated = [10217, 10220, 10221, 10222, 10803, 11305]
         expect([...picks].some(id => relocated.includes(id))).toBe(true)
     })
 
-    test('搬池副本带 delay：3 岁抽不到必死癌症，防止婴幼儿早夭', () => {
-        // 晚癌副本 delay[35,50]：3 岁命中首年会登记等待、挡下，不放行。
-        expect(events.get(10290)?.delay).toEqual([35, 50])
-        expect(events.get(11306)?.delay).toEqual([40, 55])
-        // 3 岁整轮抽，搬入的致死癌症都不进产出
+    test('致死癌症撤回主线：不带 delay、3 岁不进 health 池', () => {
+        // 撤回后恢复原版年龄权重（41 岁起），不再靠副本 delay 保护。
+        expect(events.get(10290)?.delay).toBeUndefined()
+        expect(events.get(11306)?.delay).toBeUndefined()
+        // 3 岁整轮抽，撤回主线的癌症不会出现在风味产出里
         const r = runAt(3, [10009], 'health-infant')
-        expect([10217, 10220, 10290, 11306].some(id => r.events.includes(id))).toBe(false)
+        expect([10290, 11306].some(id => r.events.includes(id))).toBe(false)
     })
 
     test('独立随机流：同一年龄多条候选时，不同种子抽到不同风味', () => {
@@ -241,5 +244,66 @@ describe('3.5 社会关系：三代风味轨道', () => {
         // 当前没有词条标 milestone（大事靠原版 branch 链），扫描应返回 null
         const found = scanMilestone(stateAt(30, [10009]), profile)
         expect(found).toBeNull()
+    })
+})
+
+describe('早发现线：体检钥匙 → 化疗链 → 康复/晚期', () => {
+    test('化疗链各步 NoRandom，不进任何风味抽取池', () => {
+        for (const id of [53847, 53848, 53849, 53850, 53851, 53852]) {
+            expect(events.get(id)?.NoRandom).toBe(true)
+        }
+        // 钥匙 53846 正常进池
+        expect(events.get(53846)?.NoRandom).not.toBe(true)
+    })
+
+    test('体检埋 F_CHECKUP 旗标并扣 F_CASH 支出', () => {
+        // 传固定 chanceRng 使 15% 分支判定可复现；这里取不触发后续种子的值。
+        const s = stateAt(30, [])
+        const r = trigger(53846, s, profile, seedRandom('checkup-only'))
+        expect(r.triggers[0]).toBe(53846)
+        expect(r.state.flags.get('F_CHECKUP')).toBe(1)
+        // 体检本身扣 18；若恰好级联进化疗链会追加扣款，故只断言不超过 -18。
+        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-18)
+    })
+
+    test('化疗链走到底：康复与晚期互斥，晚期接原版死亡事件', () => {
+        // 从确诊 53847 手动触发，沿 branch 一路级联到结局。
+        // 概率用独立 chance 流掷，跑多次看两条结局都出现且互斥。
+        const outcomes = new Set<number>()
+        for (let i = 0; i < 200; i++) {
+            let s = stateAt(30, [53846])
+            s = produce(s, draft => { draft.flags.set('F_CHECKUP', 1) })
+            const r = trigger(53847, s, profile, seedRandom(`cancer-${i}`))
+            const late = r.triggers.includes(53852)
+            const cured = r.triggers.includes(53851)
+            // 两条结局互斥，不会同局出现
+            expect(late && cured).toBe(false)
+            if (late) {
+                outcomes.add('late')
+                // 晚期必接原版 10000（你死了）
+                expect(r.triggers).toContain(10000)
+            }
+            if (cured) outcomes.add('cured')
+        }
+        expect([...outcomes].sort()).toEqual(['cured', 'late'])
+    })
+
+    test('概率不读个人属性：体质高/低的人康复率一致', () => {
+        const curedRate = (strength: number) => {
+            let cured = 0
+            for (let i = 0; i < 300; i++) {
+                let s = baseState()
+                s = produce(s, draft => {
+                    draft.props.current.strength = strength
+                    draft.props.current.money = 5
+                    draft.events.add(53846)
+                    draft.flags.set('F_CHECKUP', 1)
+                })
+                const r = trigger(53847, s, profile, seedRandom(`attr-${strength}-${i}`))
+                if (r.triggers.includes(53851)) cured++
+            }
+            return cured / 300
+        }
+        expect(curedRate(2)).toBe(curedRate(15))
     })
 })

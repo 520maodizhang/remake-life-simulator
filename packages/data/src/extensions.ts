@@ -20,7 +20,10 @@ import { AchievementOpportunity, type Achievement } from './achievement.types'
  * 由 health 风味轨每 3 年抽一条、一生一次。
  *
  * 吸毒链 10217→10220→10222（10221 日渐消瘦、10228 相亲靠 EVT 旗标跟进，照常留在主线）；
- * 癌症链 10290（查出晚期）/10803（感叹医学）/11305（攻克）/11306（去世）。
+ * 癌症链只有非致命的 10803（感叹医学）/11305（攻克）留在 health 轨当风味。
+ * 致死的 10290（查出晚期）/11306（去世）已撤回主线：原版 41 岁起按年龄权重进池、
+ * 命中即 branch 致死，这种"某年突然查出晚期"的戏剧性不能被风味轨的 delay+低概率冲淡。
+ * 早发现/化疗的渐进线另写成自创 health 词条（见 53846+）。
  */
 export interface FlavorRelocation {
     readonly track: EventFlavorTrack
@@ -35,11 +38,10 @@ export const flavorRelocations: Record<number, FlavorRelocation> = {
     10220: { track: 'health' },                  // 被捕（include EVT?[10217] 天然跟进）
     10221: { track: 'health' },                  // 日渐消瘦
     10222: { track: 'health' },                  // 戒掉
-    // 晚期癌症 / 癌症去世的 branch 指向"你死了"，原版靠主线年龄层压住。
-    // 搬进风味轨后给副本加 delay + chance 闸门：中年才进池，且查出≠必死。
-    // 这些只加在搬运副本上，原版词条的分支与数值一个字没动。
-    10290: { track: 'health', delay: [35, 50], chance: 8 },
-    11306: { track: 'health', delay: [40, 55], chance: 8 },
+    // 晚期癌症 10290 / 癌症去世 11306 撤回主线：它们的 branch 指向"你死了"，
+    // 原版靠 41 岁起的年龄权重把"某年突然查出晚期"的戏剧性交给主线触发。
+    // 搬进风味轨会加 delay+chance 保护、把冲击冲淡成温吞慢性病，故不再搬。
+    // 非致命的两条继续留在 health 轨当风味。
     10803: { track: 'health' },                  // 感叹医学（无致死）
     11305: { track: 'health', delay: [40, 55] }, // 癌症被攻克（与去世互斥，同步进池）
 }
@@ -2583,6 +2585,79 @@ const flavoredEvents: Event[] = [
         effect: { STR: -1, SPR: -1, flags: { F_HEALTH: -2 } },
         postEvent: '出院那天你下定决心早点睡。',
     },
+
+    // ===== 早发现线：体检是钥匙，早发现的癌症概率小、治愈率高 =====
+    // 与撤回主线的晚发现（10290 突然晚期、命中即死）构成两条对照线：
+    // 晚发现靠年龄权重突然砸下来；早发现靠花钱体检换一个温和的机会。
+    // 全链用 branch 级联、NoRandom 不进抽取池，一生一次；概率均为固定百分比，
+    // 不读任何个人属性——守住"个人属性不得影响运气层"这条世界法则。
+    {
+        // 钥匙：花钱年年体检，养成习惯旗标。小概率照出早期阴影进化疗链。
+        id: 53846, event: '你开始每年体检，报告都收在抽屉最底下。', grade: 1,
+        include: 'AGE>=28&MNY>=2&EVT![53846]',
+        flavor: 'health',
+        effect: { SPR: -1, flags: { F_CASH: -18 }, setFlags: { F_CHECKUP: 1 } },
+        branch: [{ condition: 'AGE>=28', event: 53847, chance: 15, chanceLabel: '体检照出早期阴影' }],
+        postEvent: '医生说指标都还行，你没多想。',
+    },
+    {
+        // 早发现确诊：只由 53846 的 branch 触发，不进任何抽取池。
+        id: 53847, event: '复查结果出来了：早期癌症。医生说，幸亏发现得早。', grade: 2,
+        include: 'AGE>=28&EVT?[53846]&F_CHECKUP>=1',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { SPR: -2, flags: { F_CASH: -30 } },
+        branch: [{ condition: 'AGE>=28', event: 53848 }],
+    },
+    {
+        // 化疗第一步：开始治疗，钱与健康债一起上。
+        id: 53848, event: '你开始化疗。', grade: 2,
+        include: 'EVT?[53847]',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { STR: -1, SPR: -2, flags: { F_CASH: -45, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53849 }],
+        postEvent: '第一次做完，你在洗手间吐了很久。',
+    },
+    {
+        // 化疗第二笔：改编吸毒链"日渐消瘦"的重复恶化笔法。
+        id: 53849, event: '化疗让头发一把把地掉。', grade: 2,
+        include: 'EVT?[53848]',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { CHR: -2, SPR: -2, flags: { F_CASH: -30, F_HEALTH: 1 } },
+        branch: [{ condition: 'AGE>=0', event: 53850 }],
+    },
+    {
+        // 化疗第三笔：身体逐渐虚弱。结尾用互斥分支分康复 / 晚期。
+        id: 53850, event: '你的身体一天比一天虚弱。', grade: 2,
+        include: 'EVT?[53849]',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { STR: -1, SPR: -2, flags: { F_HEALTH: 2 } },
+        branch: [
+            { condition: 'AGE>=0', event: 53851, chance: 85, chanceLabel: '复查指标正常', group: 'earlyOutcome' },
+            { condition: 'AGE>=0', event: 53852, chance: 15, chanceLabel: '癌症到了晚期', group: 'earlyOutcome' },
+        ],
+    },
+    {
+        // 早发现的绝大多数结局：治好了，健康债也还回去一些。
+        id: 53851, event: '复查结果出来了，指标都回到了正常范围。', grade: 2,
+        include: 'EVT?[53850]',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { SPR: 3, flags: { F_HEALTH: -3 } },
+        postEvent: '你把那张报告单折好，放进了钱包。',
+    },
+    {
+        // 早发现仍走到晚期：接原版"你死了"，与晚发现线殊途同归。
+        id: 53852, event: '复查结果不好，癌症已经到了晚期。', grade: 3,
+        include: 'EVT?[53850]',
+        NoRandom: true,
+        flavor: 'health',
+        effect: { SPR: -3, flags: { F_HEALTH: 3 } },
+        branch: [{ condition: 'AGE>=0', event: 10000 }],
+    },
 ]
 
 extendedEvents.push(...flavoredEvents)
@@ -3061,4 +3136,12 @@ export const extendedAchievements: Achievement[] = [
     { id: 1060, name: '回到正常', description: '锻炼把指标拉了回来', grade: 1, condition: 'EVT?[53843]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1061, name: '没挺过去', description: '旧病扛不住了', grade: 3, condition: 'EVT?[53844]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1062, name: '住了几天院', description: '病了一场，早点睡了', grade: 1, condition: 'EVT?[53845]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 早发现线：短名 + 简短结果描述，学原版语感。
+    { id: 1063, name: '年年体检', description: '报告收在抽屉底下', grade: 1, condition: 'EVT?[53846]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1064, name: '发现得早', description: '幸亏查出来了', grade: 2, condition: 'EVT?[53847]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1065, name: '化疗', description: '第一次做完吐了很久', grade: 2, condition: 'EVT?[53848]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1066, name: '头发掉了', description: '一把一把地掉', grade: 2, condition: 'EVT?[53849]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1067, name: '一天不如一天', description: '身体渐渐虚了', grade: 2, condition: 'EVT?[53850]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1068, name: '指标正常', description: '复查过关了', grade: 2, condition: 'EVT?[53851]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1069, name: '还是晚期', description: '发现得早也没留住', grade: 3, condition: 'EVT?[53852]', hide: true, opportunity: AchievementOpportunity.Trajectory },
 ]

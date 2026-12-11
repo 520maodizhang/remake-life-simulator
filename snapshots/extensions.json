@@ -4154,6 +4154,162 @@
         }
       },
       "postEvent": "出院那天你下定决心早点睡。"
+    },
+    {
+      "id": 53846,
+      "event": "你开始每年体检，报告都收在抽屉最底下。",
+      "grade": 1,
+      "include": "AGE>=28&MNY>=2&EVT![53846]",
+      "flavor": "health",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -18
+        },
+        "setFlags": {
+          "F_CHECKUP": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=28",
+          "event": 53847,
+          "chance": 15,
+          "chanceLabel": "体检照出早期阴影"
+        }
+      ],
+      "postEvent": "医生说指标都还行，你没多想。"
+    },
+    {
+      "id": 53847,
+      "event": "复查结果出来了：早期癌症。医生说，幸亏发现得早。",
+      "grade": 2,
+      "include": "AGE>=28&EVT?[53846]&F_CHECKUP>=1",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": -2,
+        "flags": {
+          "F_CASH": -30
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=28",
+          "event": 53848
+        }
+      ]
+    },
+    {
+      "id": 53848,
+      "event": "你开始化疗。",
+      "grade": 2,
+      "include": "EVT?[53847]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -2,
+        "flags": {
+          "F_CASH": -45,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53849
+        }
+      ],
+      "postEvent": "第一次做完，你在洗手间吐了很久。"
+    },
+    {
+      "id": 53849,
+      "event": "化疗让头发一把把地掉。",
+      "grade": 2,
+      "include": "EVT?[53848]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "CHR": -2,
+        "SPR": -2,
+        "flags": {
+          "F_CASH": -30,
+          "F_HEALTH": 1
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53850
+        }
+      ]
+    },
+    {
+      "id": 53850,
+      "event": "你的身体一天比一天虚弱。",
+      "grade": 2,
+      "include": "EVT?[53849]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "STR": -1,
+        "SPR": -2,
+        "flags": {
+          "F_HEALTH": 2
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53851,
+          "chance": 85,
+          "chanceLabel": "复查指标正常",
+          "group": "earlyOutcome"
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 53852,
+          "chance": 15,
+          "chanceLabel": "癌症到了晚期",
+          "group": "earlyOutcome"
+        }
+      ]
+    },
+    {
+      "id": 53851,
+      "event": "复查结果出来了，指标都回到了正常范围。",
+      "grade": 2,
+      "include": "EVT?[53850]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": 3,
+        "flags": {
+          "F_HEALTH": -3
+        }
+      },
+      "postEvent": "你把那张报告单折好，放进了钱包。"
+    },
+    {
+      "id": 53852,
+      "event": "复查结果不好，癌症已经到了晚期。",
+      "grade": 3,
+      "include": "EVT?[53850]",
+      "NoRandom": true,
+      "flavor": "health",
+      "effect": {
+        "SPR": -3,
+        "flags": {
+          "F_HEALTH": 3
+        }
+      },
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 10000
+        }
+      ]
     }
   ]
 }
