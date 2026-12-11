@@ -52,6 +52,18 @@ export type EventChanceMemory = {
     readonly lastPassed: number
 }
 
+/**
+ * 时序机制：局内事件的时序账本，与 chanceMemory 并列，重开即清零。
+ * 独立于 F_ flags——flags 是给内容作者用的可见命名空间，时序账本
+ * 属于引擎内部状态，不混进去，避免开发者面板的状态账本显示一堆内部噪音。
+ */
+export type EventTimingMemory = {
+    /** delay：首次命中条件的年龄，满 delay 年后才进池 */
+    readonly firstHitAge?: number
+    /** cooldown：上次真正触发的年龄，之后 cooldown 年内不再进池 */
+    readonly lastTriggerAge?: number
+}
+
 /** 概率化 v1：条件不同则用不同百分比 */
 export type EventChanceRule = {
     /** 该规则生效的条件 */
@@ -114,6 +126,17 @@ export type Event = {
      * 不填的事件仍走 v1 的独立判定。
      */
     readonly chanceGroup?: string
+    /**
+     * 时序：命中条件后不立即进池，而是等 N 年再判定。
+     * 引擎在首次命中条件的年龄登记账本，满 N 年后才允许进池（相对当前年龄）。
+     * 不填等于无延迟，行为与之前完全一致。
+     */
+    readonly delay?: number
+    /**
+     * 时序：真正触发后 N 年内不再进池，到期自动解除。
+     * 不填等于无冷却，行为与之前完全一致。
+     */
+    readonly cooldown?: number
     /** 是否需要格式化 */
     readonly format?: boolean
 }
@@ -177,6 +200,20 @@ export const transformers = {
             rule.chance = n
         }
         return rules
+    },
+    delay: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const n = Number(val)
+        if (!Number.isInteger(n) || n < 0)
+            throw new Error(`Invalid delay: ${val}`)
+        return n
+    },
+    cooldown: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        const n = Number(val)
+        if (!Number.isInteger(n) || n < 0)
+            throw new Error(`Invalid cooldown: ${val}`)
+        return n
     },
     branch: (val?: any[]) => {
         if (!val) return

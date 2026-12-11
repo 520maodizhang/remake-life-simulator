@@ -30,11 +30,21 @@ export function trigger(
     profile: ProfileState,
     chanceRng?: RNG,
 ): TriggerResult<Event['id']> {
-    const { effect, branch } = events.get(eventId)!
+    const event = events.get(eventId)!
+    const { effect, branch } = event
     const newState = produce(state, draft => {
         draft.events.add(eventId)
         // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
         draft.chanceMemory?.delete(eventId)
+        // 时序：真正触发时登记年龄，供 cooldown 在之后 N 年内挡下同类事件。
+        // 只影响写了 cooldown 的事件；不写则不碰账本。
+        if (event.cooldown !== undefined) {
+            const mem = draft.timeMemory?.get(eventId)
+            draft.timeMemory?.set(eventId, {
+                ...mem,
+                lastTriggerAge: draft.props.current.age,
+            })
+        }
         if (!effect) return
         // 通用状态账本：先覆盖再增减，与属性 set / effect 的语义一致。
         // 只写 F_ 前缀的键，其他键由数据校验层拦下。

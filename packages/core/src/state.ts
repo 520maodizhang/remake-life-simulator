@@ -1,4 +1,4 @@
-import type { Achievement, Event, EventChanceMemory, Talent } from '@remake/data'
+import type { Achievement, Event, EventChanceMemory, EventTimingMemory, Talent } from '@remake/data'
 import { produce } from 'immer'
 import { sum, keys } from '@remake/vitex'
 
@@ -39,6 +39,8 @@ export interface GameState {
     chanceMemory: Map<Event['id'], EventChanceMemory>
     /** 通用状态账本：命名变量，只在本局存在，重开即清零 */
     flags: Map<string, number>
+    /** 时序机制：每个事件的时序账本（延迟命中年龄、上次触发年龄），只在局内存在 */
+    timeMemory: Map<Event['id'], EventTimingMemory>
 }
 
 /** 持久化存储的数据 */
@@ -65,6 +67,7 @@ export function createState(
         talentTriggers: new Map(),
         chanceMemory: new Map(),
         flags: new Map(),
+        timeMemory: new Map(),
     }
 }
 

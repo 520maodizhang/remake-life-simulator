@@ -704,6 +704,30 @@ export function Dev() {
                                     </div>
                                 </section>
 
+                                <section>
+                                    <h4>本局状态账本（只读 · F_ 命名变量）</h4>
+                                    {state.flags.size > 0 ? (
+                                        <div className="dev-grid">
+                                            {Array.from(state.flags.entries())
+                                                .sort(([a], [b]) => a.localeCompare(b))
+                                                .map(([key, value]) => (
+                                                    <div key={key} className="dev-empty" title={key}>
+                                                        <code>{key}</code> = {value}
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    ) : (
+                                        <p className="dev-empty">
+                                            本局还没有状态变量。事件写入 <code>effect.flags</code>{' '}
+                                            后，这里会显示累计值（如电竞夺冠的 <code>F_GLORY</code>）。
+                                        </p>
+                                    )}
+                                    <p className="dev-tip">
+                                        状态账本只在本局存在，重开清零；用于「有几次」这类累计判定，
+                                        和只问「有没有触发过」的事件旗标不同。
+                                    </p>
+                                </section>
+
                                 <TalentBoard
                                     ids={Array.from(state.talents)}
                                     onToggle={togglePool}

@@ -2,6 +2,50 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 09:18 · 时序机制 delay / cooldown：宠物线用显式延迟替掉压权重
+
+- 改动文件：`packages/data/src/event.types.ts`（新字段 `Event.delay` / `Event.cooldown`、`EventTimingMemory`、transformers）、`packages/core/src/timing.ts`（新时序闸门）、`packages/core/src/state.ts`（`GameState.timeMemory`）、`packages/core/src/event.ts`（触发时写 `lastTriggerAge`）、`packages/core/src/game.ts`（判定链接入时序闸门）、`packages/core/src/event.spec.ts`、`packages/data/src/data.spec.ts`；词条改动在 `packages/data/src/extensions.ts`。
+- 为什么：用户拍板机制路线图的 3.4——概率层解决"多少概率发生"、flags 解决"发生过什么积累"，还缺"什么时候发生"。原来靠压低权重拖时间（宠物 52203 权重 60）和屏蔽表硬撑，越铺越难维护。新增 `delay`（首次命中后等 N 年才进池）与 `cooldown`（触发后 N 年内不再进池），局内账本 `GameState.timeMemory` 跨年保留、重开清零。时序闸门在概率闸门之前，等待期不掷骰；某层被时序挡光时看下一层，不误判寿终。落地宠物线：`52203` 加 `delay: 8`，权重从 60 恢复到 400。原版词条零改动，不新增玩家决策点，不写字段的事件零感知，同种子老局结果不变。
+
+### 宠物线词条 52203 改动前后原文（一字不改）
+
+改动前（`packages/data/src/extensions.ts`）：
+```ts
+    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 } },
+```
+改动后：
+```ts
+    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 }, delay: 8 },
+```
+
+权重表改动前：
+```ts
+    [52201, 2500],
+    [52202, 450],
+    [52203, 60],
+    [52204, 400],
+```
+权重表改动后：
+```ts
+    [52201, 2500],
+    [52202, 450],
+    // 52203 权重从 60 恢复到 400：拖时间交给 delay:8，权重只管"到点后多常见"。
+    [52203, 400],
+    [52204, 400],
+```
+
+宠物线注释块改动前（相关句）：
+```
+     * 52203 的权重刻意低于 52204——它不是 bug，是用现有机制拖几年，
+     * 让"它老了"不要紧跟在"取名字"第二年就出现。
+```
+改动后：
+```
+     * 52203 用时序机制的 delay：取名后不是第二年就"它老了"，
+     * 而是等 8 年——用显式时序替掉原来"把权重压到 60 拖几年"的 hack。
+     * 等待期不进池、不掷骰，账本跨年保留，到点自动放行。
+```
+
 ## 2026-12-11 08:51 · 通用状态账本 flags：夺冠累积荣誉，退役自动分叉
 
 - 改动文件：`packages/data/src/event.types.ts`、`packages/core/src/state.ts`、`packages/core/src/event.ts`、`packages/condition/index.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/event.spec.ts`、`packages/condition/index.spec.ts`；词条改动在 `packages/data/src/extensions.ts`。

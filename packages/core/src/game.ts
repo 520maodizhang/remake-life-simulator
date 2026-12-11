@@ -9,6 +9,7 @@ import { trigger as ttr } from './talent'
 import { trigger as atr } from './achievement'
 import { trigger as etr, check as ec } from './event'
 import { gateEventChance, chanceNote } from './chance'
+import { gateEventTiming, type TimingLedger } from './timing'
 import type { RNG } from '@remake/vitex'
 import { pickWeight } from '@remake/vitex'
 import { produce, enableMapSet } from 'immer'
@@ -72,11 +73,19 @@ export function next(
     let event: Event['id'] | null = null
     const notes: string[] = []
     let gatedLedger = tr.state.chanceMemory
+    let timingLedger: TimingLedger = new Map(tr.state.timeMemory)
     for (const level of events) {
         const filtered = level.filter(([e]) => ec(e, tr.state, profile))
         if (filtered.length < 1) continue
+        // 时序闸门：delay 首年登记并挡下，cooldown 冷却中挡下。
+        // 放在概率闸门之前——等待期的事件不掷概率骰、不记概率账。
+        const timed = gateEventTiming(filtered, tr.state, timingLedger)
+        timingLedger = timed.ledger
+        // 本层被时序全部挡下（如都在等延迟到期）时，继续看下一层，
+        // 不在这里判寿终——"正在等待"不等于"无事可做"。
+        if (timed.candidates.length < 1) continue
         const gated = gateEventChance(
-            filtered,
+            timed.candidates,
             tr.state,
             profile,
             chanceRng,
@@ -100,8 +109,10 @@ export function next(
     // 不再抛错中断整局，而是生成寿终事件并让生命归零，走正常结算流程。
     if (event === null) event = EXHAUSTED_EVENT
     // v2：把更新后的概率账本带进结算，trigger 里会清掉真正触发的事件。
+    // 时序账本同样带进去：delay 首年登记、cooldown 触发年龄都在这里落盘。
     const withLedger = produce(tr.state, draft => {
         draft.chanceMemory = gatedLedger
+        draft.timeMemory = timingLedger
     })
     const er = etr(event, withLedger, profile, chanceRng)
     notes.push(...(er.notes ?? []))

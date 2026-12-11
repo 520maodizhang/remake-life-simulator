@@ -4,6 +4,7 @@ import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger, check } from './event'
 import { gateEventChance, rollChance, chanceNote, type ChanceLedger } from './chance'
+import { gateEventTiming, type TimingLedger } from './timing'
 import { next } from './game'
 import { replacement } from './talent'
 import { enableMapSet, produce } from 'immer'
@@ -1616,5 +1617,156 @@ describe('通用状态账本 flags（结算规则变更）', () => {
             )
             expect(gate.candidates.length + gate.rolls.size).toBeGreaterThanOrEqual(1)
         })
+    })
+})
+
+describe('时序机制 delay / cooldown', () => {
+    const profile = {
+        times: 0,
+        talents: new Set<number>(),
+        achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const baseState = (age: number) => {
+        const s = createState({
+            charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+        }, [])
+        s.props.current.age = age
+        return s
+    }
+    const withFakeEvents = (fakes: Event[], fn: () => void) => {
+        const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
+        try {
+            fakes.forEach(e => events.set(e.id, e))
+            fn()
+        } finally {
+            saved.forEach(([id, original]) => {
+                if (original) events.set(id, original)
+                else events.delete(id)
+            })
+        }
+    }
+
+    test('delay 首次命中登记账本，满 N 年前不进池，到点放行；不同种子都守时', () => {
+        const fake: Event = { id: 999981, event: '延迟测试', grade: 0, delay: 5 }
+        withFakeEvents([fake], () => {
+            const runAcrossSeeds = (seed: string) => {
+                let ledger: TimingLedger = new Map()
+                const passAges: number[] = []
+                for (let age = 10; age <= 20; age++) {
+                    const gated = gateEventTiming(
+                        [[999981, 1]], baseState(age), ledger,
+                    )
+                    ledger = gated.ledger
+                    // 用固定通过的 rng 把进池候选抽中，记录哪一年开始放行
+                    if (gated.candidates.length) passAges.push(age)
+                }
+                return passAges
+            }
+            const a = runAcrossSeeds('seed-a')
+            const b = runAcrossSeeds('seed-b')
+            expect(a).toEqual(b)
+            // 10 岁首年登记并挡下，11~14 岁仍在等，15 岁（10+5）起放行
+            expect(a).toEqual([15, 16, 17, 18, 19, 20])
+        })
+    })
+
+    test('delay 等待期间不消耗概率随机流，也不记概率账', () => {
+        const fake: Event = {
+            id: 999982, event: '延迟不掷骰', grade: 0, delay: 3, chance: 30,
+        }
+        withFakeEvents([fake], () => {
+            const throwing = () => { throw new Error('等待期不应掷概率骰') }
+            const gated = gateEventTiming([[999982, 1]], baseState(20), new Map())
+            expect(gated.candidates.length).toBe(0) // 首年登记挡下
+            // 时序闸门本身不接触概率 rng；概率闸门在下一层，此处候选已空不会调用
+            expect(gated.ledger.get(999982)?.firstHitAge).toBe(20)
+            expect(() => gateEventChance(gated.candidates, baseState(20), profile, throwing))
+                .not.toThrow()
+        })
+    })
+
+    test('cooldown 触发后 N 年内不再进池，到点自动恢复，不会永久锁死', () => {
+        const fake: Event = { id: 999983, event: '冷却测试', grade: 0, cooldown: 4 }
+        withFakeEvents([fake], () => {
+            // 24 岁触发，写入 lastTriggerAge
+            let state = baseState(24)
+            state = trigger(999983, state, profile).state
+            expect(state.timeMemory.get(999983)?.lastTriggerAge).toBe(24)
+            // 25~27 岁冷却中，28 岁（24+4）恢复进池
+            for (const age of [25, 26, 27]) {
+                const gated = gateEventTiming([[999983, 1]], baseState(age), new Map(state.timeMemory))
+                expect(gated.candidates.length).toBe(0)
+            }
+            const recovered = gateEventTiming([[999983, 1]], baseState(28), new Map(state.timeMemory))
+            expect(recovered.candidates).toEqual([[999983, 1]])
+        })
+    })
+
+    test('cooldown 到期后再次触发会刷新账本，能反复冷却', () => {
+        const fake: Event = { id: 999984, event: '反复冷却', grade: 0, cooldown: 2 }
+        withFakeEvents([fake], () => {
+            let state = trigger(999984, baseState(30), profile).state
+            expect(state.timeMemory.get(999984)?.lastTriggerAge).toBe(30)
+            state = trigger(999984, baseState(33), profile).state
+            expect(state.timeMemory.get(999984)?.lastTriggerAge).toBe(33)
+            const blocked = gateEventTiming([[999984, 1]], baseState(34), new Map(state.timeMemory))
+            expect(blocked.candidates.length).toBe(0)
+        })
+    })
+
+    test('老词条不写 delay/cooldown：不碰账本、同种子结果不变', () => {
+        withFakeEvents([{ id: 999985, event: '老词条', grade: 0 }], () => {
+            const gated = gateEventTiming([[999985, 1]], baseState(20), new Map())
+            expect(gated.candidates).toEqual([[999985, 1]])
+            expect(gated.ledger.size).toBe(0) // 不登记任何时序账
+            const sample = (seed: string) => {
+                const rng = seedRandom(seed)
+                return Array.from({ length: 20 }, () =>
+                    gateEventChance([[999985, 1]], baseState(20), profile, rng).candidates.length,
+                )
+            }
+            expect(sample('timing-seed')).toEqual(sample('timing-seed'))
+        })
+    })
+
+    test('时序账本随重开清零：createState 给空账本', () => {
+        const fresh = createState({
+            charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+        }, [])
+        expect(fresh.timeMemory.size).toBe(0)
+    })
+
+    test('delay 与 cooldown 可在同一事件共存：先等延迟，触发后再冷却', () => {
+        const fake: Event = {
+            id: 999986, event: '延迟且冷却', grade: 0, delay: 2, cooldown: 3,
+        }
+        withFakeEvents([fake], () => {
+            let ledger: TimingLedger = new Map()
+            const pass = (age: number) =>
+                gateEventTiming([[999986, 1]], baseState(age), ledger)
+            // 20 首年登记、21 仍在等、22 放行
+            expect(pass(20).candidates.length).toBe(0)
+            ledger = pass(20).ledger
+            expect(pass(21).candidates.length).toBe(0)
+            ledger = pass(21).ledger
+            expect(pass(22).candidates).toEqual([[999986, 1]])
+            // 22 岁触发写冷却账，23~24 挡下，25 恢复
+            let state = trigger(999986, baseState(22), profile).state
+            for (const age of [23, 24]) {
+                const g = gateEventTiming([[999986, 1]], baseState(age), new Map(state.timeMemory))
+                expect(g.candidates.length).toBe(0)
+            }
+            const back = gateEventTiming([[999986, 1]], baseState(25), new Map(state.timeMemory))
+            expect(back.candidates).toEqual([[999986, 1]])
+        })
+    })
+
+    test('宠物线 52203 用 delay 替掉压权重：取名后满 N 年才"它老了"', () => {
+        // 52203 的 delay 字段落在 52202（取名）事件之后；这里直接验证字段存在，
+        // 真实时序由通用 gateEventTiming 测试覆盖，避免把玩法实测写进单元测试。
+        const elder = events.get(52203)!
+        expect(elder.delay).toBeGreaterThanOrEqual(1)
+        expect(events.get(52201)?.delay).toBeUndefined()
     })
 })

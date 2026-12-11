@@ -22,11 +22,20 @@ const checkChance = (value: number | undefined, source: string, issues: string[]
         issues.push(`${source}: chance 必须是 0~100 的整数 [${value}]`)
 }
 
-const checkV2 = (e: { chanceStep?: number; chanceCap?: number; chanceGroup?: string }, source: string, issues: string[]) => {
+const checkV2 = (e: {
+    chanceStep?: number; chanceCap?: number; chanceGroup?: string
+    delay?: number; cooldown?: number
+}, source: string, issues: string[]) => {
     checkChance(e.chanceStep, `${source} chanceStep`, issues)
     checkChance(e.chanceCap, `${source} chanceCap`, issues)
     if (e.chanceGroup !== undefined && (typeof e.chanceGroup !== 'string' || !e.chanceGroup.trim()))
         issues.push(`${source}: chanceGroup 必须是非空字符串 [${e.chanceGroup}]`)
+    // 时序字段：非负整数年数
+    for (const key of ['delay', 'cooldown'] as const) {
+        const value = e[key]
+        if (value !== undefined && (!Number.isInteger(value) || value < 0))
+            issues.push(`${source}: ${key} 必须是非负整数 [${value}]`)
+    }
 }
 
 /** 状态账本字段名必须是 F_ 前缀 + ASCII 标识符，值必须是有限数值 */
