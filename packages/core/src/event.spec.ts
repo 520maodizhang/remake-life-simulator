@@ -445,7 +445,7 @@ describe('比特币与彩票的收益时点（社区扩展 52951 / 52954 / 52955
         expect(check(52955, stateWith([52954], 24), profile)).toBe(true)
         expect(check(52955, stateWith([11468], 30), profile)).toBe(false)
         // delay 在时序闸门判定，check 只看前置；字段本身由联动专项测试覆盖。
-        expect(events.get(52955)?.delay).toBe(7)
+        expect(events.get(52955)?.delay).toEqual([4, 10])
         expect(trigger(52955, stateWith([52954], 25), profile).state.props.current.money).toBe(5)
     })
 })
@@ -1768,8 +1768,75 @@ describe('时序机制 delay / cooldown', () => {
         // 52203 的 delay 字段落在 52202（取名）事件之后；这里直接验证字段存在，
         // 真实时序由通用 gateEventTiming 测试覆盖，避免把玩法实测写进单元测试。
         const elder = events.get(52203)!
-        expect(elder.delay).toBeGreaterThanOrEqual(1)
+        expect(elder.delay).toEqual([5, 12])
+        expect(events.get(52955)?.delay).toEqual([4, 10])
         expect(events.get(52201)?.delay).toBeUndefined()
+    })
+
+    test('delay 区间首次命中掷定年数，落在 [min,max]，同局不再重掷', () => {
+        const fake: Event = { id: 999987, event: '随机延迟', grade: 0, delay: [3, 8] }
+        withFakeEvents([fake], () => {
+            const rng = seedRandom('timing-span-keep')
+            let gated = gateEventTiming([[999987, 1]], baseState(20), new Map(), rng)
+            expect(gated.candidates.length).toBe(0) // 首年登记并挡下
+            const rolled = gated.ledger.get(999987)!.delayYears!
+            expect(rolled).toBeGreaterThanOrEqual(3)
+            expect(rolled).toBeLessThanOrEqual(8)
+            let ledger = gated.ledger
+            // 等待期内每一年都不重掷，账本里的年数保持不变
+            for (let age = 21; age < 20 + rolled; age++) {
+                gated = gateEventTiming([[999987, 1]], baseState(age), ledger, rng)
+                expect(gated.candidates.length).toBe(0)
+                ledger = gated.ledger
+                expect(ledger.get(999987)!.delayYears).toBe(rolled)
+            }
+            const pass = gateEventTiming([[999987, 1]], baseState(20 + rolled), ledger, rng)
+            expect(pass.candidates).toEqual([[999987, 1]])
+        })
+    })
+
+    test('不同种子掷出不同等待年数，同种子可复现；固定数字不掷骰', () => {
+        withFakeEvents(
+            [{ id: 999988, event: '随机延迟二', grade: 0, delay: [1, 30] }],
+            () => {
+                const sample = (seed: string) =>
+                    gateEventTiming(
+                        [[999988, 1]], baseState(20), new Map(), seedRandom(seed),
+                    ).ledger.get(999988)!.delayYears!
+                const values = Array.from({ length: 24 }, (_, i) => sample(`seed-${i}`))
+                expect(new Set(values).size).toBeGreaterThan(1)
+                expect(sample('timing-repeat')).toBe(sample('timing-repeat'))
+            },
+        )
+        withFakeEvents(
+            [{ id: 999989, event: '固定延迟', grade: 0, delay: 6 }],
+            () => {
+                const throwing = () => { throw new Error('固定数字不应掷骰') }
+                const gated = gateEventTiming(
+                    [[999989, 1]], baseState(20), new Map(), throwing,
+                )
+                expect(gated.ledger.get(999989)?.delayYears).toBe(6)
+            },
+        )
+    })
+
+    test('cooldown 区间首次进入冷却时掷定并落账，之后不重掷', () => {
+        const fake: Event = { id: 999998, event: '随机冷却', grade: 0, cooldown: [2, 6] }
+        withFakeEvents([fake], () => {
+            const state = trigger(999998, baseState(30), profile).state
+            const gated = gateEventTiming(
+                [[999998, 1]], baseState(31), new Map(state.timeMemory), seedRandom('cd-span'),
+            )
+            const rolled = gated.ledger.get(999998)!.cooldownYears!
+            expect(rolled).toBeGreaterThanOrEqual(2)
+            expect(rolled).toBeLessThanOrEqual(6)
+            if (rolled > 1) expect(gated.candidates.length).toBe(0)
+            // 账本已记实际年数，换一个随机流也不改结果
+            const nextYear = gateEventTiming(
+                [[999998, 1]], baseState(32), gated.ledger, seedRandom('different'),
+            )
+            expect(nextYear.ledger.get(999998)!.cooldownYears).toBe(rolled)
+        })
     })
 })
 
@@ -1811,6 +1878,30 @@ describe('倒流重置时序账本（联动）', () => {
             } finally {
                 events.delete(999991)
             }
+        })
+    })
+
+    test('倒流清账本后，区间 delay 重新掷定等待年数', () => {
+        const rewind: Event = { id: 999996, event: '倒流', grade: 0, effect: { AGE: -5 } }
+        const waiting: Event = { id: 999997, event: '随机等待', grade: 0, delay: [2, 9] }
+        withFakeEvents([rewind, waiting], () => {
+            const rng = seedRandom('rewind-span')
+            const ledger = gateEventTiming(
+                [[999997, 1]], baseState(30), new Map(), rng,
+            ).ledger
+            const before = ledger.get(999997)!.delayYears!
+            expect(before).toBeGreaterThanOrEqual(2)
+            expect(before).toBeLessThanOrEqual(9)
+            // 倒流清掉整本时序账（含掷定年数）
+            const rewound = trigger(999996, baseState(30), profile).state
+            expect(rewound.timeMemory.size).toBe(0)
+            const afterGate = gateEventTiming(
+                [[999997, 1]], baseState(25), new Map(rewound.timeMemory), rng,
+            )
+            const after = afterGate.ledger.get(999997)!
+            expect(after.firstHitAge).toBe(25)
+            expect(after.delayYears).toBeGreaterThanOrEqual(2)
+            expect(after.delayYears).toBeLessThanOrEqual(9)
         })
     })
 
@@ -1866,7 +1957,7 @@ describe('倒流重置时序账本（联动）', () => {
 
     test('比特币续篇 52955 用 delay 替掉 AGE 硬卡，倒流后按时序重算', () => {
         const btc = events.get(52955)!
-        expect(btc.delay).toBe(7)
+        expect(btc.delay).toEqual([4, 10])
         expect(btc.include).not.toContain('AGE')
         expect(events.get(52954)?.include).toContain('AGE>=18')
     })

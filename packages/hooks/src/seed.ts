@@ -11,6 +11,8 @@ const seedTextAtom = atom<string | null>(null)
 const rngAtom = atom<RNG | null>(null)
 /** 概率化 v1 专用随机流：与主 RNG 分开，避免多出来的骰子打乱老种子 */
 const chanceRngAtom = atom<RNG | null>(null)
+/** 时序随机专用流：delay/cooldown 区间的掷骰独立于主抽取流与概率流 */
+const timingRngAtom = atom<RNG | null>(null)
 
 export const useSeed = () => useAtomValue(seedTextAtom)
 
@@ -19,13 +21,15 @@ export const useSetSeed = () => {
     const setSeed = useSetAtom(seedTextAtom)
     const setRng = useSetAtom(rngAtom)
     const setChanceRng = useSetAtom(chanceRngAtom)
+    const setTimingRng = useSetAtom(timingRngAtom)
     return useCallback(
         (seed: string | null) => {
             setSeed(seed)
             setRng(seed === null ? null : seedRandom(seed))
             setChanceRng(seed === null ? null : seedRandom(`${seed}:chance`))
+            setTimingRng(seed === null ? null : seedRandom(`${seed}:timing`))
         },
-        [setSeed, setRng, setChanceRng],
+        [setSeed, setRng, setChanceRng, setTimingRng],
     )
 }
 
@@ -36,13 +40,18 @@ export const useRng = (): RNG | undefined =>
 export const useChanceRng = (): RNG | undefined =>
     useAtomValue(chanceRngAtom) ?? undefined
 
+export const useTimingRng = (): RNG | undefined =>
+    useAtomValue(timingRngAtom) ?? undefined
+
 /** 重开一局时重置 RNG 序列 */
 export const useResetRng = () => {
     const seed = useAtomValue(seedTextAtom)
     const setRng = useSetAtom(rngAtom)
     const setChanceRng = useSetAtom(chanceRngAtom)
+    const setTimingRng = useSetAtom(timingRngAtom)
     return useCallback(() => {
         setRng(seed === null ? null : seedRandom(seed))
         setChanceRng(seed === null ? null : seedRandom(`${seed}:chance`))
-    }, [seed, setRng, setChanceRng])
+        setTimingRng(seed === null ? null : seedRandom(`${seed}:timing`))
+    }, [seed, setRng, setChanceRng, setTimingRng])
 }

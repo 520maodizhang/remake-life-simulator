@@ -58,11 +58,18 @@ export type EventChanceMemory = {
  * 属于引擎内部状态，不混进去，避免开发者面板的状态账本显示一堆内部噪音。
  */
 export type EventTimingMemory = {
-    /** delay：首次命中条件的年龄，满 delay 年后才进池 */
+    /** delay：首次命中条件的年龄，满 delayYears 年后才进池 */
     readonly firstHitAge?: number
-    /** cooldown：上次真正触发的年龄，之后 cooldown 年内不再进池 */
+    /** cooldown：上次真正触发的年龄，之后 cooldownYears 年内不再进池 */
     readonly lastTriggerAge?: number
+    /** 首次命中时掷定的实际等待年数；写固定数字的事件不记此项 */
+    readonly delayYears?: number
+    /** 首次进入冷却时掷定的实际冷却年数；写固定数字的事件不记此项 */
+    readonly cooldownYears?: number
 }
+
+/** 时序年数：固定数字，或 [最小,最大] 闭区间（首次用到时掷一次） */
+export type EventTimingSpan = number | readonly [number, number]
 
 /** 概率化 v1：条件不同则用不同百分比 */
 export type EventChanceRule = {
@@ -129,18 +136,55 @@ export type Event = {
     /**
      * 时序：命中条件后不立即进池，而是等 N 年再判定。
      * 引擎在首次命中条件的年龄登记账本，满 N 年后才允许进池（相对当前年龄）。
+     * 写 [min,max] 时首次命中掷一次骰定下实际年数，存进账本，同局不再重掷；
+     * 倒流清空账本后会重新掷。固定数字不掷骰。
      * 不填等于无延迟，行为与之前完全一致。
      */
-    readonly delay?: number
+    readonly delay?: EventTimingSpan
     /**
      * 时序：真正触发后 N 年内不再进池，到期自动解除。
+     * 写 [min,max] 时同样在触发时掷定实际年数；固定数字不掷骰。
      * 不填等于无冷却，行为与之前完全一致。
      */
-    readonly cooldown?: number
+    readonly cooldown?: EventTimingSpan
     /** 是否需要格式化 */
     readonly format?: boolean
 }
 // @vt-types-end
+
+/**
+ * 时序年数校验：接受固定非负整数，或 [min,max] 闭区间。
+ * Excel 里区间可以写 [5,12] 或 5~12（中文波浪号也认）。
+ */
+function timingSpan(key: string, val: any): number | [number, number] | undefined {
+    if (val === undefined || val === null || val === '') return
+    let raw = val
+    if (typeof raw === 'string') {
+        const text = raw.trim()
+        if (text.includes('~') || text.includes('～')) {
+            const parts = text.split(/[~～]/).map(s => Number(s.trim()))
+            if (parts.length !== 2) throw new Error(`Invalid ${key}: ${val}`)
+            raw = parts
+        } else if (text.startsWith('[') && text.endsWith(']')) {
+            try {
+                raw = JSON.parse(text)
+            } catch {
+                throw new Error(`Invalid ${key}: ${val}`)
+            }
+        }
+    }
+    if (!Array.isArray(raw)) {
+        const n = Number(raw)
+        if (!Number.isInteger(n) || n < 0) throw new Error(`Invalid ${key}: ${val}`)
+        return n
+    }
+    if (raw.length !== 2) throw new Error(`Invalid ${key}: ${val}`)
+    const min = Number(raw[0])
+    const max = Number(raw[1])
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < min)
+        throw new Error(`Invalid ${key}: ${val}`)
+    return [min, max]
+}
 
 export const transformers = {
     id: Number,
@@ -202,19 +246,10 @@ export const transformers = {
         return rules
     },
     delay: (val: any) => {
-        if (val === undefined || val === null || val === '') return
-        const n = Number(val)
-        if (!Number.isInteger(n) || n < 0)
-            throw new Error(`Invalid delay: ${val}`)
-        return n
+        const span = timingSpan('delay', val)
+        return span
     },
-    cooldown: (val: any) => {
-        if (val === undefined || val === null || val === '') return
-        const n = Number(val)
-        if (!Number.isInteger(n) || n < 0)
-            throw new Error(`Invalid cooldown: ${val}`)
-        return n
-    },
+    cooldown: (val: any) => timingSpan('cooldown', val),
     branch: (val?: any[]) => {
         if (!val) return
         const toChance = (raw: any) => {

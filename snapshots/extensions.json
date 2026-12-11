@@ -639,7 +639,10 @@
       "effect": {
         "SPR": -1
       },
-      "delay": 8
+      "delay": [
+        5,
+        12
+      ]
     },
     {
       "id": 52204,
@@ -1226,7 +1229,10 @@
       "grade": 2,
       "include": "EVT?[52954]",
       "exclude": "EVT?[52955]",
-      "delay": 7,
+      "delay": [
+        4,
+        10
+      ],
       "effect": {
         "MNY": 5
       },

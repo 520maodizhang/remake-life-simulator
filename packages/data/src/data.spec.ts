@@ -24,17 +24,22 @@ const checkChance = (value: number | undefined, source: string, issues: string[]
 
 const checkV2 = (e: {
     chanceStep?: number; chanceCap?: number; chanceGroup?: string
-    delay?: number; cooldown?: number
+    delay?: number | readonly [number, number]
+    cooldown?: number | readonly [number, number]
 }, source: string, issues: string[]) => {
     checkChance(e.chanceStep, `${source} chanceStep`, issues)
     checkChance(e.chanceCap, `${source} chanceCap`, issues)
     if (e.chanceGroup !== undefined && (typeof e.chanceGroup !== 'string' || !e.chanceGroup.trim()))
         issues.push(`${source}: chanceGroup 必须是非空字符串 [${e.chanceGroup}]`)
-    // 时序字段：非负整数年数
+    // 时序字段：非负整数年数，或 [min,max] 闭区间
     for (const key of ['delay', 'cooldown'] as const) {
         const value = e[key]
-        if (value !== undefined && (!Number.isInteger(value) || value < 0))
-            issues.push(`${source}: ${key} 必须是非负整数 [${value}]`)
+        if (value === undefined) continue
+        const span = typeof value === 'number' ? [value, value] : value
+        const ok = Array.isArray(span) && span.length === 2
+            && span.every(v => Number.isInteger(Number(v)) && Number(v) >= 0)
+            && Number(span[0]) <= Number(span[1])
+        if (!ok) issues.push(`${source}: ${key} 必须是非负整数或 [min,max] 区间 [${value}]`)
     }
 }
 

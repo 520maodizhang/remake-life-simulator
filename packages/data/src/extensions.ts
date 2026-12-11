@@ -139,7 +139,7 @@ export const extendedEvents: Event[] = [
         chanceLabel: '养过小家伙',
     },
     { id: 52202, event: '你给它取了个名字，从此每天多了一件事。', grade: 1, include: 'EVT?[52201]', exclude: 'EVT?[52202]', effect: { SPR: 2 } },
-    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 }, delay: 8 },
+    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 }, delay: [5, 12] },
     { id: 52204, event: '你最后送它走，在楼下那棵树下给它留了个位置。', grade: 1, include: 'EVT?[52203]', exclude: 'EVT?[52204]', effect: { SPR: -3 } },
 
     /* -------------------------------------------------------------- *
@@ -540,8 +540,8 @@ export const extendedEvents: Event[] = [
         postEvent: '那一年你没病。',
     },
     // 比特币与彩票分开：彩票记得号码，立刻中奖；比特币记得会涨，先买进，
-    // 再过 7 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
-    // 改用 delay 按真实流逝年数计时，倒流清账本后自动重算——这才是时序联动的落点。
+    // 再过 4~10 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
+    // 改用 delay 区间按真实流逝年数计时，首次命中掷定年数，倒流清账本后重新掷——这才是时序联动的落点。
     // 买进本身不给钱，收益延后到 52955。
     {
         id: 52954,
@@ -557,7 +557,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[52954]',
         exclude: 'EVT?[52955]',
-        delay: 7,
+        delay: [4, 10],
         effect: { MNY: 5 },
         postEvent: '你把比特币卖了。',
     },

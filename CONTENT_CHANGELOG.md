@@ -2,6 +2,48 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 09:56 · 时序随机化：delay 支持 [min,max] 区间，宠物与比特币改随机年数
+
+- 改动文件：`packages/data/src/event.types.ts`（`delay`/`cooldown` 类型扩为 `number | [min,max]`，账本新增 `delayYears`/`cooldownYears`）、`packages/core/src/timing.ts`（首次命中掷定年数并落账）、`packages/core/src/game.ts` + `packages/hooks/src/{seed,play}.ts`（新增独立 `:timing` 随机流）；词条改动在 `packages/data/src/extensions.ts`。
+- 为什么：用户指出「时序还不够完整，不能模拟时序的随机性，也不能每一局都固定 delay」。原来两个时序词条都是写死的年数（宠物 8 年、比特币 7 年），每局一模一样。改为 `[min,max]` 闭区间后，首次命中条件那一代掷一个年数存进账本，同局不再重掷；倒流清空账本时连带掷定年数一起清掉，倒流后重新命中会重新掷。不写区间的老词条不掷骰、同种子结果不变。区间在首次用到时掷，没命中条件的事件不掷；用户先提出"绑定倒流事件再掷"，澄清后确认首世也需要随机，因此定稿为"命中时掷一次 + 倒流重掷"。
+- 词条改动：52203 宠物「它老了」`delay: 8 → [5, 12]`；52955 比特币收益 `delay: 7 → [4, 10]`。两个区间都是不对称的，所以选了数组写法而不是 `delayJitter` 对称抖动。
+
+**改动前后原文（一字不改）**
+
+`packages/data/src/extensions.ts` — 事件 52203：
+- 改前：
+```
+    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 }, delay: 8 },
+```
+- 改后：
+```
+    { id: 52203, event: '它老了，动作慢下来了。', grade: 1, include: 'EVT?[52202]', exclude: 'EVT?[52203]', effect: { SPR: -1 }, delay: [5, 12] },
+```
+
+`packages/data/src/extensions.ts` — 52955 注释：
+- 改前：
+```
+    // 再过 7 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
+    // 改用 delay 按真实流逝年数计时，倒流清账本后自动重算——这才是时序联动的落点。
+    // 买进本身不给钱，收益延后到 52955。
+```
+- 改后：
+```
+    // 再过 4~10 年才涨、才加家境。原来用 AGE>=25 硬卡年龄，倒流后年龄拨回去会等更久；
+    // 改用 delay 区间按真实流逝年数计时，首次命中掷定年数，倒流清账本后重新掷——这才是时序联动的落点。
+    // 买进本身不给钱，收益延后到 52955。
+```
+
+`packages/data/src/extensions.ts` — 事件 52955：
+- 改前：
+```
+        delay: 7,
+```
+- 改后：
+```
+        delay: [4, 10],
+```
+
 ## 2026-12-11 09:36 · 倒流重置时序账本：比特币收益改用 delay，倒流后按真实年数重算
 
 - 改动文件：`packages/core/src/event.ts`（触发层识别负 AGE 事件首次触发时清空 `timeMemory`）、`packages/core/src/event.spec.ts`（6 项倒流联动测试）；词条改动在 `packages/data/src/extensions.ts`。

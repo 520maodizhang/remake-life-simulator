@@ -62,6 +62,7 @@ export function next(
     profile: ProfileState,
     rng?: RNG,
     chanceRng?: RNG,
+    timingRng?: RNG,
 ): NextResult {
     let s = produce(state, draft => {
         draft.props = propsEffect(state.props, { age: 1 })
@@ -79,7 +80,7 @@ export function next(
         if (filtered.length < 1) continue
         // 时序闸门：delay 首年登记并挡下，cooldown 冷却中挡下。
         // 放在概率闸门之前——等待期的事件不掷概率骰、不记概率账。
-        const timed = gateEventTiming(filtered, tr.state, timingLedger)
+        const timed = gateEventTiming(filtered, tr.state, timingLedger, timingRng)
         timingLedger = timed.ledger
         // 本层被时序全部挡下（如都在等延迟到期）时，继续看下一层，
         // 不在这里判寿终——"正在等待"不等于"无事可做"。
