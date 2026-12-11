@@ -36,6 +36,18 @@ export function trigger(
         // 概率化 v2：真正触发才算发生，累计账本清零（只影响写了概率字段的事件）
         draft.chanceMemory?.delete(eventId)
         if (!effect) return
+        // 通用状态账本：先覆盖再增减，与属性 set / effect 的语义一致。
+        // 只写 F_ 前缀的键，其他键由数据校验层拦下。
+        if (effect.setFlags) {
+            for (const [key, value] of Object.entries(effect.setFlags)) {
+                draft.flags.set(key, value)
+            }
+        }
+        if (effect.flags) {
+            for (const [key, value] of Object.entries(effect.flags)) {
+                draft.flags.set(key, (draft.flags.get(key) ?? 0) + value)
+            }
+        }
         if (effect.LIF) draft.life += effect.LIF
         const pe: Partial<Properties> = {}
         if (effect.AGE) pe.age = effect.AGE

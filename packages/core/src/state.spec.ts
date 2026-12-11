@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { parse, type ConditionNode } from '@remake/condition'
+import { parse, isFlagKey, type ConditionNode } from '@remake/condition'
 
 import { achievements, events, talents } from '@remake/data'
 import type { FlatState, GameState, ProfileState, Properties } from './state'
@@ -66,7 +66,7 @@ describe('State', () => {
             for (const { label, text } of conditionsToTrack) {
                 const usedProperties = getPropertiesFromCondition(text)
                 for (const key of usedProperties) {
-                    if (!SupportedFlatStateKeys.has(key)) {
+                    if (!SupportedFlatStateKeys.has(key) && !isFlagKey(key as string)) {
                         unmappedKeys.add(
                             `[事件 ID: ${item.id}] 的 "${label}" 字段使用了未定义的键名: "${key}" (完整条件: "${text}")`,
                         )
@@ -93,7 +93,7 @@ describe('State', () => {
 
             const usedProperties = getPropertiesFromCondition(conditionStr)
             for (const key of usedProperties) {
-                if (!SupportedFlatStateKeys.has(key)) {
+                if (!SupportedFlatStateKeys.has(key) && !isFlagKey(key as string)) {
                     unmappedKeys.add(
                         `[天赋 ID: ${item.id}] 使用了未定义的键名: "${key}" (完整条件: "${conditionStr}")`,
                     )
@@ -119,7 +119,7 @@ describe('State', () => {
 
             const usedProperties = getPropertiesFromCondition(conditionStr)
             for (const key of usedProperties) {
-                if (!SupportedFlatStateKeys.has(key)) {
+                if (!SupportedFlatStateKeys.has(key) && !isFlagKey(key as string)) {
                     unmappedKeys.add(
                         `[成就 ID: ${item.id}] 使用了未定义的键名: "${key}" (完整条件: "${conditionStr}")`,
                     )

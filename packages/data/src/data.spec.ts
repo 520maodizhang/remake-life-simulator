@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { validate as validateCondition } from '../../condition/index'
+import { validate as validateCondition, isFlagKey } from '../../condition/index'
 import achievements from '../dist/achievement'
 import ages from '../dist/age'
 import characters from '../dist/character'
@@ -27,6 +27,21 @@ const checkV2 = (e: { chanceStep?: number; chanceCap?: number; chanceGroup?: str
     checkChance(e.chanceCap, `${source} chanceCap`, issues)
     if (e.chanceGroup !== undefined && (typeof e.chanceGroup !== 'string' || !e.chanceGroup.trim()))
         issues.push(`${source}: chanceGroup 必须是非空字符串 [${e.chanceGroup}]`)
+}
+
+/** 状态账本字段名必须是 F_ 前缀 + ASCII 标识符，值必须是有限数值 */
+const checkFlags = (
+    flags: Record<string, number> | undefined,
+    source: string,
+    issues: string[],
+) => {
+    if (!flags) return
+    for (const [key, value] of Object.entries(flags)) {
+        if (!isFlagKey(key))
+            issues.push(`${source}: 非法状态账本键名 [${key}]，须为 F_ 开头的 ASCII 标识符`)
+        if (typeof value !== 'number' || !Number.isFinite(value))
+            issues.push(`${source}: 状态账本 ${key} 的值必须是有限数值 [${value}]`)
+    }
 }
 
 describe('data 完整性', () => {
@@ -72,6 +87,8 @@ describe('data 完整性', () => {
             check(e.exclude, `event ${id} exclude`)
             checkChance(e.chance, `event ${id} chance`, issues)
             checkV2(e, `event ${id}`, issues)
+            checkFlags(e.effect?.flags, `event ${id} effect.flags`, issues)
+            checkFlags(e.effect?.setFlags, `event ${id} effect.setFlags`, issues)
             e.chanceBy?.forEach(r => {
                 check(r.condition, `event ${id} chanceBy`)
                 checkChance(r.chance, `event ${id} chanceBy chance`, issues)
@@ -119,6 +136,8 @@ describe('data 完整性', () => {
             }
             checkChance(e.chance, `扩展事件 ${e.id} chance`, issues)
             checkV2(e, `扩展事件 ${e.id}`, issues)
+            checkFlags(e.effect?.flags, `扩展事件 ${e.id} effect.flags`, issues)
+            checkFlags(e.effect?.setFlags, `扩展事件 ${e.id} effect.setFlags`, issues)
             for (const r of e.chanceBy ?? []) {
                 for (const issue of validateCondition(r.condition, SUPPORTED_KEYS))
                     issues.push(`扩展事件 ${e.id} chanceBy: ${issue.reason} [${r.condition}]`)

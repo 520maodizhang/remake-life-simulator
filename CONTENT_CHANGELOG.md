@@ -2,6 +2,115 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 08:51 · 通用状态账本 flags：夺冠累积荣誉，退役自动分叉
+
+- 改动文件：`packages/data/src/event.types.ts`、`packages/core/src/state.ts`、`packages/core/src/event.ts`、`packages/condition/index.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/event.spec.ts`、`packages/condition/index.spec.ts`；词条改动在 `packages/data/src/extensions.ts`。
+- 为什么：用户拍板机制路线图的下一步——概率层只解决"多少概率发生"，还缺"发生过什么积累"。`EVT?[]` 只能问"有没有触发过"，问不了"触发过几次"。新增局内命名变量账本 `GameState.flags`（重开清零、不写跨局档案），事件用 `effect.flags` 增减、`effect.setFlags` 覆盖，条件串用 `F_` 前缀读取。落到电竞线：四个夺冠节点各 +1 的 `F_GLORY`，退役入口按荣誉档位自动分三个结局。原版词条零改动，不新增玩家决策点，flags 不消耗随机流，同种子老局结果不变。
+- 改动前原文（`extensions.ts`，四节点只有属性效果）：
+  ```
+  effect: { SPR: 3, CHR: 1 },        // 53634 亚运金牌
+  effect: { SPR: 2 },                // 53651 TI 神盾
+  effect: { SPR: 1 },                // 53652 召唤师杯
+  effect: { MNY: 3, SPR: 4, CHR: 1 },// 53675 教练夺冠
+  ```
+- 改动后原文：
+  ```
+  effect: { SPR: 3, CHR: 1, flags: { F_GLORY: 1 } },        // 53634
+  effect: { SPR: 2, flags: { F_GLORY: 1 } },                // 53651
+  effect: { SPR: 1, flags: { F_GLORY: 1 } },                // 53652
+  effect: { MNY: 3, SPR: 4, CHR: 1, flags: { F_GLORY: 1 } },// 53675
+  ```
+- 改动前原文（`extensions.ts`，53675 之后直接是电竞线结尾，无退役分叉节点）：
+  ```
+      effect: { MNY: 3, SPR: 4, CHR: 1 },
+  },
+  ]
+  ```
+- 改动后原文（新增 53690 入口 + 53691~53693 三结局，均 NoRandom 只由 branch 触发）：
+  ```
+      effect: { MNY: 3, SPR: 4, CHR: 1, flags: { F_GLORY: 1 } },
+  },
+  // 通用状态账本 flags 的落地：退役后按这一生累计的冠军数自动分叉。
+  {
+      id: 53690,
+      event: '你终于从赛场上退了下来。',
+      grade: 1,
+      include: 'EVT?[53641,53660,53670]&AGE>=30',
+      exclude: 'EVT?[53690]',
+      branch: [
+          { condition: 'F_GLORY>=3', event: 53691 },
+          { condition: 'F_GLORY>=1', event: 53692 },
+          { condition: 'F_GLORY<1', event: 53693 },
+      ],
+  },
+  {
+      id: 53691,
+      event: '你的名字被刻进了场馆外的名人堂。',
+      grade: 3,
+      include: 'EVT?[53690]',
+      exclude: 'EVT?[53691]',
+      NoRandom: true,
+      postEvent: '那面墙上全是别人，你是少数几个自己打上来的。',
+      effect: { SPR: 3 },
+  },
+  {
+      id: 53692,
+      event: '多年以后，还有人记得你那场比赛。',
+      grade: 1,
+      include: 'EVT?[53690]',
+      exclude: 'EVT?[53692]',
+      NoRandom: true,
+      postEvent: '不是最亮的那一届，但总有人翻出录像。',
+      effect: { SPR: 1 },
+  },
+  {
+      id: 53693,
+      event: '你没拿过冠军，但带过你的人记得你。',
+      grade: 0,
+      include: 'EVT?[53690]',
+      exclude: 'EVT?[53693]',
+      NoRandom: true,
+      postEvent: '退役那天，教练把他用了很久的战术板递给你。',
+      effect: { SPR: 1 },
+  },
+  ]
+  ```
+- 改动前原文（权重表末尾）：
+  ```
+  [53675, 1500],
+  [53676, 8000],
+  ])
+  ```
+- 改动后原文：
+  ```
+  [53675, 1500],
+  [53676, 8000],
+  [53690, 6000],
+  ])
+  ```
+- 改动前原文（屏蔽表 `esportsFullChain` 末尾）：
+  ```
+      53670, 53673, 53674, // 教练线（53671/53672/53675/53676 由 branch/互斥触发，不进池）
+  ]
+  ```
+- 改动后原文：
+  ```
+      53670, 53673, 53674, // 教练线（53671/53672/53675/53676 由 branch/互斥触发，不进池）
+      53690, // 退役收尾入口（53691~53693 由 branch 触发，不进池）
+  ]
+  ```
+- 改动前原文（成就表末尾）：
+  ```
+  { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ]
+  ```
+- 改动后原文：
+  ```
+  { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  { id: 1039, name: '名人堂', description: '你的名字被刻在场馆外的那面墙上', grade: 3, condition: 'EVT?[53691]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+  ]
+  ```
+
 ## 2026-12-11 08:25 · 概率化 v2：累计概率 / 局内状态记忆 / 互斥概率组
 
 - 改动文件：`packages/data/src/event.types.ts`、`packages/core/src/state.ts`、`packages/core/src/chance.ts`、`packages/core/src/event.ts`、`packages/core/src/game.ts`、`packages/data/src/data.spec.ts`、`packages/core/src/event.spec.ts`；文档同步 `apps/web/src/containers/Guide.tsx`、工作区《人生模拟器词条总表.xlsx》与 `.人生模拟器词条总表.ref/build.py`、`DEVELOPMENT_PLAN.md`。

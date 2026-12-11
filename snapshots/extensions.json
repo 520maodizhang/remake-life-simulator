@@ -2975,7 +2975,10 @@
       "postEvent": "赛后采访里，你说自己只是普通职业选手。",
       "effect": {
         "SPR": 3,
-        "CHR": 1
+        "CHR": 1,
+        "flags": {
+          "F_GLORY": 1
+        }
       }
     },
     {
@@ -2986,7 +2989,10 @@
       "exclude": "EVT?[53651]",
       "postEvent": "台下喊的是你的 ID，你把奖杯举过头顶。",
       "effect": {
-        "SPR": 2
+        "SPR": 2,
+        "flags": {
+          "F_GLORY": 1
+        }
       }
     },
     {
@@ -2997,7 +3003,10 @@
       "exclude": "EVT?[53652]",
       "postEvent": "你翻出 2021 年的录像，关掉时天已经亮了。",
       "effect": {
-        "SPR": 1
+        "SPR": 1,
+        "flags": {
+          "F_GLORY": 1
+        }
       }
     },
     {
@@ -3239,7 +3248,67 @@
       "effect": {
         "MNY": 3,
         "SPR": 4,
-        "CHR": 1
+        "CHR": 1,
+        "flags": {
+          "F_GLORY": 1
+        }
+      }
+    },
+    {
+      "id": 53690,
+      "event": "你终于从赛场上退了下来。",
+      "grade": 1,
+      "include": "EVT?[53641,53660,53670]&AGE>=30",
+      "exclude": "EVT?[53690]",
+      "branch": [
+        {
+          "condition": "F_GLORY>=3",
+          "event": 53691
+        },
+        {
+          "condition": "F_GLORY>=1",
+          "event": 53692
+        },
+        {
+          "condition": "F_GLORY<1",
+          "event": 53693
+        }
+      ]
+    },
+    {
+      "id": 53691,
+      "event": "你的名字被刻进了场馆外的名人堂。",
+      "grade": 3,
+      "include": "EVT?[53690]",
+      "exclude": "EVT?[53691]",
+      "NoRandom": true,
+      "postEvent": "那面墙上全是别人，你是少数几个自己打上来的。",
+      "effect": {
+        "SPR": 3
+      }
+    },
+    {
+      "id": 53692,
+      "event": "多年以后，还有人记得你那场比赛。",
+      "grade": 1,
+      "include": "EVT?[53690]",
+      "exclude": "EVT?[53692]",
+      "NoRandom": true,
+      "postEvent": "不是最亮的那一届，但总有人翻出录像。",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 53693,
+      "event": "你没拿过冠军，但带过你的人记得你。",
+      "grade": 0,
+      "include": "EVT?[53690]",
+      "exclude": "EVT?[53693]",
+      "NoRandom": true,
+      "postEvent": "退役那天，教练把他用了很久的战术板递给你。",
+      "effect": {
+        "SPR": 1
       }
     },
     {

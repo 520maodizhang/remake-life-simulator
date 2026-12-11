@@ -11,6 +11,10 @@ export interface ValidationIssue {
 const OPERATORS = ['>=', '<=', '!=', '>', '<', '=', '?', '!'] as const
 const ATOM_RE = /^([A-Za-z_]\w*)(>=|<=|!=|>|<|=|\?|!)(.+)$/
 
+/** 状态账本键：F_ 前缀 + ASCII 标识符（字母/数字/下划线），至少一位 */
+const FLAG_KEY_RE = /^F_[A-Za-z0-9_]+$/
+export const isFlagKey = (key: string): boolean => FLAG_KEY_RE.test(key)
+
 /**
  * 静态校验一条条件串：语法结构 + 原子属性名 / 操作符 / 右值。
  * 供 build:data 阶段扫描数据表使用，把错误拦在运行之前。
@@ -54,8 +58,14 @@ export function validate(
             return
         }
         const [, prop, op, rawValue] = m
-        if (allowedKeys && !allowedKeys.has(prop!)) {
+        // F_ 前缀是通用状态账本命名空间，不占固定属性白名单；
+        // 但键名本身必须合法（ASCII 标识符），拼错的名字要在构建期拦下。
+        const flagKey = prop!.startsWith('F_')
+        if (allowedKeys && !allowedKeys.has(prop!) && !flagKey) {
             issues.push({ condition, reason: `未知属性: ${prop}` })
+        }
+        if (flagKey && !isFlagKey(prop!)) {
+            issues.push({ condition, reason: `非法状态账本键名: ${prop}` })
         }
         if (!OPERATORS.includes(op as (typeof OPERATORS)[number])) {
             issues.push({ condition, reason: `未知操作符: ${op}` })

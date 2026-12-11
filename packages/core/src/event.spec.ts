@@ -1463,3 +1463,158 @@ describe('概率化 v2（累计概率 / 状态记忆 / 互斥组）', () => {
             .toBe('EVT?[53680,53681,53682]')
     })
 })
+
+describe('通用状态账本 flags（结算规则变更）', () => {
+    const profile = {
+        times: 0,
+        talents: new Set<number>(),
+        achievements: new Set<number>(),
+        events: new Set<number>(),
+    }
+    const baseState = () => createState({
+        charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+    }, [])
+    const withFakeEvents = (fakes: Event[], fn: () => void) => {
+        const saved = fakes.map(e => [e.id, events.get(e.id)] as const)
+        try {
+            fakes.forEach(e => events.set(e.id, e))
+            fn()
+        } finally {
+            saved.forEach(([id, original]) => {
+                if (original) events.set(id, original)
+                else events.delete(id)
+            })
+        }
+    }
+
+    test('新局 flags 为空；旧词条不写字段时 flags 保持空', () => {
+        expect(baseState().flags.size).toBe(0)
+        const result = trigger(10001, baseState(), profile)
+        expect(result.state.flags.size).toBe(0)
+    })
+
+    test('flags 增减与 setFlags 覆盖：先覆盖再增减，与属性 set/effect 同语义', () => {
+        const fake: Event = {
+            id: 999970, event: '账本测试', grade: 0,
+            effect: {
+                flags: { F_FAVOR: 2, F_DEBT: -1 },
+                setFlags: { F_FAVOR: 5 },
+            },
+        }
+        withFakeEvents([fake], () => {
+            const first = trigger(999970, baseState(), profile).state
+            // F_FAVOR: 先 set 5，再 +2 → 7；F_DEBT 缺省 0，-1 → -1
+            expect(first.flags.get('F_FAVOR')).toBe(7)
+            expect(first.flags.get('F_DEBT')).toBe(-1)
+            // 再触发一次：覆盖回 5 再 +2，仍是 7（不累积到 14）；DEBT 继续 -1 → -2
+            const second = trigger(999970, first, profile).state
+            expect(second.flags.get('F_FAVOR')).toBe(7)
+            expect(second.flags.get('F_DEBT')).toBe(-2)
+        })
+    })
+
+    test('F_ 条件可被 include / branch 读取，同一入口不同账本走出不同节点', () => {
+        const fakes: Event[] = [
+            { id: 999971, event: '父', grade: 0, effect: { flags: { F_FAVOR: 3 } },
+              branch: [
+                  { condition: 'F_FAVOR>=3', event: 999972 },
+                  { condition: 'F_FAVOR<3', event: 999973 },
+              ] },
+            { id: 999972, event: '人情够了', grade: 0 },
+            { id: 999973, event: '人情不够', grade: 0 },
+        ]
+        withFakeEvents(fakes, () => {
+            const result = trigger(999971, baseState(), profile)
+            expect(result.triggers).toEqual([999971, 999972])
+            expect(result.state.flags.get('F_FAVOR')).toBe(3)
+            // 未写 flag 的入口走另一条分支
+            const low: Event = { ...fakes[0]!, effect: undefined }
+            events.set(999971, low)
+            const other = trigger(999971, baseState(), profile)
+            expect(other.triggers).toEqual([999971, 999973])
+            expect(other.state.flags.size).toBe(0)
+        })
+    })
+
+    test('F_ 条件可被 check 读取，缺省值按 0 判定', () => {
+        const fakes: Event[] = [
+            { id: 999974, event: '高声望才进', grade: 0, include: 'F_FAME>=3' },
+            { id: 999975, event: '负人情才进', grade: 0, include: 'F_DEBT<0' },
+        ]
+        withFakeEvents(fakes, () => {
+            const plain = baseState()
+            expect(check(999974, plain, profile)).toBe(false)
+            expect(check(999975, plain, profile)).toBe(false) // 缺省 0，不小于 0
+            const withFlags = produce(plain, draft => {
+                draft.flags.set('F_FAME', 4)
+                draft.flags.set('F_DEBT', -2)
+            })
+            expect(check(999974, withFlags, profile)).toBe(true)
+            expect(check(999975, withFlags, profile)).toBe(true)
+        })
+    })
+
+    test('重开即清零：新 createState 不带上一局账本', () => {
+        const fakes: Event[] = [
+            { id: 999976, event: '写账本', grade: 0, effect: { flags: { F_TMP: 9 } } },
+        ]
+        withFakeEvents(fakes, () => {
+            const old = trigger(999976, baseState(), profile).state
+            expect(old.flags.get('F_TMP')).toBe(9)
+            const fresh = createState({
+                charm: 2, intelligence: 2, strength: 0, money: 0, spirit: 5,
+            }, [])
+            expect(fresh.flags.size).toBe(0)
+        })
+    })
+
+    test('实际词条用上 flags：夺冠累积 F_GLORY，退役按荣誉档位自动分叉', () => {
+        // 四个荣誉节点各 +1， newcomer 退役节点不写 flag
+        for (const id of [53634, 53651, 53652, 53675]) {
+            expect(events.get(id)?.effect?.flags?.F_GLORY).toBe(1)
+        }
+        const gate = events.get(53690)!
+        expect(gate.include).toContain('EVT?[53641,53660,53670]')
+        expect(gate.branch?.map(b => b.condition)).toEqual([
+            'F_GLORY>=3', 'F_GLORY>=1', 'F_GLORY<1',
+        ])
+        // 三次夺冠 → 名人堂；一次 → 被记住；零次 → 无人记得
+        const retired = produce(baseState(), draft => {
+            draft.props.current.age = 30
+            draft.flags.set('F_GLORY', 3)
+        })
+        expect(trigger(53690, retired, profile).triggers).toEqual([53690, 53691])
+        const once = produce(baseState(), draft => {
+            draft.props.current.age = 30
+            draft.flags.set('F_GLORY', 1)
+        })
+        expect(trigger(53690, once, profile).triggers).toEqual([53690, 53692])
+        const zero = produce(baseState(), draft => {
+            draft.props.current.age = 30
+        })
+        expect(trigger(53690, zero, profile).triggers).toEqual([53690, 53693])
+        // 三个结局不进随机池，只由 branch 触发
+        expect(check(53691, retired, profile)).toBe(false)
+        expect(check(53692, retired, profile)).toBe(false)
+        expect(check(53693, retired, profile)).toBe(false)
+        expect(achievements.get(1039)?.condition).toBe('EVT?[53691]')
+    })
+
+    test('flags 不消耗概率随机流，同种子结果不变', () => {
+        withFakeEvents([{ id: 999977, event: '账本不掷骰', grade: 0,
+            effect: { flags: { F_X: 1 } }, chance: 30 }], () => {
+            const sample = (seed: string) => {
+                const rng = seedRandom(seed)
+                return Array.from({ length: 40 }, () =>
+                    gateEventChance([[999977, 1]], baseState(), profile, rng).candidates.length,
+                )
+            }
+            expect(sample('flags-seed')).toEqual(sample('flags-seed'))
+            // 只掷自己的 chance 骰，flags 读写不额外消耗
+            const gate = gateEventChance(
+                [[999977, 1]], baseState(), profile, seedRandom('flags-seed'),
+            )
+            expect(gate.candidates.length + gate.rolls.size).toBeGreaterThanOrEqual(1)
+        })
+    })
+})

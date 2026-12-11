@@ -37,6 +37,8 @@ export interface GameState {
     talentTriggers: Map<Talent['id'], number> // 本局天赋触发次数
     /** 概率化 v2：每个事件的累计尝试账本，只在局内存在 */
     chanceMemory: Map<Event['id'], EventChanceMemory>
+    /** 通用状态账本：命名变量，只在本局存在，重开即清零 */
+    flags: Map<string, number>
 }
 
 /** 持久化存储的数据 */
@@ -62,6 +64,7 @@ export function createState(
         achievements: new Set(),
         talentTriggers: new Map(),
         chanceMemory: new Map(),
+        flags: new Map(),
     }
 }
 
@@ -156,10 +159,16 @@ const FlatMappers: { [Key in FlatStateKey]: FlatMapper<Key> } = {
 
 export const SupportedFlatStateKeys = new Set(keys(FlatMappers))
 
+/** 状态账本命名空间：条件串里 F_ 开头的键从 GameState.flags 取值 */
+const FLAG_PREFIX = 'F_'
+
 const flatStateHandle: ProxyHandler<FlatTarget> = {
     get(target, prop) {
         const key = prop as FlatStateKey
         if (target.extra && key in target.extra) return target.extra[key]
+        if (typeof prop === 'string' && prop.startsWith(FLAG_PREFIX)) {
+            return target.game.flags?.get(prop) ?? 0
+        }
         return FlatMappers[key]?.(target)
     },
     set: () => true,

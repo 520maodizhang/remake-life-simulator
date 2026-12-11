@@ -29,6 +29,14 @@ export type EventEffect = {
         readonly MNY?: number
         readonly SPR?: number
     }
+    /**
+     * 通用状态账本：局内命名变量的增减（正加负减）。
+     * 键必须以 F_ 开头（如 F_FAVOR），与条件串里的 F_ 命名空间对应。
+     * 只存在本局 GameState，重开即清零；原版词条不使用。
+     */
+    readonly flags?: Readonly<Record<`F_${string}`, number>>
+    /** 通用状态账本：覆盖赋值，先于 flags 增减生效 */
+    readonly setFlags?: Readonly<Record<`F_${string}`, number>>
 }
 
 /**
@@ -118,13 +126,15 @@ export const transformers = {
     effect: (val: any) => {
         if (!val) return
         for (const key in val) {
-            if (key === 'set') {
-                const set = val[key]
-                if (set && typeof set === 'object') {
-                    for (const sk in set) {
-                        set[sk] = Number(set[sk])
-                        if (isNaN(set[sk]))
-                            throw new Error(`Invalid set value: ${sk}=${set[sk]}`)
+            if (key === 'set' || key === 'flags' || key === 'setFlags') {
+                const inner = val[key]
+                if (inner && typeof inner === 'object') {
+                    for (const sk in inner) {
+                        inner[sk] = Number(inner[sk])
+                        if (isNaN(inner[sk]))
+                            throw new Error(`Invalid ${key} value: ${sk}=${inner[sk]}`)
+                        if ((key === 'flags' || key === 'setFlags') && !sk.startsWith('F_'))
+                            throw new Error(`Invalid flag name (must start with F_): ${sk}`)
                     }
                 }
                 continue

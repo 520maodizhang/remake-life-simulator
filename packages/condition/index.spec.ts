@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { check, validate, parse } from '.'
+import { check, validate, parse, isFlagKey } from '.'
 
 describe('condition validate', () => {
     const keys = new Set(['AGE', 'CHR', 'MNY'])
@@ -22,6 +22,25 @@ describe('condition validate', () => {
         expect(
             validate('AGE>abc', keys).some(i => i.reason.includes('数值')),
         ).toBe(true)
+    })
+    test('F_ 前缀走状态账本命名空间，合法键放行、非法键拦截', () => {
+        // 合法 flag 键即使不在白名单也不报未知属性
+        expect(validate('F_FAVOR>=3', keys)).toEqual([])
+        expect(validate('F_REL_1101>0&AGE>=18', keys)).toEqual([])
+        expect(isFlagKey('F_FAVOR')).toBe(true)
+        expect(isFlagKey('F_REL_1101')).toBe(true)
+        // 非法键名：只有前缀、缺名字、带非 ASCII 字符都要拦下
+        for (const bad of ['F_', 'F_FAVOR-X', 'F_人情', 'FAVOR>3']) {
+            expect(isFlagKey(bad)).toBe(false)
+        }
+        // 条件串层面：非 ASCII 键名在解析阶段就被拦下，F_ 单独被账本校验拦下
+        const blocked = (cond: string) => validate(cond, keys).some(
+            i => i.reason.includes('状态账本') || i.reason.includes('无法解析'),
+        )
+        expect(blocked('F_人情>=3')).toBe(true)
+        expect(blocked('F_>=3')).toBe(true)
+        // 合法键不报未知属性，也不报非法
+        expect(validate('F_FAVOR>=3', keys).length).toBe(0)
     })
     test('check 遇到坏 JSON 不抛错', () => {
         expect(check({ AGE: 10 }, 'AGE>[1,2')).toBe(false)

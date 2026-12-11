@@ -1898,7 +1898,7 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53617]&EVT?[53633]&EVT?[10193]&AGE>=19&AGE<35',
         exclude: 'EVT?[53634]',
         postEvent: '赛后采访里，你说自己只是普通职业选手。',
-        effect: { SPR: 3, CHR: 1 },
+        effect: { SPR: 3, CHR: 1, flags: { F_GLORY: 1 } },
     },
     // 各项目的成绩风味：只挂对应旗标与夺冠节点，全部按“你夺冠”写。
     // 用户标准：写队名必须先写“你加入了”；成绩由你上场拿下，不按现实成绩收着写。
@@ -1910,7 +1910,7 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53627]&EVT?[10193]&AGE>=20&AGE<45',
         exclude: 'EVT?[53651]',
         postEvent: '台下喊的是你的 ID，你把奖杯举过头顶。',
-        effect: { SPR: 2 },
+        effect: { SPR: 2, flags: { F_GLORY: 1 } },
     },
     // LOL：你举杯。BLG 线可以是全华班，跨过 T1 那条只挂 BLG。
     {
@@ -1920,7 +1920,7 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53622]&AGE>=20&AGE<45',
         exclude: 'EVT?[53652]',
         postEvent: '你翻出 2021 年的录像，关掉时天已经亮了。',
-        effect: { SPR: 1 },
+        effect: { SPR: 1, flags: { F_GLORY: 1 } },
     },
     {
         id: 53654,
@@ -2119,7 +2119,56 @@ export const extendedEvents: Event[] = [
         include: 'EVT?[53674]&AGE>=31&AGE<60',
         exclude: 'EVT?[53675,53676]',
         postEvent: '这次你没上场，但奖杯从他们手里传到了你手上。',
-        effect: { MNY: 3, SPR: 4, CHR: 1 },
+        effect: { MNY: 3, SPR: 4, CHR: 1, flags: { F_GLORY: 1 } },
+    },
+    // --------------------------------------------------------------
+    // 通用状态账本 flags 的落地：退役后按这一生累计的冠军数自动分叉。
+    // F_GLORY 由 53634（亚运）/53651（TI）/53652（召唤师杯）/53675（教练夺冠）
+    // 等夺冠节点逐次 +1——这是 EVT?[] 做不到的连续量：EVT 只能问"有没有"，
+    // flags 能问"有几次"。53690 是入口，branch 按 F_GLORY 档位自动分流，
+    // 玩家不做选择；三档结局都有对应的成就档，走到的那条就是证据。
+    // --------------------------------------------------------------
+    {
+        id: 53690,
+        event: '你终于从赛场上退了下来。',
+        grade: 1,
+        include: 'EVT?[53641,53660,53670]&AGE>=30',
+        exclude: 'EVT?[53690]',
+        branch: [
+            { condition: 'F_GLORY>=3', event: 53691 },
+            { condition: 'F_GLORY>=1', event: 53692 },
+            { condition: 'F_GLORY<1', event: 53693 },
+        ],
+    },
+    {
+        id: 53691,
+        event: '你的名字被刻进了场馆外的名人堂。',
+        grade: 3,
+        include: 'EVT?[53690]',
+        exclude: 'EVT?[53691]',
+        NoRandom: true,
+        postEvent: '那面墙上全是别人，你是少数几个自己打上来的。',
+        effect: { SPR: 3 },
+    },
+    {
+        id: 53692,
+        event: '多年以后，还有人记得你那场比赛。',
+        grade: 1,
+        include: 'EVT?[53690]',
+        exclude: 'EVT?[53692]',
+        NoRandom: true,
+        postEvent: '不是最亮的那一届，但总有人翻出录像。',
+        effect: { SPR: 1 },
+    },
+    {
+        id: 53693,
+        event: '你没拿过冠军，但带过你的人记得你。',
+        grade: 0,
+        include: 'EVT?[53690]',
+        exclude: 'EVT?[53693]',
+        NoRandom: true,
+        postEvent: '退役那天，教练把他用了很久的战术板递给你。',
+        effect: { SPR: 1 },
     },
     {
         id: 53676,
@@ -2205,6 +2254,7 @@ const esportsFullChain = [
     ...esportsActiveChain,
     53641, 53660, 53661, 53662, 53663, // 退役直播与主播线
     53670, 53673, 53674, // 教练线（53671/53672/53675/53676 由 branch/互斥触发，不进池）
+    53690, // 退役收尾入口（53691~53693 由 branch 触发，不进池）
 ]
 export const suppressedEvents: Record<number, readonly number[]> = Object.fromEntries([
     // 53611~53617 是七个项目旗标；10191/10192/10193 是原版电竞链。
@@ -2457,6 +2507,7 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53674, 8000],
     [53675, 1500],
     [53676, 8000],
+    [53690, 6000],
 ])
 
 /**
@@ -2570,4 +2621,5 @@ export const extendedAchievements: Achievement[] = [
     { id: 1037, name: '翻过那座山', description: '半决赛，你跨过了 Faker 和 T1', grade: 3, condition: 'EVT?[53654]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     // 概率化 v2 互斥组的证据：三种主播后续任一走到都算，不区分是哪一条。
     { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1039, name: '名人堂', description: '你的名字被刻在场馆外的那面墙上', grade: 3, condition: 'EVT?[53691]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]
