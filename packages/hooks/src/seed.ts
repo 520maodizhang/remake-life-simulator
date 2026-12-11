@@ -13,6 +13,8 @@ const rngAtom = atom<RNG | null>(null)
 const chanceRngAtom = atom<RNG | null>(null)
 /** 时序随机专用流：delay/cooldown 区间的掷骰独立于主抽取流与概率流 */
 const timingRngAtom = atom<RNG | null>(null)
+/** 风味轨道专用流：3.5 关系风味事件抽取与衰减掷骰，独立于其它三条流 */
+const flavorRngAtom = atom<RNG | null>(null)
 
 export const useSeed = () => useAtomValue(seedTextAtom)
 
@@ -22,14 +24,16 @@ export const useSetSeed = () => {
     const setRng = useSetAtom(rngAtom)
     const setChanceRng = useSetAtom(chanceRngAtom)
     const setTimingRng = useSetAtom(timingRngAtom)
+    const setFlavorRng = useSetAtom(flavorRngAtom)
     return useCallback(
         (seed: string | null) => {
             setSeed(seed)
             setRng(seed === null ? null : seedRandom(seed))
             setChanceRng(seed === null ? null : seedRandom(`${seed}:chance`))
             setTimingRng(seed === null ? null : seedRandom(`${seed}:timing`))
+            setFlavorRng(seed === null ? null : seedRandom(`${seed}:flavor`))
         },
-        [setSeed, setRng, setChanceRng, setTimingRng],
+        [setSeed, setRng, setChanceRng, setTimingRng, setFlavorRng],
     )
 }
 
@@ -43,15 +47,20 @@ export const useChanceRng = (): RNG | undefined =>
 export const useTimingRng = (): RNG | undefined =>
     useAtomValue(timingRngAtom) ?? undefined
 
+export const useFlavorRng = (): RNG | undefined =>
+    useAtomValue(flavorRngAtom) ?? undefined
+
 /** 重开一局时重置 RNG 序列 */
 export const useResetRng = () => {
     const seed = useAtomValue(seedTextAtom)
     const setRng = useSetAtom(rngAtom)
     const setChanceRng = useSetAtom(chanceRngAtom)
     const setTimingRng = useSetAtom(timingRngAtom)
+    const setFlavorRng = useSetAtom(flavorRngAtom)
     return useCallback(() => {
         setRng(seed === null ? null : seedRandom(seed))
         setChanceRng(seed === null ? null : seedRandom(`${seed}:chance`))
         setTimingRng(seed === null ? null : seedRandom(`${seed}:timing`))
-    }, [seed, setRng, setChanceRng, setTimingRng])
+        setFlavorRng(seed === null ? null : seedRandom(`${seed}:flavor`))
+    }, [seed, setRng, setChanceRng, setTimingRng, setFlavorRng])
 }

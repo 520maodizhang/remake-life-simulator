@@ -2,6 +2,23 @@
 
 > 天赋、事件、成就等**内容**的改动台账。追加式，最新在最上面，旧条目只读不改。
 
+## 2026-12-11 11:35 · 3.5 社会关系系统：三代风味轨道 + 关系演化 + 大事优先
+
+- 改了哪些文件：`packages/data/src/event.types.ts`（加 `flavor`/`flavorContact`/`milestone` 字段与 `RelationMemory`）、`packages/core/src/state.ts`（GameState 加 `relationContact`/`relationDecayTries`）、新建 `packages/core/src/relations.ts`（风味抽取 + 关系衰减 + 大事扫描）、`packages/core/src/game.ts`（主线排除风味/大事、接入风味轨道）、`packages/hooks/src/{seed,play}.ts`（独立 `:flavor` 随机流）、`packages/data/src/index.ts`（导出权重表）；词条在 `packages/data/src/extensions.ts`。
+- 为什么：用户要「加很多亲子风味」，但引擎一年只抽一条主线，亲子小事永远抢不到位。用户提出「一年多个事件」，并明确「亲子是三代人，你是中间一代」——向上对父母、向下对子女、同辈兄弟姐妹三条关系轨。原版社会关系事件不删不改。用户拍板：① 三代三轨各每 3 年抽一条、带年龄区间；② 关系对象死了就停轨；③ 风味事件保留完整 effect（遗产 +MNY、教诲 +INT/STR、悲伤 −SPR），推翻「只加关系值」旧设定；④ 大事复用 branch 强制链、优先级最高；⑤ 关系演化做，久不联系按累加概率衰减；⑥ 风味日志独立一行、不加标记。
+
+**改动前原文**（本次全是新增词条；下面三条是同类已有词条原文，说明未在它们身上改动）：
+- 原版 10019「你的父母对你视若珍宝，呵护备至。」`effect: { STR:1, SPR:1 }` —— 未改动
+- 原版 10229「你结婚了。」`effect: { SPR:1 }` —— 未改动
+- 自创 52801「你经常教孩子写作业。」`effect: { SPR:2 }`，`include: 'INT>6&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&AGE<50'` —— 未改动
+
+**改动后原文**（新增 21 条风味词条，全部带 `flavor` 标记、不进主线池）：
+- 上轨父母 53801~53808：怀抱哄睡(SPR+1,F_PARENT+1) / 教骑车(STR+1,+1) / 砸锅供读(INT+1,SPR+1,+1) / 吵架摔门(SPR−2,−2) / 过年回家(SPR+2,+1) / 买带电梯房(MNY−3,SPR+2,+2) / 父亲住院(MNY−1,SPR−2,+1) / 父母遗产(MNY+3,SPR−3,−1)
+- 下轨子女 53811~53817：初抱(SPR+2,F_CHILD+1) / 教作业(SPR+1,+1) / 吵架(SPR−2,−2) / 付首付(MNY−2,SPR+2,+2) / 买车兜风(SPR+2,+1) / 孙辈回家(SPR+3,+1) / 城市安家少回(SPR−2,−1)
+- 同轨兄弟姐妹 53821~53826：弟弟出生(SPR+1,F_SIB+1) / 姐姐旧衣(SPR+1,+1) / 抢电视(SPR−1,−1) / 替背锅(SPR−1,+2) / 结婚红包(MNY−1,SPR+1,+1) / 成了叔姨(SPR+1,+1)
+- 新增 10 条成就 1040~1049：掌心温度 / 砸锅卖铁 / 一桌菜 / 带电梯的房子 / 旧照片 / 第一抱 / 首付 / 满屋子人 / 抢电视 / 大红包
+- 每条 `include` 写年龄区间 + 前置 EVT + 死亡停轨（`EVT![父母死亡全集]` / `EVT![11311]`）；联系类标 `flavorContact: true` 刷新时间戳。
+
 ## 2026-12-11 10:40 · 结果互斥分流 branch group：四条投资线落地
 
 - 改动文件：`packages/data/src/event.types.ts`（`EventBranch.group` 字段与 transformer）、`packages/core/src/event.ts`（`trigger()` 内同组共掷一次骰、份额互斥）、`packages/core/src/event.spec.ts`（6 项专项测试）、`packages/condition/index.ts`（`hasPersonalAttribute` 世界法则校验）、`packages/data/src/data.spec.ts`（概率字段属性键硬拦）；词条在 `packages/data/src/extensions.ts`。

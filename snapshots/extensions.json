@@ -3651,6 +3651,322 @@
         "SPR": -1
       },
       "postEvent": "你想起那句话：投资有风险。"
+    },
+    {
+      "id": 53801,
+      "event": "母亲整夜抱着你，哄你入睡。",
+      "grade": 1,
+      "include": "AGE>=3&AGE<9&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_REL_PARENT": 1
+        }
+      },
+      "postEvent": "你攥着她的衣角，不肯松手。"
+    },
+    {
+      "id": 53802,
+      "event": "父亲手把手教你系鞋带、骑车。",
+      "grade": 1,
+      "include": "AGE>=6&AGE<15&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "STR": 1,
+        "flags": {
+          "F_REL_PARENT": 1
+        }
+      },
+      "postEvent": "他松手的时候，你已经会骑了。"
+    },
+    {
+      "id": 53803,
+      "event": "家里省吃俭用，供你读书。",
+      "grade": 2,
+      "include": "AGE>=12&AGE<22&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "INT": 1,
+        "SPR": 1,
+        "flags": {
+          "F_REL_PARENT": 1
+        }
+      },
+      "postEvent": "母亲说，砸锅卖铁也供你。"
+    },
+    {
+      "id": 53804,
+      "event": "你和父母吵了一架，摔门而出。",
+      "grade": 0,
+      "include": "AGE>=16&AGE<40&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "effect": {
+        "SPR": -2,
+        "flags": {
+          "F_REL_PARENT": -2
+        }
+      },
+      "postEvent": "你在街上逛到天黑，还是回了家。"
+    },
+    {
+      "id": 53805,
+      "event": "过年回家，母亲做了一桌子你爱吃的菜。",
+      "grade": 1,
+      "include": "AGE>=22&AGE<60&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 2,
+        "flags": {
+          "F_REL_PARENT": 1
+        }
+      },
+      "postEvent": "她一直往你碗里夹菜。"
+    },
+    {
+      "id": 53806,
+      "event": "你给父母买了套带电梯的房子。",
+      "grade": 2,
+      "include": "AGE>=35&AGE<70&MNY>=5",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "MNY": -3,
+        "SPR": 2,
+        "flags": {
+          "F_REL_PARENT": 2
+        }
+      },
+      "postEvent": "父亲嘴上说乱花钱，钥匙却收得很快。"
+    },
+    {
+      "id": 53807,
+      "event": "你接到了父亲住院的电话，连夜赶回去。",
+      "grade": 1,
+      "include": "AGE>=40&AGE<80&EVT![10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]",
+      "flavor": "parent",
+      "flavorContact": true,
+      "effect": {
+        "MNY": -1,
+        "SPR": -2,
+        "flags": {
+          "F_REL_PARENT": 1
+        }
+      },
+      "postEvent": "你在病床边守了三天。"
+    },
+    {
+      "id": 53808,
+      "event": "父母先后走了，留下一笔遗产和一些旧照片。",
+      "grade": 2,
+      "include": "AGE>=45&EVT?[10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258]&EVT![53808]",
+      "flavor": "parent",
+      "effect": {
+        "MNY": 3,
+        "SPR": -3,
+        "flags": {
+          "F_REL_PARENT": -1
+        }
+      },
+      "postEvent": "你翻着照片，很久没说话。"
+    },
+    {
+      "id": 53811,
+      "event": "你整夜抱着刚出生的孩子，不敢睡。",
+      "grade": 1,
+      "include": "AGE>=20&AGE<45&EVT?[10268,10269,10272,11240,10621]&EVT![11311]",
+      "flavor": "child",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 2,
+        "flags": {
+          "F_REL_CHILD": 1
+        }
+      },
+      "postEvent": "他攥着你的手指，力气出奇地大。"
+    },
+    {
+      "id": 53812,
+      "event": "你教孩子写作业，一道题讲了三遍。",
+      "grade": 1,
+      "include": "AGE>=30&AGE<50&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&INT>6",
+      "flavor": "child",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_REL_CHILD": 1
+        }
+      },
+      "postEvent": "他终于点头的时候，你松了口气。"
+    },
+    {
+      "id": 53813,
+      "event": "孩子不听话，你们大吵一架。",
+      "grade": 0,
+      "include": "AGE>=35&AGE<60&EVT?[10268,10269,10272,11240,10621]&EVT![11311]",
+      "flavor": "child",
+      "effect": {
+        "SPR": -2,
+        "flags": {
+          "F_REL_CHILD": -2
+        }
+      },
+      "postEvent": "青春期的小孩，什么话都听不进去。"
+    },
+    {
+      "id": 53814,
+      "event": "你拿出积蓄，帮孩子付了首付。",
+      "grade": 2,
+      "include": "AGE>=45&AGE<75&EVT?[10268,10269,10272,11240,10621]&EVT![11311]&MNY>=3",
+      "flavor": "child",
+      "flavorContact": true,
+      "effect": {
+        "MNY": -2,
+        "SPR": 2,
+        "flags": {
+          "F_REL_CHILD": 2
+        }
+      },
+      "postEvent": "他拿到钥匙，第一时间拍了张照发给你。"
+    },
+    {
+      "id": 53815,
+      "event": "孩子买了车，第一个想法是带你去兜风。",
+      "grade": 1,
+      "include": "AGE>=50&EVT?[10268,10269,10272,11240,10621]&EVT![11311]",
+      "flavor": "child",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 2,
+        "flags": {
+          "F_REL_CHILD": 1
+        }
+      },
+      "postEvent": "他开车很稳，你却在副驾紧张地抓着扶手。"
+    },
+    {
+      "id": 53816,
+      "event": "逢年过节，孩子总会带着孙辈回来看你。",
+      "grade": 1,
+      "include": "AGE>=60&EVT?[10268,10269,10272,11240,10621]&EVT![11311]",
+      "flavor": "child",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 3,
+        "flags": {
+          "F_REL_CHILD": 1
+        }
+      },
+      "postEvent": "家里难得这么热闹。"
+    },
+    {
+      "id": 53817,
+      "event": "孩子在城市里安了家，一年也回不来一次。",
+      "grade": 0,
+      "include": "AGE>=60&EVT?[10268,10269,10272,11240,10621]&EVT![11311]",
+      "flavor": "child",
+      "effect": {
+        "SPR": -2,
+        "flags": {
+          "F_REL_CHILD": -1
+        }
+      },
+      "postEvent": "电话里他说忙，你连说好几句没事。"
+    },
+    {
+      "id": 53821,
+      "event": "弟弟出生了，你抱着他不肯撒手。",
+      "grade": 1,
+      "include": "AGE>=6&AGE<18&EVT?[10014]",
+      "flavor": "sibling",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_REL_SIBLING": 1
+        }
+      },
+      "postEvent": "从此家里多了一个跟你抢东西的人。"
+    },
+    {
+      "id": 53822,
+      "event": "姐姐把她的旧衣服给你穿。",
+      "grade": 0,
+      "include": "AGE>=6&AGE<18&EVT?[10012]",
+      "flavor": "sibling",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_REL_SIBLING": 1
+        }
+      },
+      "postEvent": "衣服大了一号，你穿着像个小大人。"
+    },
+    {
+      "id": 53823,
+      "event": "你和兄弟姐妹抢电视，吵得不可开交。",
+      "grade": 0,
+      "include": "AGE>=10&AGE<25&EVT?[10012,10014]",
+      "flavor": "sibling",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_REL_SIBLING": -1
+        }
+      },
+      "postEvent": "最后谁也没看成，被父母关了电视。"
+    },
+    {
+      "id": 53824,
+      "event": "你替兄弟姐妹背了锅，挨了一顿骂。",
+      "grade": 1,
+      "include": "AGE>=12&AGE<30&EVT?[10012,10014]",
+      "flavor": "sibling",
+      "flavorContact": true,
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_REL_SIBLING": 2
+        }
+      },
+      "postEvent": "他偷偷塞给你半块糖。"
+    },
+    {
+      "id": 53825,
+      "event": "兄弟姐妹结婚了，你包了个大红包。",
+      "grade": 1,
+      "include": "AGE>=25&EVT?[10012,10014]",
+      "flavor": "sibling",
+      "flavorContact": true,
+      "effect": {
+        "MNY": -1,
+        "SPR": 1,
+        "flags": {
+          "F_REL_SIBLING": 1
+        }
+      },
+      "postEvent": "宴席上，你们聊起小时候的事。"
+    },
+    {
+      "id": 53826,
+      "event": "兄弟姐妹生了个孩子，你成了叔叔/阿姨。",
+      "grade": 1,
+      "include": "AGE>=30&EVT?[10012,10014]",
+      "flavor": "sibling",
+      "flavorContact": true,
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_REL_SIBLING": 1
+        }
+      },
+      "postEvent": "你抱着这个小人，恍惚看见当年的自己。"
     }
   ]
 }

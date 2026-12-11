@@ -71,6 +71,24 @@ export type EventTimingMemory = {
 /** 时序年数：固定数字，或 [最小,最大] 闭区间（首次用到时掷一次） */
 export type EventTimingSpan = number | readonly [number, number]
 
+/**
+ * 3.5 社会关系系统：风味轨道归属。
+ * - parent：对父母（你出生起，父母双亡停）
+ * - child：对子女（孩子出生起，孩子去世停）
+ * - sibling：对兄弟姐妹（出生起，本人去世停）
+ * 填了 flavor 的事件不进主线池，由风味轨道每 3 年各抽一条。
+ */
+export type EventFlavorTrack = 'parent' | 'child' | 'sibling'
+
+/**
+ * 3.5 关系演化账本：每条关系轨道记上次"联系类"事件的年龄。
+ * 距上次联系越久，衰减概率越高（chanceStep 累加）。不写进跨局档案。
+ */
+export type RelationMemory = {
+    /** 上次联系类风味事件触发的年龄 */
+    readonly lastContactAge: number
+}
+
 /** 概率化 v1：条件不同则用不同百分比 */
 export type EventChanceRule = {
     /** 该规则生效的条件 */
@@ -154,6 +172,21 @@ export type Event = {
      * 不填等于无冷却，行为与之前完全一致。
      */
     readonly cooldown?: EventTimingSpan
+    /**
+     * 3.5 风味轨道归属：填了就不进主线池，由风味轨道按轨道每 3 年抽一条。
+     * 不填的事件走原主线逻辑，零感知。
+     */
+    readonly flavor?: EventFlavorTrack
+    /**
+     * 3.5 关系演化：这条风味事件是否算"联系"（刷新上次联系年龄）。
+     * 只有 flavor 事件有意义；联系类触发后关系值不衰减，反而涨。
+     */
+    readonly flavorContact?: boolean
+    /**
+     * 3.5 大事：条件满足即强制触发一次（占主线位），同类靠 EVT 去重。
+     * 用于结婚/生子/父母去世等人生大事，优先级高于普通主线。
+     */
+    readonly milestone?: boolean
     /** 是否需要格式化 */
     readonly format?: boolean
 }
@@ -257,6 +290,20 @@ export const transformers = {
         return span
     },
     cooldown: (val: any) => timingSpan('cooldown', val),
+    flavor: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        if (val !== 'parent' && val !== 'child' && val !== 'sibling')
+            throw new Error(`Invalid flavor track: ${val}`)
+        return val
+    },
+    flavorContact: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        return val === true || val === 'true' || val === 1 || val === '1'
+    },
+    milestone: (val: any) => {
+        if (val === undefined || val === null || val === '') return
+        return val === true || val === 'true' || val === 1 || val === '1'
+    },
     branch: (val?: any[]) => {
         if (!val) return
         const toChance = (raw: any) => {

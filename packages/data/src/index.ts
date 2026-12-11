@@ -60,4 +60,4 @@ export const characters = characterMap
 export const events = eventMap
 export const specialThanks = specialThanksMap
 export const talents = talentMap
-export { suppressedEvents }
+export { suppressedEvents, extendedEventWeights }

@@ -2273,6 +2273,175 @@ export const extendedEvents: Event[] = [
     { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
 ]
 
+// ——— 3.5 社会关系：三代风味轨道（53801~53830）———
+// 风味事件不进主线池，由引擎每 3 年各轨抽一条（独立 :flavor 流）。
+// include 里写年龄区间 + 前置 EVT + 死亡停轨；不在区间/对象不在就不抽。
+// flavorContact 标记"联系类"：抽中会写关系值并刷新上次联系年龄，
+// 久未联系则按累加概率衰减关系值（引擎关系演化）。
+// 效果完整：遗产 +MNY、教诲 +INT/STR、悲伤 −SPR 都照常生效。
+// 父母死亡全集：10016/10017/10125/10126/10253/10254/10255/10256/10257/
+// 10649/10650/10651/10652/10868/10869/11217/11218/11257/11258。
+const PARENT_GONE = '10016,10017,10125,10126,10253,10254,10255,10256,10257,10649,10650,10651,10652,10868,10869,11217,11218,11257,11258'
+const CHILD_BORN = '10268,10269,10272,11240,10621'
+
+const flavoredEvents: Event[] = [
+    // ===== 上轨：父母（你出生起，父母双亡停）=====
+    {
+        id: 53801, event: '母亲整夜抱着你，哄你入睡。', grade: 1,
+        include: `AGE>=3&AGE<9&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { SPR: 1, flags: { F_REL_PARENT: 1 } },
+        postEvent: '你攥着她的衣角，不肯松手。',
+    },
+    {
+        id: 53802, event: '父亲手把手教你系鞋带、骑车。', grade: 1,
+        include: `AGE>=6&AGE<15&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { STR: 1, flags: { F_REL_PARENT: 1 } },
+        postEvent: '他松手的时候，你已经会骑了。',
+    },
+    {
+        id: 53803, event: '家里省吃俭用，供你读书。', grade: 2,
+        include: `AGE>=12&AGE<22&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { INT: 1, SPR: 1, flags: { F_REL_PARENT: 1 } },
+        postEvent: '母亲说，砸锅卖铁也供你。',
+    },
+    {
+        id: 53804, event: '你和父母吵了一架，摔门而出。', grade: 0,
+        include: `AGE>=16&AGE<40&EVT![${PARENT_GONE}]`,
+        flavor: 'parent',
+        effect: { SPR: -2, flags: { F_REL_PARENT: -2 } },
+        postEvent: '你在街上逛到天黑，还是回了家。',
+    },
+    {
+        id: 53805, event: '过年回家，母亲做了一桌子你爱吃的菜。', grade: 1,
+        include: `AGE>=22&AGE<60&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { SPR: 2, flags: { F_REL_PARENT: 1 } },
+        postEvent: '她一直往你碗里夹菜。',
+    },
+    {
+        id: 53806, event: '你给父母买了套带电梯的房子。', grade: 2,
+        include: 'AGE>=35&AGE<70&MNY>=5',
+        flavor: 'parent', flavorContact: true,
+        effect: { MNY: -3, SPR: 2, flags: { F_REL_PARENT: 2 } },
+        postEvent: '父亲嘴上说乱花钱，钥匙却收得很快。',
+    },
+    {
+        id: 53807, event: '你接到了父亲住院的电话，连夜赶回去。', grade: 1,
+        include: `AGE>=40&AGE<80&EVT![${PARENT_GONE}]`,
+        flavor: 'parent', flavorContact: true,
+        effect: { MNY: -1, SPR: -2, flags: { F_REL_PARENT: 1 } },
+        postEvent: '你在病床边守了三天。',
+    },
+    {
+        id: 53808, event: '父母先后走了，留下一笔遗产和一些旧照片。', grade: 2,
+        include: `AGE>=45&EVT?[${PARENT_GONE}]&EVT![53808]`,
+        flavor: 'parent',
+        effect: { MNY: 3, SPR: -3, flags: { F_REL_PARENT: -1 } },
+        postEvent: '你翻着照片，很久没说话。',
+    },
+
+    // ===== 下轨：子女（孩子出生起，孩子去世停）=====
+    {
+        id: 53811, event: '你整夜抱着刚出生的孩子，不敢睡。', grade: 1,
+        include: `AGE>=20&AGE<45&EVT?[${CHILD_BORN}]&EVT![11311]`,
+        flavor: 'child', flavorContact: true,
+        effect: { SPR: 2, flags: { F_REL_CHILD: 1 } },
+        postEvent: '他攥着你的手指，力气出奇地大。',
+    },
+    {
+        id: 53812, event: '你教孩子写作业，一道题讲了三遍。', grade: 1,
+        include: `AGE>=30&AGE<50&EVT?[${CHILD_BORN}]&EVT![11311]&INT>6`,
+        flavor: 'child', flavorContact: true,
+        effect: { SPR: 1, flags: { F_REL_CHILD: 1 } },
+        postEvent: '他终于点头的时候，你松了口气。',
+    },
+    {
+        id: 53813, event: '孩子不听话，你们大吵一架。', grade: 0,
+        include: `AGE>=35&AGE<60&EVT?[${CHILD_BORN}]&EVT![11311]`,
+        flavor: 'child',
+        effect: { SPR: -2, flags: { F_REL_CHILD: -2 } },
+        postEvent: '青春期的小孩，什么话都听不进去。',
+    },
+    {
+        id: 53814, event: '你拿出积蓄，帮孩子付了首付。', grade: 2,
+        include: `AGE>=45&AGE<75&EVT?[${CHILD_BORN}]&EVT![11311]&MNY>=3`,
+        flavor: 'child', flavorContact: true,
+        effect: { MNY: -2, SPR: 2, flags: { F_REL_CHILD: 2 } },
+        postEvent: '他拿到钥匙，第一时间拍了张照发给你。',
+    },
+    {
+        id: 53815, event: '孩子买了车，第一个想法是带你去兜风。', grade: 1,
+        include: `AGE>=50&EVT?[${CHILD_BORN}]&EVT![11311]`,
+        flavor: 'child', flavorContact: true,
+        effect: { SPR: 2, flags: { F_REL_CHILD: 1 } },
+        postEvent: '他开车很稳，你却在副驾紧张地抓着扶手。',
+    },
+    {
+        id: 53816, event: '逢年过节，孩子总会带着孙辈回来看你。', grade: 1,
+        include: `AGE>=60&EVT?[${CHILD_BORN}]&EVT![11311]`,
+        flavor: 'child', flavorContact: true,
+        effect: { SPR: 3, flags: { F_REL_CHILD: 1 } },
+        postEvent: '家里难得这么热闹。',
+    },
+    {
+        id: 53817, event: '孩子在城市里安了家，一年也回不来一次。', grade: 0,
+        include: `AGE>=60&EVT?[${CHILD_BORN}]&EVT![11311]`,
+        flavor: 'child',
+        effect: { SPR: -2, flags: { F_REL_CHILD: -1 } },
+        postEvent: '电话里他说忙，你连说好几句没事。',
+    },
+
+    // ===== 同轨：兄弟姐妹（出生起，本人去世停）=====
+    {
+        id: 53821, event: '弟弟出生了，你抱着他不肯撒手。', grade: 1,
+        include: 'AGE>=6&AGE<18&EVT?[10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '从此家里多了一个跟你抢东西的人。',
+    },
+    {
+        id: 53822, event: '姐姐把她的旧衣服给你穿。', grade: 0,
+        include: 'AGE>=6&AGE<18&EVT?[10012]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '衣服大了一号，你穿着像个小大人。',
+    },
+    {
+        id: 53823, event: '你和兄弟姐妹抢电视，吵得不可开交。', grade: 0,
+        include: 'AGE>=10&AGE<25&EVT?[10012,10014]',
+        flavor: 'sibling',
+        effect: { SPR: -1, flags: { F_REL_SIBLING: -1 } },
+        postEvent: '最后谁也没看成，被父母关了电视。',
+    },
+    {
+        id: 53824, event: '你替兄弟姐妹背了锅，挨了一顿骂。', grade: 1,
+        include: 'AGE>=12&AGE<30&EVT?[10012,10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { SPR: -1, flags: { F_REL_SIBLING: 2 } },
+        postEvent: '他偷偷塞给你半块糖。',
+    },
+    {
+        id: 53825, event: '兄弟姐妹结婚了，你包了个大红包。', grade: 1,
+        include: 'AGE>=25&EVT?[10012,10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { MNY: -1, SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '宴席上，你们聊起小时候的事。',
+    },
+    {
+        id: 53826, event: '兄弟姐妹生了个孩子，你成了叔叔/阿姨。', grade: 1,
+        include: 'AGE>=30&EVT?[10012,10014]',
+        flavor: 'sibling', flavorContact: true,
+        effect: { SPR: 1, flags: { F_REL_SIBLING: 1 } },
+        postEvent: '你抱着这个小人，恍惚看见当年的自己。',
+    },
+]
+
+extendedEvents.push(...flavoredEvents)
+
+
 /**
  * 叙事屏蔽：走电竞线后不再抽原版"打工人 / 996"链。
  *
@@ -2721,4 +2890,15 @@ export const extendedAchievements: Achievement[] = [
     // 概率化 v2 互斥组的证据：三种主播后续任一走到都算，不区分是哪一条。
     { id: 1038, name: '第二种人生', description: '全职主播之后，生活又拐了一个弯', grade: 1, condition: 'EVT?[53680,53681,53682]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1039, name: '名人堂', description: '你的名字被刻在场馆外的那面墙上', grade: 3, condition: 'EVT?[53691]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 3.5 三代风味轨道的成就证据：走到哪条风味就挂哪条。
+    { id: 1040, name: '掌心的温度', description: '母亲整夜抱着你，你攥着她的衣角', grade: 1, condition: 'EVT?[53801]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1041, name: '砸锅卖铁', description: '家里那么穷，还是供你读到了书', grade: 2, condition: 'EVT?[53803]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1042, name: '一桌菜', description: '过年回家，母亲做了一桌子你爱吃的', grade: 1, condition: 'EVT?[53805]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1043, name: '带电梯的房子', description: '你给父母买了套带电梯的房子', grade: 2, condition: 'EVT?[53806]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1044, name: '旧照片', description: '父母走了，留下遗产和一些旧照片', grade: 2, condition: 'EVT?[53808]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1045, name: '第一抱', description: '你整夜抱着刚出生的孩子，不敢睡', grade: 1, condition: 'EVT?[53811]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1046, name: '首付', description: '你拿出积蓄，帮孩子付了首付', grade: 2, condition: 'EVT?[53814]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1047, name: '满屋子人', description: '孩子带着孙辈回来看你', grade: 2, condition: 'EVT?[53816]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1048, name: '抢电视', description: '你和兄弟姐妹吵得不可开交', grade: 0, condition: 'EVT?[53823]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    { id: 1049, name: '大红包', description: '兄弟姐妹结婚，你包了个大红包', grade: 1, condition: 'EVT?[53825]', hide: false, opportunity: AchievementOpportunity.Trajectory },
 ]

@@ -1,4 +1,5 @@
-import type { Achievement, Event, EventChanceMemory, EventTimingMemory, Talent } from '@remake/data'
+import type { Achievement, Event, EventChanceMemory, EventTimingMemory, RelationMemory, Talent } from '@remake/data'
+import type { EventFlavorTrack } from '@remake/data'
 import { produce } from 'immer'
 import { sum, keys } from '@remake/vitex'
 
@@ -41,6 +42,10 @@ export interface GameState {
     flags: Map<string, number>
     /** 时序机制：每个事件的时序账本（延迟命中年龄、上次触发年龄），只在局内存在 */
     timeMemory: Map<Event['id'], EventTimingMemory>
+    /** 3.5 关系演化：每条关系轨道上次联系的年龄，只在局内存在 */
+    relationContact: Map<EventFlavorTrack, RelationMemory>
+    /** 3.5 关系演化：每条轨道连续衰减判定失败的次数 */
+    relationDecayTries: Map<EventFlavorTrack, number>
 }
 
 /** 持久化存储的数据 */
@@ -68,6 +73,8 @@ export function createState(
         chanceMemory: new Map(),
         flags: new Map(),
         timeMemory: new Map(),
+        relationContact: new Map(),
+        relationDecayTries: new Map(),
     }
 }
 

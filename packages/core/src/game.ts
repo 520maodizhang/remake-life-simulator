@@ -1,5 +1,5 @@
 import type { Achievement, Event, Talent } from '@remake/data'
-import { ages, AchievementOpportunity as Ao } from '@remake/data'
+import { ages, events as eventMap, AchievementOpportunity as Ao } from '@remake/data'
 import type { GameState, ProfileState } from './state'
 import { createState, nextProfile, propsEffect } from './state'
 import { summary as stateSummary } from './state'
@@ -10,6 +10,11 @@ import { trigger as atr } from './achievement'
 import { trigger as etr, check as ec } from './event'
 import { gateEventChance, chanceNote } from './chance'
 import { gateEventTiming, type TimingLedger } from './timing'
+import {
+    advanceRelations,
+    scanMilestone,
+    type RelationLedger,
+} from './relations'
 import type { RNG } from '@remake/vitex'
 import { pickWeight } from '@remake/vitex'
 import { produce, enableMapSet } from 'immer'
@@ -63,6 +68,7 @@ export function next(
     rng?: RNG,
     chanceRng?: RNG,
     timingRng?: RNG,
+    flavorRng?: RNG,
 ): NextResult {
     let s = produce(state, draft => {
         draft.props = propsEffect(state.props, { age: 1 })
@@ -75,8 +81,13 @@ export function next(
     const notes: string[] = []
     let gatedLedger = tr.state.chanceMemory
     let timingLedger: TimingLedger = new Map(tr.state.timeMemory)
+    // 3.5：风味事件与大事不进普通主线池，只在各自轨道触发
+    const inMainPool = (id: Event['id']) => {
+        const e = eventMap.get(id)
+        return !e?.flavor && !e?.milestone
+    }
     for (const level of events) {
-        const filtered = level.filter(([e]) => ec(e, tr.state, profile))
+        const filtered = level.filter(([e]) => inMainPool(e) && ec(e, tr.state, profile))
         if (filtered.length < 1) continue
         // 时序闸门：delay 首年登记并挡下，cooldown 冷却中挡下。
         // 放在概率闸门之前——等待期的事件不掷概率骰、不记概率账。
@@ -106,6 +117,10 @@ export function next(
         }
         break
     }
+    // 3.5 大事优先：条件满足且未命中过的大事占主线位，强制发生一次，
+    // 优先级高于普通主线；同类靠自身 EVT 去重，一辈子一次。
+    const milestone = scanMilestone(tr.state, profile)
+    if (milestone !== null) event = milestone
     // 年龄越界（如复活后超过 500 岁）或该年龄所有事件都被条件过滤掉时，
     // 不再抛错中断整局，而是生成寿终事件并让生命归零，走正常结算流程。
     if (event === null) event = EXHAUSTED_EVENT
@@ -133,16 +148,34 @@ export function next(
             notes: finalNotes,
         }
     }
-    const ar = atr(Ao.Trajectory, er.state, profile)
+    // 3.5 风味轨道：每满 3 年，三条关系轨各抽一条事件 + 关系衰减。
+    // 用独立 :flavor 随机流（由 hooks 传入），不消耗主线/概率/时序的骰子。
+    const relationLedger: RelationLedger = {
+        contact: new Map(er.state.relationContact),
+        decayTries: new Map(er.state.relationDecayTries),
+    }
+    const rel = advanceRelations(
+        er.state,
+        profile,
+        relationLedger,
+        flavorRng,
+        (id, s, rng) => etr(id, s, profile, rng),
+    )
+    notes.push(...rel.notes)
+    const withRelations = produce(rel.state, draft => {
+        draft.relationContact = rel.ledger.contact
+        draft.relationDecayTries = rel.ledger.decayTries
+    })
+    const ar = atr(Ao.Trajectory, withRelations, profile)
     const end = ar.state.life < 1
     return {
         state: ar.state,
         age,
         achievements: ar.triggers,
-        events: er.triggers,
+        events: [...er.triggers, ...rel.events],
         talents: tr.triggers,
         end,
-        notes: finalNotes,
+        notes: notes.length ? notes : undefined,
     }
 }
 
