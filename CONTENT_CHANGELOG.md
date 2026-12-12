@@ -1,3 +1,45 @@
+## 2026-12-12 23:05 · 名人天赋替换 + 还原（开发者面板调试职业线）
+
+> 本轮无词条增删改，是开发者工具：不动任何事件/天赋/成就，原版 100 个人物数据零改动。
+
+- 改了哪些文件：`packages/hooks/src/character.ts`（覆盖 atom + sanitize + effective + 提交挂接）、`apps/web/src/devConfig.ts`（独立覆盖存档 load/save）、`apps/web/src/hooks/storage.ts`（启动时注入）、`apps/web/src/components/Dev.tsx` + `Dev.css`（选人 + 勾天赋 + 还原按钮）、`packages/hooks/src/charaOverride.spec.ts`（5 项专项）。
+- 为什么：用户要"替换历史人物天赋 + 还原"。调职业线需要固定一组原版天赋反复跑同一条线，不能靠运气撞。也呼应新原则"机制与原版完美融合"——用原版人物做载体，不必自造调试角色。
+
+- 改动前后原文：
+
+**1. useCharaSubmit（hooks/character.ts）**
+
+改前：
+```
+result = startChara(picked.id)
+setPicked(new Set(result.talents))
+```
+改后：
+```
+const talents = effectiveCharaTalents(picked.id, overrides)
+result = { ...startChara(picked.id), talents }
+setPicked(new Set(result.talents))
+```
+`effectiveCharaTalents(id, overrides) = overrides[id] ?? characters.get(id)!.talent`；
+`startChara` 与原版 `characters` Map 一个字未动，覆盖只在提交这一层替换。
+
+**2. 覆盖存档（web/devConfig.ts）**
+
+改前：无角色天赋覆盖，只有配置覆盖 `remake-dev-overrides`。
+改后：新增独立 key `remake-chara-talent-overrides`，`loadCharaTalentOverrides()` / `saveCharaTalentOverrides()`；两份存档互不牵连，"恢复默认"清配置不会误删调好的角色天赋。
+
+**3. 启动注入（web/hooks/storage.ts）**
+
+改前：`useInit` 只注入 config / profile / unique。
+改后：多注入一项 `charaTalentInject(loadCharaTalentOverrides())`，经 sanitize 过滤后才进 atom。
+
+**4. 开发者面板（web/components/Dev.tsx / Dev.css）**
+
+改前：名人模式只有一个"跳到名人模式"按钮 + 本局天赋池 / 抽卡列表两处天赋编辑，没有"针对某个历史人物替换天赋"的入口。
+改后：新增「名人天赋替换」区——下拉选 100 个人物 → 用共用 TalentBoard 勾选天赋（即时存盘）→「还原原版」删掉该角色覆盖、回退原版固定天赋；新增 `.dev-select` 样式。
+
+- 验证：220 项测试全过（新增 5 项：原版数据零改动、覆盖/空数组/回退、sanitize 去重与非法项、脏数据、atom 默认）；typecheck 通过。
+
 ## 2026-12-12 06:55 · 成就文案去照抄 + 癌症被攻克伴生追加文本
 
 - 改了哪些文件：`packages/data/src/extensions.ts`（10 条成就描述、新增 53874/53875 两条纯文本事件与 eventAddenda 映射）、`packages/data/src/index.ts`（导出 eventAddenda）、`packages/core/src/event.ts`（trigger 挂接伴生追加）、`packages/core/src/event.spec.ts`（6 项专项）。

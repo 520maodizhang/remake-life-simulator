@@ -262,6 +262,20 @@
         }
     }
 
+    .dev-select {
+        flex: 1 1 14rem;
+        min-width: 0;
+        height: 2rem;
+        padding: 0 0.6rem;
+        border: 0.0625rem solid var(--surface-border);
+        border-radius: 0.5rem;
+        background: var(--base-background-color);
+        color: var(--base-text-color);
+        text-align: left;
+        font-size: 0.82rem;
+        &:focus { border-color: var(--color-primary); }
+    }
+
     .dev-search {
         flex: 1 0 12rem;
         width: 100%;

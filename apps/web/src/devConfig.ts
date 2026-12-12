@@ -125,6 +125,31 @@ export function clearOverrides() {
     }
 }
 
+/**
+ * 名人天赋覆盖（开发者面板）。和配置覆盖分开存：
+ * - 配置覆盖改的是全局门槛，清掉就是恢复默认数值；
+ * - 角色天赋覆盖只改名人开局天赋，删掉某个角色即回退到原版固定天赋。
+ * 两份存档互不牵连，清配置不会误删调好的角色天赋。
+ */
+const CHARA_TALENT_KEY = 'remake-chara-talent-overrides'
+
+export function loadCharaTalentOverrides(): unknown {
+    try {
+        const raw = localStorage.getItem(CHARA_TALENT_KEY)
+        return raw ? JSON.parse(raw) : {}
+    } catch {
+        return {}
+    }
+}
+
+export function saveCharaTalentOverrides(overrides: Record<number, number[]>) {
+    try {
+        localStorage.setItem(CHARA_TALENT_KEY, JSON.stringify(overrides))
+    } catch {
+        /* 隐私模式写不进去，忽略：面板本次会话仍然生效 */
+    }
+}
+
 /** 从当前 config 抽出需要持久化的字段 */
 export function overridesFromConfig(config: Config): DevOverrides {
     const rates: Record<string, number> = {}

@@ -12,16 +12,20 @@ import {
     useSetPulledTalents,
     useSetPickedTalents,
     useTalentPuller,
+    useCharaTalentOverrides,
+    charaTalentOverridesAtom,
+    effectiveCharaTalents,
     Step,
 } from '@remake/hooks'
 import type { Config } from '@remake/hooks'
-import { talents, events } from '@remake/data'
+import { talents, events, characters } from '@remake/data'
 import type { Talent } from '@remake/data'
 import { properties } from '@remake/data/etc/display'
 import {
     overridesFromConfig,
     saveOverrides,
     clearOverrides,
+    saveCharaTalentOverrides,
     LIMITS,
 } from '@/devConfig'
 import { toastMsg } from '@/toast'
@@ -509,6 +513,36 @@ export function Dev() {
         cancel()
     }, [resetGame, setStep, cancel])
 
+    /** 名人天赋覆盖：选中角色后勾天赋，覆盖只存这张表，原版角色数据不动 */
+    const overrides = useCharaTalentOverrides()
+    const setOverridesAtom = useSetAtom(charaTalentOverridesAtom)
+    const [charaId, setCharaId] = useState<number | null>(null)
+    const charaTalents = useMemo(
+        () => (charaId === null ? [] : effectiveCharaTalents(charaId, overrides)),
+        [charaId, overrides],
+    )
+    const toggleCharaTalent = useCallback(
+        (id: Talent['id']) => {
+            if (charaId === null) return
+            const cur = effectiveCharaTalents(charaId, overrides)
+            const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]
+            // 写进覆盖表并落盘；原版 characters.get(id).talent 一个字不改
+            const merged = { ...overrides, [charaId]: next }
+            saveCharaTalentOverrides(merged)
+            setOverridesAtom(merged)
+            setNotice(`已覆盖「${characters.get(charaId)?.name ?? charaId}」的天赋`)
+        },
+        [charaId, overrides, setOverridesAtom],
+    )
+    const restoreChara = useCallback(() => {
+        if (charaId === null) return
+        const merged = { ...overrides }
+        delete merged[charaId]
+        saveCharaTalentOverrides(merged)
+        setOverridesAtom(merged)
+        setNotice(`「${characters.get(charaId)?.name ?? charaId}」已还原为原版天赋`)
+    }, [charaId, overrides, setOverridesAtom])
+
     const gotoCelebrity = useCallback(() => {
         const base = draft ?? config
         if (!base) return
@@ -651,6 +685,54 @@ export function Dev() {
                                 名人模式不是被删了，是重开次数 &lt; 名人模式门槛时不显示选择界面，
                                 默认要重开满 10 次才解锁。这个按钮会把门槛设成 1 并直接跳过去。
                             </p>
+                        </section>
+
+                        <section>
+                            <h4>名人天赋替换（调试职业线用）</h4>
+                            <p className="dev-tip">
+                                选一个历史人物，把他开局带的天赋换成你指定的组合，反复跑同一条线，
+                                不用靠运气撞。原版人物数据一个字不改——覆盖只存一张独立的表，
+                                点「还原原版」删掉这一条就回到他原来的天赋。
+                            </p>
+                            <div className="dev-row">
+                                <select
+                                    className="dev-select"
+                                    value={charaId ?? ''}
+                                    onChange={e => setCharaId(e.target.value === '' ? null : Number(e.target.value))}
+                                >
+                                    <option value="">— 选择历史人物 —</option>
+                                    {Array.from(characters.values()).map(c => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}（原版 {c.talent.length} 个天赋）
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    className="dev-btn ghost"
+                                    onClick={restoreChara}
+                                    disabled={charaId === null || overrides[charaId] === undefined}
+                                >
+                                    还原原版
+                                </button>
+                            </div>
+                            {charaId === null ? (
+                                <p className="dev-empty">先选一个人物，再改他的天赋。</p>
+                            ) : (
+                                <>
+                                    <p className="dev-notice">
+                                        {overrides[charaId] === undefined
+                                            ? `当前是原版天赋：${charaTalents.length} 个。改动后即为覆盖。`
+                                            : `已被覆盖：${charaTalents.length} 个天赋（改什么都只影响这一人）。`}
+                                    </p>
+                                    <TalentBoard
+                                        ids={charaTalents}
+                                        onToggle={toggleCharaTalent}
+                                        title={`「${characters.get(charaId)?.name}」开局天赋`}
+                                        emptyText="天赋已清空——这一世不含任何天赋"
+                                        tip="点一下加入、再点一下移出，改动立即存盘；进名人模式选此人开局即生效。"
+                                    />
+                                </>
+                            )}
                         </section>
 
                         {atPick && (

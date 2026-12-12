@@ -1,10 +1,11 @@
 import { useEffect, useCallback, useTransition } from 'react'
 import { atom, useAtom } from 'jotai'
 import { useConfigInject, useProfileInject, useRawProfile } from '@remake/hooks'
-import { useUniqueInject, useUnique } from '@remake/hooks'
+import { useUniqueInject, useUnique, useCharaTalentOverridesInject } from '@remake/hooks'
 import { init, get, set } from '@/storage'
 import { safeParse } from '@/storage/local'
 import { config } from '@/config'
+import { loadCharaTalentOverrides } from '@/devConfig'
 
 const initedAtom = atom(false)
 
@@ -12,10 +13,14 @@ export const useInit = () => {
     const configInject = useConfigInject()
     const profileInject = useProfileInject()
     const uniqueInject = useUniqueInject()
+    const charaTalentInject = useCharaTalentOverridesInject()
     const [inited, setInited] = useAtom(initedAtom)
     const loader = useCallback(async () => {
         if (inited) return
         configInject(config)
+        // 名人天赋覆盖是开发者面板的调试存档，没进过面板时是空对象，
+        // 行为与原来完全一致；改过之后刷新仍然保留。
+        charaTalentInject(loadCharaTalentOverrides())
         await init()
         const profile = await get('profile')
         // 存档可能被手动改坏或来自旧版本：安全解析并回退到空档案，
@@ -43,7 +48,7 @@ export const useInit = () => {
             if (parsedUnique) uniqueInject(parsedUnique)
         }
         setInited(true)
-    }, [inited, configInject, profileInject, uniqueInject, setInited])
+    }, [inited, configInject, profileInject, uniqueInject, charaTalentInject, setInited])
     return [inited, loader] as const
 }
 
