@@ -69,6 +69,8 @@ interface Record {
     score: number
     extEvents: number[]
     emptyYears: number
+    career: number
+    seniority: number
 }
 
 const runs: Record[] = []
@@ -117,6 +119,8 @@ for (let i = 0; i < GAMES; i++) {
         score: s,
         extEvents: ext,
         emptyYears,
+        career: state.flags.get('F_CAREER') ?? 0,
+        seniority: state.flags.get('F_SENIORITY') ?? 0,
     })
 }
 
@@ -173,4 +177,18 @@ for (const id of ORIGINAL_WATCH) {
 // 空事件年（该年没有任何事件）统计
 const empties = runs.map(r => r.emptyYears)
 console.log(`\n空年份  平均 ${avg(empties).toFixed(1)} 年/局 | 最多 ${Math.max(...empties)} 年`)
+
+// 3.7 职业身份账本：看身份档分布与资历量级（第一层验收）
+const CAREER_NAMES: Record<number, string> = {
+    0: '无业/未定', 1: '打工人', 2: '创业者', 3: '公务员', 4: '科研/学术', 5: '名企', 6: '工厂工人',
+}
+console.log('\n职业身份账本（3.7 第一层）：')
+const careerCount = new Map<number, number>()
+for (const r of runs) careerCount.set(r.career, (careerCount.get(r.career) ?? 0) + 1)
+for (const [career, n] of [...careerCount.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${(CAREER_NAMES[career] ?? `档${career}`).padEnd(12)} ${n} 局 (${((n / GAMES) * 100).toFixed(0)}%)`)
+}
+const seniority = runs.map(r => r.seniority)
+const withCareer = runs.filter(r => r.career > 0).map(r => r.seniority)
+console.log(`  资历 全体 中位 ${pct(seniority, 50)} | 有职业者 中位 ${pct(withCareer, 50)} / 最高 ${Math.max(...seniority)}`)
 console.log(`天赋库 ${talentMap.size} 条 | 事件库 ${eventMap.size} 条\n`)

@@ -1,4 +1,4 @@
-import { type Event, events, suppressedEvents, eventAddenda } from '@remake/data'
+import { type Event, events, suppressedEvents, eventAddenda, careerLedger } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
@@ -53,6 +53,16 @@ function triggerCore(
                 ...mem,
                 lastTriggerAge: draft.props.current.age,
             })
+        }
+        // 3.7 职业身份账本：按事件 ID 查注册表，把账本「挂」在原版职业节点上。
+        // 原版词条一个字不改（法则一）；career 覆盖写身份档，seniority 累加资历。
+        // 放在 !effect 提前返回之前——多数职业入口事件（11123 等）本身没有 effect。
+        const careerEntry = careerLedger[eventId]
+        if (careerEntry) {
+            if (careerEntry.career !== undefined)
+                draft.flags.set('F_CAREER', careerEntry.career)
+            if (careerEntry.seniority !== undefined)
+                draft.flags.set('F_SENIORITY', (draft.flags.get('F_SENIORITY') ?? 0) + careerEntry.seniority)
         }
         if (!effect) return
         // 通用状态账本：先覆盖再增减，与属性 set / effect 的语义一致。
