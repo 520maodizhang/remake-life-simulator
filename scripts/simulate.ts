@@ -8,7 +8,7 @@
  */
 import { pull, pick, start, next, summary } from '../packages/core/src/index.ts'
 import type { ProfileState } from '../packages/core/src/state.ts'
-import { events as eventMap, talents as talentMap } from '../packages/data/src/index.ts'
+import { events as eventMap, talents as talentMap, careerName } from '../packages/data/src/index.ts'
 import { seedRandom, shuffle } from '../packages/vitex/index.ts'
 
 const GAMES = Number(process.argv[2] ?? 50)
@@ -178,15 +178,12 @@ for (const id of ORIGINAL_WATCH) {
 const empties = runs.map(r => r.emptyYears)
 console.log(`\n空年份  平均 ${avg(empties).toFixed(1)} 年/局 | 最多 ${Math.max(...empties)} 年`)
 
-// 3.7 职业身份账本：看身份档分布与资历量级（第一层验收）
-const CAREER_NAMES: Record<number, string> = {
-    0: '无业/未定', 1: '打工人', 2: '创业者', 3: '公务员', 4: '科研/学术', 5: '名企', 6: '工厂工人',
-}
+// 3.7 职业身份账本：职业名从 career.ts 目录派生，新增职业自动纳入统计
 console.log('\n职业身份账本（3.7 第一层）：')
 const careerCount = new Map<number, number>()
 for (const r of runs) careerCount.set(r.career, (careerCount.get(r.career) ?? 0) + 1)
 for (const [career, n] of [...careerCount.entries()].sort((a, b) => b[1] - a[1])) {
-    console.log(`  ${(CAREER_NAMES[career] ?? `档${career}`).padEnd(12)} ${n} 局 (${((n / GAMES) * 100).toFixed(0)}%)`)
+    console.log(`  ${careerName(career).padEnd(12)} ${n} 局 (${((n / GAMES) * 100).toFixed(0)}%)`)
 }
 const seniority = runs.map(r => r.seniority)
 const withCareer = runs.filter(r => r.career > 0).map(r => r.seniority)
