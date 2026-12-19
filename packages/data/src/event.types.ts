@@ -89,6 +89,18 @@ export type RelationMemory = {
     readonly lastContactAge: number
 }
 
+/**
+ * 3.7 职业身份账本：某事件触发时要写给身份账本的增量。
+ * 以事件 ID 为键建注册表，引擎结算时查表累加——原版职业词条
+ * 一个字不动，账本由注册表「挂」在原版节点上（法则一：只增不改）。
+ */
+export type CareerLedgerEntry = {
+    /** 身份档覆盖值：写进 F_CAREER（如 1 打工人 / 2 创业 / 3 公务员 / 4 科研） */
+    readonly career?: number
+    /** 资历增量：累加进 F_SENIORITY（升级靠它，不掷骰） */
+    readonly seniority?: number
+}
+
 /** 概率化 v1：条件不同则用不同百分比 */
 export type EventChanceRule = {
     /** 该规则生效的条件 */

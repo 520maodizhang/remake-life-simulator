@@ -1,3 +1,71 @@
+## 2026-12-19 09:58 · 3.7 职业身份账本第一层（注册表挂账，原版词条零改动）
+
+> 本轮无事件/天赋/成就词条的增删改。原版职业词条（11123/11124/11127/10746 等）文本、数值、条件、分支一字不动；账本由新增注册表按事件 ID「挂」上去，是 3.7 五层结构的第一层落地。
+
+- 改了哪些文件：
+  - `packages/data/src/event.types.ts`：新增 `CareerLedgerEntry` 类型（career 覆盖档 / seniority 累加资历）。
+  - `packages/data/src/extensions.ts`：新增 `careerLedger` 注册表（21 个原版职业节点）。
+  - `packages/data/src/index.ts`：导出 `careerLedger`。
+  - `packages/core/src/event.ts`：`triggerCore()` 的 produce 内按事件 ID 查表累加账本，放在 `!effect` 提前返回之前。
+  - `packages/core/src/career.spec.ts`（新建，8 项专项）、`scripts/simulate.ts`（加职业账本统计输出）。
+  - `DEVELOPMENT_PLAN.md`：补 3.7 节（下行线、横向接口、未来轨道规划）+ 新增 0.0a 横向接口红线。
+- 为什么：用户拍板 3.7 职业五层结构，第一层先让 `F_CAREER`（身份档）/ `F_SENIORITY`（资历）在原版职业事件上自动累积，跑几局看数值对不对；并授权把"轨道间横向接口"写入计划与红线，为未来外部事件 / 风险轨道预留。
+
+- 改动前后原文：
+
+**1. 原版职业词条（零改动，仅登记到注册表）**
+
+改前 = 改后，原版词条一字未动。以打工人 11123 为例，原版始终是：
+```
+{ id: 11123, event: "你成为了打工人。", grade: 0,
+  include: "EVT?[11077,...]", exclude: "EVT?[11123,11124,...]" }
+```
+没有 effect 字段。账本不是在词条里加字段，而是注册表新增一条：
+```
+careerLedger[11123] = { career: 1, seniority: 1 }
+```
+
+**2. 新增 careerLedger 注册表（extensions.ts，纯新增）**
+
+改前：无。
+改后：21 个原版职业节点挂账——
+```
+入口写档 + 起点资历：11123 打工人→1 / 11124 创业→2 / 11127 公务员→3
+                      11155 科研→4 / 10737 名企→5 / 10468 工厂→6（各 seniority+1）
+资历节点（不重写档）：10746 升职+1 / 10747 又升职+2 / 11147 打工日常+1
+                      11164 铁饭碗+1 / 11162 讲师+1 / 11259 副教授+2 / 10669 副教授+2
+                      11174~11178 开公司各+1 / 10471 攒钱+1 / 10487 工作顺利+1
+```
+
+**3. 引擎结算（core/event.ts triggerCore）**
+
+改前：
+```
+if (event.cooldown !== undefined) { ... }
+if (!effect) return
+// 通用状态账本...
+```
+改后：在 `if (!effect) return` 之前插入查表累加——
+```
+const careerEntry = careerLedger[eventId]
+if (careerEntry) {
+    if (careerEntry.career !== undefined)
+        draft.flags.set('F_CAREER', careerEntry.career)
+    if (careerEntry.seniority !== undefined)
+        draft.flags.set('F_SENIORITY', (draft.flags.get('F_SENIORITY') ?? 0) + careerEntry.seniority)
+}
+if (!effect) return
+```
+关键点：放在 `!effect` 提前返回之前——多数职业入口事件（11123 等）本身没有 effect，放后面会漏记。
+
+**4. 横向接口（设计红线，本轮不接线）**
+
+原版 10746/10747 升职已自带 `MNY+1`，若本轮再写 F_CASH 会双重加薪。故第一层只记身份/资历，F_CASH（升职加薪）/ F_HEALTH（996 债）留到第三层「阶段晋升」用自创晋升节点接线，不破坏数值平衡。已写入 DEVELOPMENT_PLAN.md 0.0a 节与 3.7 节。
+
+**验证**：228 项测试全过（新增 8 项职业账本专项）；lint、typecheck、build:web 通过。400 局模拟：打工人 18%、公务员 14%、工厂 4%、创业 2%、科研 1%、名企 <1%，无业/未定 61%（原版大量早年夭折 / 修仙 / 电竞线），资历中位 1 / 最高 3。原版癌症 / 吸毒 / 死亡链命中率与改动前一致，兼容底线守住。
+
+---
+
 ## 2026-12-12 23:05 · 名人天赋替换 + 还原（开发者面板调试职业线）
 
 > 本轮无词条增删改，是开发者工具：不动任何事件/天赋/成就，原版 100 个人物数据零改动。
