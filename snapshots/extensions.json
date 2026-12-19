@@ -4606,6 +4606,69 @@
           "F_HEALTH": -1
         }
       }
+    },
+    {
+      "id": 53890,
+      "event": "这些年过去，你一直没个正经去处。",
+      "grade": 1,
+      "include": "AGE>=24&F_CAREER=0",
+      "exclude": "EVT?[53890,53601,10191,10323,10361,10737,11124,11127,11123,11126,11155,10468]",
+      "branch": [
+        {
+          "condition": "INT>=7",
+          "event": 53891
+        },
+        {
+          "condition": "MNY>=7",
+          "event": 53892
+        },
+        {
+          "condition": "AGE>-999",
+          "event": 53893
+        }
+      ]
+    },
+    {
+      "id": 53891,
+      "event": "你进了间研究所，从最基础的活干起。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "setFlags": {
+          "F_CAREER": 4
+        },
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53892,
+      "event": "你盘了个小铺子，自己做起了老板。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "setFlags": {
+          "F_CAREER": 2
+        },
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53893,
+      "event": "你找了份工作，日子就这么定了下来。",
+      "grade": 0,
+      "NoRandom": true,
+      "effect": {
+        "setFlags": {
+          "F_CAREER": 1
+        },
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
     }
   ]
 }
