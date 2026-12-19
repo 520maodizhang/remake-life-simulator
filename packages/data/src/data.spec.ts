@@ -143,6 +143,11 @@ describe('data 完整性', () => {
         const issues: string[] = []
         const talentIds = new Set<number>()
         const eventIds = new Set<number>()
+        const seenEventIds = new Set<number>()
+
+        // 先收集全部扩展事件 ID：分支允许前向引用（如 52701 → 52702），
+        // 必须在校验前就有完整集合，不能依赖遍历顺序或 events Map 是否已被合并。
+        for (const e of extendedEvents) eventIds.add(e.id)
 
         for (const t of extendedTalents) {
             if (t.id < 9001)
@@ -157,9 +162,9 @@ describe('data 完整性', () => {
         for (const e of extendedEvents) {
             if (e.id < 50000)
                 issues.push(`扩展事件 ${e.id} 不在 50000+ 独立 ID 段`)
-            if (eventIds.has(e.id))
+            if (seenEventIds.has(e.id))
                 issues.push(`扩展事件 ${e.id} 重复`)
-            eventIds.add(e.id)
+            seenEventIds.add(e.id)
             for (const c of [e.include, e.exclude]) {
                 if (!c) continue
                 for (const issue of validateCondition(c, SUPPORTED_KEYS))
