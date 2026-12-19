@@ -2737,6 +2737,35 @@ const flavoredEvents: Event[] = [
         include: 'EVT?[53872]', NoRandom: true, flavor: 'health',
         effect: { SPR: 1, flags: { F_HEALTH: -1 } },
     },
+
+    // ===== 3.7 第二层「分配器」：成年漏网者兜底 =====
+    // 原版职业入口全挂在一组前置事件上（学历链 11071~11077、低学历 10237 等），
+    // 没触发这组事件的人属性再好也进不了门。分配器只给这批「活到成年、没进任何门、
+    // 也没走电竞/修仙等专门线」的漏网者一个归宿，不重造原版已有的属性分配。
+    // 属性定门不掷骰（branch 命中即停，属看数值判定，不碰概率层，守世界法则二）；
+    // 玩家全程不做选择；原版入口后续触发仍会覆盖身份档（原版优先）。
+    {
+        id: 53890, event: '这些年过去，你一直没个正经去处。', grade: 1,
+        include: 'AGE>=24&F_CAREER=0',
+        exclude: 'EVT?[53890,53601,10191,10323,10361,10737,11124,11127,11123,11126,11155,10468]',
+        branch: [
+            { condition: 'INT>=7', event: 53891 },
+            { condition: 'MNY>=7', event: 53892 },
+            { condition: 'AGE>-999', event: 53893 }, // 其余兜底：恒真条件（不依赖年龄，测试直接 trigger 也命中）
+        ],
+    },
+    {
+        id: 53891, event: '你进了间研究所，从最基础的活干起。', grade: 1, NoRandom: true,
+        effect: { setFlags: { F_CAREER: 4 }, flags: { F_SENIORITY: 1 } },
+    },
+    {
+        id: 53892, event: '你盘了个小铺子，自己做起了老板。', grade: 1, NoRandom: true,
+        effect: { setFlags: { F_CAREER: 2 }, flags: { F_SENIORITY: 1 } },
+    },
+    {
+        id: 53893, event: '你找了份工作，日子就这么定了下来。', grade: 0, NoRandom: true,
+        effect: { setFlags: { F_CAREER: 1 }, flags: { F_SENIORITY: 1 } },
+    },
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3124,6 +3153,9 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53675, 1500],
     [53676, 8000],
     [53690, 6000],
+    // 3.7 分配器兜底入口：只在成年漏网者（F_CAREER=0）命中，权重适中；
+    // 三个结果事件 NoRandom，只由 branch 触发，不进池。
+    [53890, 300],
 ])
 
 /**

@@ -99,3 +99,59 @@ describe('3.7 职业身份账本', () => {
         expect(s.flags.size).toBe(0)
     })
 })
+
+describe('3.7 第二层「分配器」：成年漏网者兜底', () => {
+    // 入口 53890 的 branch 按属性定门：INT>=7→科研 / MNY>=7→创业 / 其余→打工人
+    const alloc = (int: number, mny: number) => ({
+        charm: 5, intelligence: int, strength: 5, money: mny, spirit: 5,
+    })
+
+    test('高智力漏网者兜底进科研档（53891，F_CAREER=4）', () => {
+        const r = trigger(53890, createState(alloc(9, 2)), profile)
+        expect(r.state.flags.get('F_CAREER')).toBe(4)
+        expect(r.state.flags.get('F_SENIORITY')).toBe(1)
+        expect([...r.state.events]).toContain(53891)
+    })
+
+    test('高家境漏网者兜底进创业档（53892，F_CAREER=2）', () => {
+        const r = trigger(53890, createState(alloc(3, 9)), profile)
+        expect(r.state.flags.get('F_CAREER')).toBe(2)
+        expect(r.state.flags.get('F_SENIORITY')).toBe(1)
+        expect([...r.state.events]).toContain(53892)
+    })
+
+    test('属性皆平庸的漏网者兜底进打工人档（53893，F_CAREER=1）', () => {
+        const r = trigger(53890, createState(alloc(3, 3)), profile)
+        expect(r.state.flags.get('F_CAREER')).toBe(1)
+        expect(r.state.flags.get('F_SENIORITY')).toBe(1)
+        expect([...r.state.events]).toContain(53893)
+    })
+
+    test('属性定门不掷骰：同属性多次触发恒走同一门', () => {
+        for (let i = 0; i < 8; i++) {
+            const r = trigger(53890, createState(alloc(9, 9)), profile)
+            expect(r.state.flags.get('F_CAREER')).toBe(4) // INT 优先于 MNY
+        }
+    })
+
+    test('分配器结果不写 F_CASH / F_HEALTH：只挂身份账本，非孤岛接口留待第三层', () => {
+        const r = trigger(53890, createState(alloc(3, 3)), profile)
+        expect(r.state.flags.has('F_CASH')).toBe(false)
+        expect(r.state.flags.has('F_HEALTH')).toBe(false)
+    })
+
+    test('原版入口后续触发仍可覆盖兜底身份档（原版优先）', () => {
+        let s = trigger(53890, createState(alloc(3, 3)), profile).state // 兜底打工 1
+        expect(s.flags.get('F_CAREER')).toBe(1)
+        s = trigger(11127, s, profile).state // 后来考上公务员
+        expect(s.flags.get('F_CAREER')).toBe(3)
+    })
+
+    test('三个结果事件 NoRandom，不进随机池', () => {
+        for (const id of [53891, 53892, 53893]) {
+            // NoRandom 事件可被 triggerCore 直接触发产生效果，但不进池；此处只验证效果挂载正确
+            const r = trigger(id, createState(alloc(3, 3)), profile)
+            expect(r.state.flags.get('F_SENIORITY')).toBe(1)
+        }
+    })
+})
