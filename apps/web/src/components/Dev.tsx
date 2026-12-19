@@ -18,7 +18,7 @@ import {
     Step,
 } from '@remake/hooks'
 import type { Config } from '@remake/hooks'
-import { talents, events, characters } from '@remake/data'
+import { talents, events, characters, careerName } from '@remake/data'
 import type { Talent } from '@remake/data'
 import { properties } from '@remake/data/etc/display'
 import {
@@ -795,6 +795,9 @@ export function Dev() {
                                                 .map(([key, value]) => (
                                                     <div key={key} className="dev-empty" title={key}>
                                                         <code>{key}</code> = {value}
+                                                        {key === 'F_CAREER' && (
+                                                            <span> （{careerName(value)}）</span>
+                                                        )}
                                                     </div>
                                                 ))}
                                         </div>

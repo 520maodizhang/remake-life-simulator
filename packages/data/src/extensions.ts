@@ -10,8 +10,9 @@
  * 重新运行 build:data 只会重写 dist/*.ts，不会覆盖本文件。
  */
 import type { Talent } from './talent.types'
-import type { Event, EventFlavorTrack, CareerLedgerEntry } from './event.types'
+import type { Event, EventFlavorTrack } from './event.types'
 import { AchievementOpportunity, type Achievement } from './achievement.types'
+import { careerFallbackEvents } from './career'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2744,28 +2745,8 @@ const flavoredEvents: Event[] = [
     // 也没走电竞/修仙等专门线」的漏网者一个归宿，不重造原版已有的属性分配。
     // 属性定门不掷骰（branch 命中即停，属看数值判定，不碰概率层，守世界法则二）；
     // 玩家全程不做选择；原版入口后续触发仍会覆盖身份档（原版优先）。
-    {
-        id: 53890, event: '这些年过去，你一直没个正经去处。', grade: 1,
-        include: 'AGE>=24&F_CAREER=0',
-        exclude: 'EVT?[53890,53601,10191,10323,10361,10737,11124,11127,11123,11126,11155,10468]',
-        branch: [
-            { condition: 'INT>=7', event: 53891 },
-            { condition: 'MNY>=7', event: 53892 },
-            { condition: 'AGE>-999', event: 53893 }, // 其余兜底：恒真条件（不依赖年龄，测试直接 trigger 也命中）
-        ],
-    },
-    {
-        id: 53891, event: '你进了间研究所，从最基础的活干起。', grade: 1, NoRandom: true,
-        effect: { setFlags: { F_CAREER: 4 }, flags: { F_SENIORITY: 1 } },
-    },
-    {
-        id: 53892, event: '你盘了个小铺子，自己做起了老板。', grade: 1, NoRandom: true,
-        effect: { setFlags: { F_CAREER: 2 }, flags: { F_SENIORITY: 1 } },
-    },
-    {
-        id: 53893, event: '你找了份工作，日子就这么定了下来。', grade: 0, NoRandom: true,
-        effect: { setFlags: { F_CAREER: 1 }, flags: { F_SENIORITY: 1 } },
-    },
+    // 这四条事件现在由 career.ts 的职业目录派生——新增职业只改目录一处即可。
+    ...careerFallbackEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3315,48 +3296,14 @@ export const extendedAchievements: Achievement[] = [
 /* ------------------------------------------------------------------ *
  * 3.7 职业身份账本注册表（第一层：身份账本）
  *
- * 设计红线：原版职业词条文本/数值/条件/分支一字不动（法则一），
- * 账本由这张表「挂」在原版节点上，引擎结算时查表累加。玩家全程不做
- * 选择，账本也不进玩家界面（只在开发者面板显示）。
+ * 本表已迁移到 career.ts 的「职业目录」——新增职业只改目录一处，
+ * 本表、兜底分配器事件、职业中文名全部从目录派生。此处不再手写。
  *
- * 身份档 F_CAREER（覆盖写）：
- *   1 打工人 · 2 创业者 · 3 公务员 · 4 科研/学术 · 5 名企 · 6 工厂工人
- *   入口事件写档；同档内的日常/升迁事件不重写档，只加资历。
- * 资历 F_SENIORITY（累加）：
- *   进门 +1，升迁/里程碑 +1~2。升级靠资历 + 能力自动判定，不掷骰，
- *   所以运气只决定进哪扇门，进门后走多远看自己攒的资历（世界法则二）。
- *
- * 覆盖节点均取原版 existing ID，只登记增量，不改原词条一个字段。
+ * 设计红线仍是：原版职业词条文本/数值/条件/分支一字不动（法则一），
+ * 账本按事件 ID「挂」在原版节点上，引擎结算时查表累加。玩家不做选择，
+ * 账本不进玩家界面（只在开发者面板显示）。
  * 横向接口（F_CASH 升职加薪 / F_HEALTH 的 996 债）留到第三层「阶段晋升」
  * 用自创晋升节点接线：原版 10746/10747 升职已自带 MNY+1，此处若再写
  * F_CASH 会双重加薪，故第一层不碰收支/健康两本账，避免破坏数值平衡。
  * ------------------------------------------------------------------ */
-export const careerLedger: Record<number, CareerLedgerEntry> = {
-    // —— 入口：确立身份档 + 起点资历 ——
-    11123: { career: 1, seniority: 1 }, // 你成为了打工人
-    11126: { career: 1, seniority: 1 }, // 你没考上公务员（原版 postEvent：你成为了打工人）
-    11124: { career: 2, seniority: 1 }, // 你开始创业
-    11127: { career: 3, seniority: 1 }, // 你考上了公务员
-    11155: { career: 4, seniority: 1 }, // 你正式步入科研
-    10737: { career: 5, seniority: 1 }, // 你进入名企工作
-    10468: { career: 6, seniority: 1 }, // 你进入流水线工厂工作
-    // —— 打工人链：升迁与日常熬资历（不重写档）——
-    10746: { seniority: 1 }, // 你升职了（原版已 MNY+1，账本只记资历）
-    10747: { seniority: 2 }, // 你又升职了（连升两级）
-    11147: { seniority: 1 }, // 普通的打工人生活（一年一年熬）
-    // —— 公务员链：铁饭碗资历 ——
-    11164: { seniority: 1 }, // 安逸的铁饭碗生活
-    // —— 科研/学术链：职称晋升 ——
-    11162: { seniority: 1 }, // 留校担任讲师
-    11259: { seniority: 2 }, // 当上了副教授
-    10669: { seniority: 2 }, // 担任副教授
-    // —— 创业链：开公司 = 生涯里程碑 ——
-    11174: { seniority: 1 }, // 开了一家互联网公司
-    11175: { seniority: 1 }, // 开了一家金融公司
-    11176: { seniority: 1 }, // 开了一家二次元公司
-    11177: { seniority: 1 }, // 开了一家实业公司
-    11178: { seniority: 1 }, // 开了一家新技术产业公司
-    // —— 工厂链：流水线上攒工龄 ——
-    10471: { seniority: 1 }, // 工作攒下了一点钱
-    10487: { seniority: 1 }, // 工作顺利的一年
-}
+export { careerLedger } from './career'
