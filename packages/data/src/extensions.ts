@@ -3302,6 +3302,7 @@ export const extendedAchievements: Achievement[] = [
 export const careerLedger: Record<number, CareerLedgerEntry> = {
     // —— 入口：确立身份档 + 起点资历 ——
     11123: { career: 1, seniority: 1 }, // 你成为了打工人
+    11126: { career: 1, seniority: 1 }, // 你没考上公务员（原版 postEvent：你成为了打工人）
     11124: { career: 2, seniority: 1 }, // 你开始创业
     11127: { career: 3, seniority: 1 }, // 你考上了公务员
     11155: { career: 4, seniority: 1 }, // 你正式步入科研

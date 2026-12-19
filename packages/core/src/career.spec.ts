@@ -59,6 +59,12 @@ describe('3.7 职业身份账本', () => {
         expect(s.flags.get('F_SENIORITY')).toBe(3)
     })
 
+    test('考公落榜也算打工人（原版 11126 postEvent「你成为了打工人」）', () => {
+        const r = trigger(11126, createState(allocation), profile)
+        expect(r.state.flags.get('F_CAREER')).toBe(1)
+        expect(r.state.flags.get('F_SENIORITY')).toBe(1)
+    })
+
     test('非职业事件零感知：不碰 F_CAREER / F_SENIORITY', () => {
         const r = trigger(10001, createState(allocation), profile) // 出生男孩
         expect(r.state.flags.has('F_CAREER')).toBe(false)
