@@ -51,7 +51,9 @@ describe('3.7 职业身份账本', () => {
     })
 
     test('身份档覆盖写：转行后 F_CAREER 换成新档，资历不丢', () => {
-        let s = createState(allocation)
+        // 用不满足任何晋升能力的属性，隔离第 3 层晋升，只测转行资历本身
+        const noPromo = { charm: 1, intelligence: 1, strength: 5, money: 1, spirit: 5 }
+        let s = createState(noPromo)
         s = trigger(11123, s, profile).state // 打工 1
         s = trigger(10746, s, profile).state // 升职资历 2
         s = trigger(11124, s, profile).state // 转创业 2

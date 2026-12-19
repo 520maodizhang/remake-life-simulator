@@ -1,4 +1,4 @@
-import { type Event, events, suppressedEvents, eventAddenda, careerLedger } from '@remake/data'
+import { type Event, events, suppressedEvents, eventAddenda, careerLedger, careerPromotionLedger } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
@@ -180,13 +180,33 @@ export function trigger(
     profile: ProfileState,
     chanceRng?: RNG,
 ): TriggerResult<Event['id']> {
-    const core = triggerCore(eventId, state, profile, chanceRng)
-    const addenda = eventAddenda[eventId]
-    if (!addenda || addenda.length === 0) return core
-    const flat = createFlatState(core.state, profile)
+    let core = triggerCore(eventId, state, profile, chanceRng)
     let next = core.state
     const ids: Event['id'][] = [...core.triggers]
     const notes: string[] = [...(core.notes ?? [])]
+
+    // 3.7 第 3 层：阶段晋升。宿主（本档职业事件）结算后查表，
+    // 资历达标 + 能力达标 + 该级未触发过 → 自动触发晋升结果事件（NoRandom）。
+    // 判定走 checkCondition 看数值，不掷骰、不读运气层（守世界法则二）。
+    // 结果事件写 F_CASH / F_HEALTH / F_SENIORITY，本身不是宿主，杜绝递归。
+    const promotions = careerPromotionLedger[eventId]
+    if (promotions) {
+        const flatPromo = createFlatState(next, profile)
+        for (const p of promotions) {
+            if (next.events.has(p.resultEvent)) continue
+            if (!checkCondition(flatPromo, p.condition)) continue
+            const up = triggerCore(p.resultEvent, next, profile, chanceRng)
+            next = up.state
+            ids.push(...up.triggers)
+            if (up.notes) notes.push(...up.notes)
+            break // 一次宿主结算只升一级，逐级晋升
+        }
+        core = { ...core, state: next, triggers: ids, notes: notes.length ? notes : undefined }
+    }
+
+    const addenda = eventAddenda[eventId]
+    if (!addenda || addenda.length === 0) return core
+    const flat = createFlatState(next, profile)
     for (const a of addenda) {
         if (next.events.has(a.event)) continue
         if (!checkCondition(flat, a.condition)) continue
