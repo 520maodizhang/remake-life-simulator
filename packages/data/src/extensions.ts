@@ -12,7 +12,7 @@
 import type { Talent } from './talent.types'
 import type { Event, EventFlavorTrack } from './event.types'
 import { AchievementOpportunity, type Achievement } from './achievement.types'
-import { careerFallbackEvents } from './career'
+import { careerFallbackEvents, careerPromotionEvents } from './career'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2747,6 +2747,8 @@ const flavoredEvents: Event[] = [
     // 玩家全程不做选择；原版入口后续触发仍会覆盖身份档（原版优先）。
     // 这四条事件现在由 career.ts 的职业目录派生——新增职业只改目录一处即可。
     ...careerFallbackEvents,
+    // 第 3 层阶段晋升结果事件：同样由目录派生，宿主结算后达标自动触发。
+    ...careerPromotionEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */

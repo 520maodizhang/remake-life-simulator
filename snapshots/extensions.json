@@ -4669,6 +4669,162 @@
           "F_SENIORITY": 1
         }
       }
+    },
+    {
+      "id": 53894,
+      "event": "熬了几年，你终于带上了新人。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 15,
+          "F_HEALTH": 6,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53895,
+      "event": "你被推到了台前，成了能拍板的人。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 25,
+          "F_HEALTH": 12,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53896,
+      "event": "生意站稳了脚跟，你雇了第一个人手。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 20,
+          "F_HEALTH": 9,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53897,
+      "event": "公司上了轨道，你不再事事亲力亲为。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 30,
+          "F_HEALTH": 12,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53898,
+      "event": "你熬成了科室里能独当一面的老人。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 12,
+          "F_HEALTH": 6,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53899,
+      "event": "一纸调令下来，你升了半级。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 18,
+          "F_HEALTH": 9,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53900,
+      "event": "你的名字挂上了课题组的第二位。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 15,
+          "F_HEALTH": 12,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53901,
+      "event": "评审通过，你终于带起了自己的学生。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 25,
+          "F_HEALTH": 15,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53902,
+      "event": "你带上了几个人，工位挪进了里间。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 25,
+          "F_HEALTH": 12,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53903,
+      "event": "年会上你被点名，升了一级。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 35,
+          "F_HEALTH": 15,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53904,
+      "event": "你成了线上带班的师傅。",
+      "grade": 1,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 12,
+          "F_HEALTH": 9,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 53905,
+      "event": "你被调去管整条产线。",
+      "grade": 2,
+      "NoRandom": true,
+      "effect": {
+        "flags": {
+          "F_CASH": 20,
+          "F_HEALTH": 12,
+          "F_SENIORITY": 1
+        }
+      }
     }
   ]
 }
