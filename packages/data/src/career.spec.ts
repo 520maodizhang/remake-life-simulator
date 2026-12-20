@@ -1,5 +1,6 @@
 import { expect, test, describe } from 'bun:test'
 import events from '../dist/event'
+import { extendedEvents } from './extensions'
 import {
     careerKinds,
     careerLedger,
@@ -120,7 +121,9 @@ describe('3.7 职业目录自检（新增职业只改 careerKinds 一处）', ()
 })
 
 describe('3.7 第 4 层 跌落目录自检（漏改 / 撞号 / 概率读属性一律报错）', () => {
-    const eventIds = new Set(events.keys())
+    // 挂账节点既可能是原版（dist/event），也可能是既有扩展（53511 开除党籍）。
+    // 显式合并两处，不依赖 data/index.ts 对 Map 的副作用——CI 下测试文件加载顺序不同。
+    const eventIds = new Set([...events.keys(), ...extendedEvents.map(e => e.id)])
 
     test('当前目录合法：自检零问题', () => {
         expect(validateCareerSetbacks(careerKinds, eventIds)).toEqual([])
