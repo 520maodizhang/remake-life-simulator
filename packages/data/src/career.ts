@@ -15,6 +15,7 @@
  *   - 兼容底线：同种子老局的账本完全一致——派生产物与改造前逐字段对齐。
  */
 import type { CareerLedgerEntry, Event, EventGrade } from './event.types'
+import { hasPersonalAttribute } from '../../condition/index'
 
 /**
  * 第 3 层阶段晋升：一级阶梯。
@@ -57,6 +58,45 @@ export type CareerFallback = {
     readonly resultGrade: EventGrade
 }
 
+/**
+ * 第 4 层「转型与跌落」：下行节点。
+ *
+ * 两种来源共用一张表：
+ *  - 原版节点（无 text）：只按事件 ID 挂账，词条文本 / 数值 / 条件一字不动。
+ *  - 自创节点（有 text）：由目录直接生成事件，带固定 chance 概率闸门。
+ *
+ * 世界法则二：下行事件可以掷骰，但概率只由 AGE / EVT / F_ / TRIES 判定，
+ * 绝不能读个人属性（CHR/INT/STR/MNY/SPR/LIF 及其历史值）。自检会硬拦。
+ */
+export type CareerSetback = {
+    /** 节点事件 ID（原版挂账或自创入口），全表唯一 */
+    readonly id: number
+    /** 适用职业档；跨职业通用节点列多个（如被裁对打工人与名企都生效） */
+    readonly fromCareers: readonly number[]
+    /** 自创入口文本；原版节点不填（只挂账，不生成事件） */
+    readonly text?: string
+    /** 自创事件稀有度 */
+    readonly grade?: EventGrade
+    /** 自创入口条件：只允许 AGE / EVT / F_ / TRIES 维度 */
+    readonly include?: string
+    /** 自创入口固定概率（0~100），不读个人属性 */
+    readonly chance?: number
+    /** 自创入口抽取权重 */
+    readonly weight?: number
+    /** 跌落后的身份档；0 = 无业，-1 = 保持原档（如中年危机只掉资历） */
+    readonly career: number
+    /** 写进 F_CASH 的点数（下跌为负） */
+    readonly cash: number
+    /** 写进 F_HEALTH 的点数（伤身为正） */
+    readonly health: number
+    /** 资历处理：'reset' = 归零后按新档重设（0 档归 0，其余从 1 起）；数字 = 增减 */
+    readonly seniority: 'reset' | number
+    /** 叙事互斥：该节点触发后，哪些事件退场（并入 suppressedEvents，不删已有映射） */
+    readonly suppress?: readonly number[]
+    /** 设计说明（只进文档与测试，不影响运行） */
+    readonly note?: string
+}
+
 /** 一个职业在目录里的完整定义 */
 export type CareerKind = {
     /** 身份档号，写进 F_CAREER；全表唯一 */
@@ -73,6 +113,11 @@ export type CareerKind = {
      * 一级阶梯一辈子只升一次（结果事件 EVT 去重），达标即触发、不掷骰。
      */
     readonly promotion?: readonly CareerPromotion[]
+    /**
+     * 第 4 层下行节点（可选）：原版跌落节点挂账 + 自创概率跌落入口。
+     * 与 promotion 一样登记在目录一处，账本表 / 事件 / 权重 / 叙事互斥全部派生。
+     */
+    readonly setbacks?: readonly CareerSetback[]
     /** 兜底分配（可选）：只有参与兜底的职业才写 */
     readonly fallback?: CareerFallback
 }
@@ -91,6 +136,25 @@ export const careerKinds: readonly CareerKind[] = [
             { seniority: 2, ability: 'INT>=6', resultEvent: 53894, resultText: '熬了几年，你终于带上了新人。', resultGrade: 1, cash: 15, health: 6 },
             { seniority: 3, ability: 'CHR>=7', resultEvent: 53895, resultText: '你被推到了台前，成了能拍板的人。', resultGrade: 2, cash: 25, health: 12 },
         ],
+        setbacks: [
+            {
+                id: 53906, fromCareers: [1, 5],
+                text: '名单贴出来的时候，你还在改上一版方案。', grade: 1,
+                include: 'AGE>=30&AGE<=50&F_CAREER?[1,5]&F_SENIORITY>=1',
+                chance: 12, weight: 300,
+                career: 0, cash: -30, health: 8, seniority: 'reset',
+                suppress: [11147, 10746, 10747],
+                note: '被裁：打工人 / 名企共用；概率固定 12%，只看年龄与账本，不读属性。',
+            },
+            {
+                id: 53907, fromCareers: [1, 2, 3, 4, 5, 6],
+                text: '你忽然不知道这些年忙的是什么。', grade: 1,
+                include: 'AGE>=38&AGE<=50&F_CAREER>=1&F_SENIORITY>=1',
+                chance: 9, weight: 200,
+                career: -1, cash: -20, health: 10, seniority: -1,
+                note: '中年危机：不换档，只掉资历、掏空积蓄、留下健康债。',
+            },
+        ],
         fallback: {
             priority: 30,
             condition: 'AGE>-999', // 恒真兜底：排在最后，前面都没命中才落到这里
@@ -107,6 +171,22 @@ export const careerKinds: readonly CareerKind[] = [
         promotion: [
             { seniority: 2, ability: 'MNY>=6', resultEvent: 53896, resultText: '生意站稳了脚跟，你雇了第一个人手。', resultGrade: 1, cash: 20, health: 9 },
             { seniority: 3, ability: 'CHR>=7', resultEvent: 53897, resultText: '公司上了轨道，你不再事事亲力亲为。', resultGrade: 2, cash: 30, health: 12 },
+        ],
+        setbacks: [
+            {
+                id: 11172, fromCareers: [2],
+                career: 2, cash: -40, health: 6, seniority: 'reset',
+                note: '原版「你创业失败 / 家人支持你继续创业」——只挂账：家底清空、资历归零，档位不换（原版写明继续创业）。',
+            },
+            {
+                id: 53908, fromCareers: [2],
+                text: '这次没人再劝你从头来过。', grade: 2,
+                include: 'AGE>=35&EVT?[11172]&F_CAREER=2',
+                chance: 15, weight: 200,
+                career: 1, cash: -50, health: 12, seniority: 'reset',
+                suppress: [11174, 11175, 11176, 11177, 11178],
+                note: '二次暴雷：接过原版创业失败才可能登门，概率固定 15%，不读属性。',
+            },
         ],
         fallback: {
             priority: 20,
@@ -125,6 +205,13 @@ export const careerKinds: readonly CareerKind[] = [
             { seniority: 2, ability: 'INT>=6', resultEvent: 53898, resultText: '你熬成了科室里能独当一面的老人。', resultGrade: 1, cash: 12, health: 6 },
             { seniority: 3, ability: 'CHR>=7', resultEvent: 53899, resultText: '一纸调令下来，你升了半级。', resultGrade: 2, cash: 18, health: 9 },
         ],
+        setbacks: [
+            {
+                id: 53511, fromCareers: [3],
+                career: 0, cash: -50, health: 9, seniority: 'reset',
+                note: '1116 线已有「开除党籍→判刑→出狱→找工作」收尾，这里只挂账：身份与资历清零、家底与身体买单，不重复造跌落节点。',
+            },
+        ],
     },
     {
         id: 4,
@@ -134,6 +221,17 @@ export const careerKinds: readonly CareerKind[] = [
         promotion: [
             { seniority: 2, ability: 'INT>=8', resultEvent: 53900, resultText: '你的名字挂上了课题组的第二位。', resultGrade: 1, cash: 15, health: 12 },
             { seniority: 3, ability: 'INT>=9', resultEvent: 53901, resultText: '评审通过，你终于带起了自己的学生。', resultGrade: 2, cash: 25, health: 15 },
+        ],
+        setbacks: [
+            {
+                id: 53909, fromCareers: [4],
+                text: '项目砍了，工位也撤了。', grade: 1,
+                include: 'AGE>=40&F_CAREER=4&F_SENIORITY>=1',
+                chance: 12, weight: 200,
+                career: 1, cash: -25, health: 9, seniority: 'reset',
+                suppress: [11162, 11259, 10669],
+                note: '课题组解散：40 岁后才登门，概率固定 12%，只认年龄与账本。',
+            },
         ],
         fallback: {
             priority: 10,
@@ -160,6 +258,13 @@ export const careerKinds: readonly CareerKind[] = [
         promotion: [
             { seniority: 2, ability: 'STR>=6', resultEvent: 53904, resultText: '你成了线上带班的师傅。', resultGrade: 1, cash: 12, health: 9 },
             { seniority: 3, ability: 'INT>=6', resultEvent: 53905, resultText: '你被调去管整条产线。', resultGrade: 2, cash: 20, health: 12 },
+        ],
+        setbacks: [
+            {
+                id: 10473, fromCareers: [6],
+                career: 0, cash: -15, health: 3, seniority: 'reset',
+                note: '原版「工厂倒闭了，厂长带着小姨子跑了 / 你失业了」——只挂账：丢档、清空资历、付一点现金与健康债。',
+            },
         ],
     },
 ]
@@ -276,8 +381,9 @@ export function buildCareerPromotionLedger(
         // 避免出现「第一级能力不够、却越级升到第二级」的怪现象。
         const checks: CareerPromotionCheck[] = kind.promotion.map((p, i) => {
             const prev = i > 0 ? `&EVT?[${kind.promotion![i - 1]!.resultEvent}]` : ''
+            // 第 4 层加档位守卫：转行后旧档的宿主事件再触发，也不能按旧资历晋升。
             return {
-                condition: `F_SENIORITY>=${p.seniority}&${p.ability}${prev}`,
+                condition: `F_CAREER=${kind.id}&F_SENIORITY>=${p.seniority}&${p.ability}${prev}`,
                 resultEvent: p.resultEvent,
             }
         })
@@ -317,3 +423,134 @@ export function buildCareerPromotionEvents(kinds: readonly CareerKind[]): readon
 
 /** 引擎实际消费的晋升结果事件（进 extendedEvents 数组） */
 export const careerPromotionEvents = buildCareerPromotionEvents(careerKinds)
+
+/* ------------------------------------------------------------------ *
+ * 第 4 层：转型与跌落
+ *
+ * 下行节点同样登记在 careerKinds 一处，下游派生四样：
+ *   - careerSetbackLedger   ：事件 ID → 账本写入（core/triggerCore 结算）
+ *   - careerSetbackEvents   ：自创概率入口事件（进 extendedEvents）
+ *   - careerSetbackWeights  ：入口权重（进 extendedEventWeights）
+ *   - careerSetbackSuppression：叙事互斥（并入 suppressedEvents，不删已有映射）
+ *
+ * 原版节点只挂账：不生成事件、不改原词条一字。
+ * 概率入口只走固定 chance，条件串禁读个人属性——自检硬拦。
+ * ------------------------------------------------------------------ */
+
+/** 引擎消费的跌落账本写入 */
+export type CareerSetbackLedgerEntry = {
+    readonly career: number
+    readonly cash: number
+    readonly health: number
+    readonly seniority: 'reset' | number
+}
+
+/** 从目录派生跌落账本表：原版挂账与自创入口一视同仁，都按事件 ID 查表 */
+export function buildCareerSetbackLedger(
+    kinds: readonly CareerKind[],
+): Record<number, CareerSetbackLedgerEntry> {
+    const ledger: Record<number, CareerSetbackLedgerEntry> = {}
+    for (const kind of kinds) {
+        for (const s of kind.setbacks ?? []) {
+            ledger[s.id] = {
+                career: s.career,
+                cash: s.cash,
+                health: s.health,
+                seniority: s.seniority,
+            }
+        }
+    }
+    return ledger
+}
+
+/** 引擎实际消费的跌落账本表 */
+export const careerSetbackLedger = buildCareerSetbackLedger(careerKinds)
+
+/**
+ * 从目录派生自创跌落入口事件。
+ * 只生成有 text 的节点；原版节点不生成（法则一：只增不改）。
+ * 一生一次：exclude 自动写自身 EVT，不在目录里重复手写。
+ */
+export function buildCareerSetbackEvents(kinds: readonly CareerKind[]): readonly Event[] {
+    const out: Event[] = []
+    for (const kind of kinds) {
+        for (const s of kind.setbacks ?? []) {
+            if (s.text === undefined) continue
+            out.push({
+                id: s.id,
+                event: s.text,
+                grade: s.grade ?? 0,
+                include: s.include,
+                exclude: `EVT?[${s.id}]`,
+                chance: s.chance ?? 100,
+            })
+        }
+    }
+    return out
+}
+
+/** 引擎实际消费的自创跌落入口事件（进 extendedEvents 数组） */
+export const careerSetbackEvents = buildCareerSetbackEvents(careerKinds)
+
+/** 从目录派生入口权重；结果事件不需要（不进随机池） */
+export function buildCareerSetbackWeights(
+    kinds: readonly CareerKind[],
+): Map<number, number> {
+    return new Map(
+        kinds
+            .flatMap(k => k.setbacks ?? [])
+            .filter(s => s.text !== undefined)
+            .map(s => [s.id, s.weight ?? 1] as const),
+    )
+}
+
+/** 引擎实际消费的跌落入口权重 */
+export const careerSetbackWeights = buildCareerSetbackWeights(careerKinds)
+
+/** 从目录派生叙事互斥：跌落后原岗位的日常 / 升迁退场，不删已有映射 */
+export function buildCareerSetbackSuppression(
+    kinds: readonly CareerKind[],
+): Record<number, readonly number[]> {
+    const out: Record<number, readonly number[]> = {}
+    for (const kind of kinds) {
+        for (const s of kind.setbacks ?? []) {
+            if (s.suppress?.length) out[s.id] = s.suppress
+        }
+    }
+    return out
+}
+
+/** 引擎实际消费的跌落叙事互斥表 */
+export const careerSetbackSuppression = buildCareerSetbackSuppression(careerKinds)
+
+/**
+ * 目录自检：跌落节点漏改 / 撞号 / 概率读属性一律报错。
+ * 与 career.spec.ts 里的断言配合，保证「新增节点只改目录一处」。
+ */
+export function validateCareerSetbacks(
+    kinds: readonly CareerKind[],
+    eventIds: ReadonlySet<number>,
+): string[] {
+    const issues: string[] = []
+    const ids = new Set<number>()
+    for (const kind of kinds) {
+        for (const s of kind.setbacks ?? []) {
+            if (ids.has(s.id)) issues.push(`跌落节点 ${s.id} 撞号`)
+            ids.add(s.id)
+            if (!s.fromCareers.includes(kind.id))
+                issues.push(`跌落节点 ${s.id} 的 fromCareers 未包含所属档位 ${kind.id}`)
+            if (s.text === undefined) {
+                // 原版挂账：节点必须真实存在于事件库（原版或既有扩展），不在此处手写白名单
+                if (!eventIds.has(s.id)) issues.push(`挂账节点 ${s.id} 不在事件库中`)
+                continue
+            }
+            if (!s.include || hasPersonalAttribute(s.include))
+                issues.push(`跌落入口 ${s.id} 条件缺失或读了个人属性：${s.include ?? ''}`)
+            if (s.chance === undefined || s.chance < 0 || s.chance > 100)
+                issues.push(`跌落入口 ${s.id} 概率非法：${s.chance ?? '未填'}`)
+            if (s.weight === undefined || s.weight <= 0)
+                issues.push(`跌落入口 ${s.id} 权重非法：${s.weight ?? '未填'}`)
+        }
+    }
+    return issues
+}

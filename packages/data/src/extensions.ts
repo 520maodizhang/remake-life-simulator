@@ -12,7 +12,10 @@
 import type { Talent } from './talent.types'
 import type { Event, EventFlavorTrack } from './event.types'
 import { AchievementOpportunity, type Achievement } from './achievement.types'
-import { careerFallbackEvents, careerPromotionEvents } from './career'
+import {
+    careerFallbackEvents, careerPromotionEvents,
+    careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
+} from './career'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2749,6 +2752,8 @@ const flavoredEvents: Event[] = [
     ...careerFallbackEvents,
     // 第 3 层阶段晋升结果事件：同样由目录派生，宿主结算后达标自动触发。
     ...careerPromotionEvents,
+    // 第 4 层转型与跌落：自创概率入口由目录派生，原版跌落节点只挂账不生成事件。
+    ...careerSetbackEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -2887,6 +2892,9 @@ export const suppressedEvents: Record<number, readonly number[]> = Object.fromEn
     ...[11125, 11127, 11124].map(id => [id, esportsFullChain]),
     // 电竞内部收口：开播/当教练/退役直播后不再打在役赛事。
     ...[53660, 53670, 53641].map(id => [id, esportsActiveChain]),
+    // 第 4 层：跌落节点触发后原岗位日常 / 升迁退场（从职业目录派生，不删上面任何映射）
+    ...Object.entries(careerSetbackSuppression)
+        .map(([id, blocked]) => [Number(id), blocked] as [number, readonly number[]]),
 ])
 
 /**
@@ -3139,6 +3147,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     // 3.7 分配器兜底入口：只在成年漏网者（F_CAREER=0）命中，权重适中；
     // 三个结果事件 NoRandom，只由 branch 触发，不进池。
     [53890, 300],
+    // 3.7 第 4 层：下行入口权重同样从职业目录派生，新增跌落节点只改目录一处。
+    ...careerSetbackWeights,
 ])
 
 /**

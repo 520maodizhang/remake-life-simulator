@@ -19,7 +19,13 @@ export * from '../dist/talent'
  * 只有此处先合并，扩展天赋/事件才会进入抽取池与图鉴。
  * ------------------------------------------------------------------ */
 import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements, suppressedEvents, flavorRelocations, eventAddenda } from './extensions'
-import { careerLedger, careerKinds, careerName, careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents } from './career'
+import {
+    careerLedger, careerKinds, careerName,
+    careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents,
+    careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
+    buildCareerSetbackLedger, buildCareerSetbackEvents, buildCareerSetbackWeights,
+    buildCareerSetbackSuppression, validateCareerSetbacks,
+} from './career'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -78,4 +84,11 @@ export const characters = characterMap
 export const events = eventMap
 export const specialThanks = specialThanksMap
 export const talents = talentMap
-export { suppressedEvents, extendedEventWeights, eventAddenda, careerLedger, careerKinds, careerName, careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents }
+export {
+    suppressedEvents, extendedEventWeights, eventAddenda,
+    careerLedger, careerKinds, careerName,
+    careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents,
+    careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
+    buildCareerSetbackLedger, buildCareerSetbackEvents, buildCareerSetbackWeights,
+    buildCareerSetbackSuppression, validateCareerSetbacks,
+}

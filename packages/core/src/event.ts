@@ -1,4 +1,7 @@
-import { type Event, events, suppressedEvents, eventAddenda, careerLedger, careerPromotionLedger } from '@remake/data'
+import {
+    type Event, events, suppressedEvents, eventAddenda,
+    careerLedger, careerPromotionLedger, careerSetbackLedger,
+} from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
 import { check as checkCondition } from '@remake/condition'
@@ -59,10 +62,37 @@ function triggerCore(
         // 放在 !effect 提前返回之前——多数职业入口事件（11123 等）本身没有 effect。
         const careerEntry = careerLedger[eventId]
         if (careerEntry) {
+            const prevCareer = draft.flags.get('F_CAREER') ?? 0
+            // 第 4 层「转型」：原版新档入口触发时若已在别的档，视为转行——
+            // 旧资历不作数，从 1 重新攒。原版词条零改动，只在账本层判定。
+            const switching = careerEntry.career !== undefined &&
+                prevCareer !== 0 && prevCareer !== careerEntry.career
             if (careerEntry.career !== undefined)
                 draft.flags.set('F_CAREER', careerEntry.career)
-            if (careerEntry.seniority !== undefined)
-                draft.flags.set('F_SENIORITY', (draft.flags.get('F_SENIORITY') ?? 0) + careerEntry.seniority)
+            if (careerEntry.seniority !== undefined) {
+                if (switching)
+                    draft.flags.set('F_SENIORITY', 1)
+                else
+                    draft.flags.set('F_SENIORITY', (draft.flags.get('F_SENIORITY') ?? 0) + careerEntry.seniority)
+            }
+        }
+        // 3.7 第 4 层「跌落」：原版跌落节点挂账 + 自创概率入口统一写入四本账。
+        // 放在职业账本之后，确保跌落结果覆盖同一次结算里的资历累加。
+        // career=-1 表示不换档（中年危机只掉资历）；概率闸门在进池前已判过，
+        // 这里只做结算，不掷骰、不读属性。
+        const setback = careerSetbackLedger[eventId]
+        if (setback) {
+            if (setback.career >= 0) draft.flags.set('F_CAREER', setback.career)
+            if (setback.seniority === 'reset') {
+                const nextCareer = setback.career === -1
+                    ? (draft.flags.get('F_CAREER') ?? 0)
+                    : setback.career
+                draft.flags.set('F_SENIORITY', nextCareer === 0 ? 0 : 1)
+            } else {
+                draft.flags.set('F_SENIORITY', (draft.flags.get('F_SENIORITY') ?? 0) + setback.seniority)
+            }
+            draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + setback.cash)
+            draft.flags.set('F_HEALTH', (draft.flags.get('F_HEALTH') ?? 0) + setback.health)
         }
         if (!effect) return
         // 通用状态账本：先覆盖再增减，与属性 set / effect 的语义一致。
