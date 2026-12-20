@@ -50,15 +50,15 @@ describe('3.7 职业身份账本', () => {
         expect(s.flags.get('F_SENIORITY')).toBe(4)
     })
 
-    test('身份档覆盖写：转行后 F_CAREER 换成新档，资历不丢', () => {
+    test('身份档覆盖写：转行后 F_CAREER 换成新档，旧资历清零重攒（第 4 层）', () => {
         // 用不满足任何晋升能力的属性，隔离第 3 层晋升，只测转行资历本身
         const noPromo = { charm: 1, intelligence: 1, strength: 5, money: 1, spirit: 5 }
         let s = createState(noPromo)
         s = trigger(11123, s, profile).state // 打工 1
         s = trigger(10746, s, profile).state // 升职资历 2
-        s = trigger(11124, s, profile).state // 转创业 2
+        s = trigger(11124, s, profile).state // 转创业：旧档资历不作数，从 1 重来
         expect(s.flags.get('F_CAREER')).toBe(2)
-        expect(s.flags.get('F_SENIORITY')).toBe(3)
+        expect(s.flags.get('F_SENIORITY')).toBe(1)
     })
 
     test('考公落榜也算打工人（原版 11126 postEvent「你成为了打工人」）', () => {

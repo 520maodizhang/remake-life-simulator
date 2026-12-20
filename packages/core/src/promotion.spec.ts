@@ -119,7 +119,7 @@ describe('3.7 第 3 层 阶段晋升', () => {
         const kinds = [...careerKinds, extra]
         const ledger = buildCareerPromotionLedger(kinds)
         const evts = buildCareerPromotionEvents(kinds)
-        expect(ledger[99990]).toEqual([{ condition: 'F_SENIORITY>=2&INT>=7', resultEvent: 59990 }])
+        expect(ledger[99990]).toEqual([{ condition: 'F_CAREER=99&F_SENIORITY>=2&INT>=7', resultEvent: 59990 }])
         // 第二级条件串自动带上前一级 EVT 要求（逐级晋升）
         const twoLevel = buildCareerPromotionLedger([{
             id: 99, name: '测试', entryEvents: [99990],
@@ -128,7 +128,7 @@ describe('3.7 第 3 层 阶段晋升', () => {
                 { seniority: 3, ability: 'CHR>=7', resultEvent: 59991, resultText: 'b', resultGrade: 1 as const, cash: 10, health: 5 },
             ],
         }])
-        expect(twoLevel[99990]![1]!.condition).toBe('F_SENIORITY>=3&CHR>=7&EVT?[59990]')
+        expect(twoLevel[99990]![1]!.condition).toBe('F_CAREER=99&F_SENIORITY>=3&CHR>=7&EVT?[59990]')
         expect(evts.find(e => e.id === 59990)?.effect?.flags).toEqual({ F_CASH: 10, F_HEALTH: 5, F_SENIORITY: 1 })
     })
 })

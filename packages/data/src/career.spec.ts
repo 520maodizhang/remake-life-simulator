@@ -8,6 +8,7 @@ import {
     buildCareerLedger,
     buildFallbackEvents,
     FALLBACK_ENTRY_EVENT,
+    validateCareerSetbacks,
     type CareerKind,
 } from './career'
 
@@ -115,5 +116,49 @@ describe('3.7 职业目录自检（新增职业只改 careerKinds 一处）', ()
         expect(fallbacks[0]!.branch![0]).toEqual({ condition: 'CHR>=8', event: 53894 })
         expect(fallbacks.some(e => e.id === 53894)).toBe(true)
         expect(careerName(7)).toBe('档7') // 全局目录未变，本地 kinds 不影响 careerName
+    })
+})
+
+describe('3.7 第 4 层 跌落目录自检（漏改 / 撞号 / 概率读属性一律报错）', () => {
+    const eventIds = new Set(events.keys())
+
+    test('当前目录合法：自检零问题', () => {
+        expect(validateCareerSetbacks(careerKinds, eventIds)).toEqual([])
+    })
+
+    test('撞号被拦：两个职业登记同一个跌落节点', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            setbacks: [{ id: 53906, fromCareers: [9] as const, career: 0, cash: 0, health: 0, seniority: 'reset' as const }],
+        }]
+        expect(validateCareerSetbacks(kinds, eventIds)).toContain('跌落节点 53906 撞号')
+    })
+
+    test('概率读个人属性被拦（世界法则二）', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            setbacks: [{
+                id: 59990, fromCareers: [9] as const, text: '测试。', grade: 1 as const,
+                include: 'INT>=8&AGE>=30', chance: 5, weight: 10,
+                career: 0, cash: 0, health: 0, seniority: 'reset' as const,
+            }],
+        }]
+        expect(validateCareerSetbacks(kinds, eventIds).join(' ')).toContain('读了个人属性')
+    })
+
+    test('挂账节点不存在被拦，不靠手写白名单放行', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            setbacks: [{ id: 59999, fromCareers: [9] as const, career: 0, cash: 0, health: 0, seniority: 'reset' as const }],
+        }]
+        expect(validateCareerSetbacks(kinds, eventIds)).toContain('挂账节点 59999 不在事件库中')
+    })
+
+    test('fromCareers 漏写所属档位被拦', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            setbacks: [{ id: 59998, fromCareers: [1] as const, career: 0, cash: 0, health: 0, seniority: 'reset' as const }],
+        }]
+        expect(validateCareerSetbacks(kinds, eventIds).join(' ')).toContain('未包含所属档位 9')
     })
 })

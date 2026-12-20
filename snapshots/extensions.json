@@ -4825,6 +4825,38 @@
           "F_SENIORITY": 1
         }
       }
+    },
+    {
+      "id": 53906,
+      "event": "名单贴出来的时候，你还在改上一版方案。",
+      "grade": 1,
+      "include": "AGE>=30&AGE<=50&F_CAREER?[1,5]&F_SENIORITY>=1",
+      "exclude": "EVT?[53906]",
+      "chance": 12
+    },
+    {
+      "id": 53907,
+      "event": "你忽然不知道这些年忙的是什么。",
+      "grade": 1,
+      "include": "AGE>=38&AGE<=50&F_CAREER>=1&F_SENIORITY>=1",
+      "exclude": "EVT?[53907]",
+      "chance": 9
+    },
+    {
+      "id": 53908,
+      "event": "这次没人再劝你从头来过。",
+      "grade": 2,
+      "include": "AGE>=35&EVT?[11172]&F_CAREER=2",
+      "exclude": "EVT?[53908]",
+      "chance": 15
+    },
+    {
+      "id": 53909,
+      "event": "项目砍了，工位也撤了。",
+      "grade": 1,
+      "include": "AGE>=40&F_CAREER=4&F_SENIORITY>=1",
+      "exclude": "EVT?[53909]",
+      "chance": 12
     }
   ]
 }
