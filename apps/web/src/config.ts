@@ -16,6 +16,8 @@ if (import.meta.env.MODE === 'development') {
 export const Features = dev.features ?? 0
 // 自动模式自动点击间隔
 export const AutoInterval = dev.interval ?? 500
+// 同一年多行事件之间的揭示间隔：点一下先出一行，其余行按此间隔逐条出现
+export const RevealInterval = dev.reveal ?? 320
 // 可锁定的天赋数量
 export const LockLimit = dev.lock ?? 1
 // 名人模式重开次数限制
