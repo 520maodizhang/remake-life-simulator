@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { events, FLAVOR_TRACK_IDS, externalCatalog, type Event } from '@remake/data'
+import { events, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, type Event } from '@remake/data'
 import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger } from './event'
@@ -38,19 +38,26 @@ const stateAt = (age: number, evts: number[], money = 3) => {
 const runAt = (age: number, evts: number[], seed: string, money = 3) => {
     const state = stateAt(age, evts, money)
     const ledger = createRelationLedger()
-    return advanceRelations(state, profile, ledger, seedRandom(seed), (id, s, rng) =>
-        trigger(id, s, profile, rng),
+    // 四流齐备：概率闸门与时序闸门都吃独立种子，同种子才能完全复现
+    //（era / risk 轨带固定 chance，缺 chanceRng 会退化到 Math.random）
+    return advanceRelations(
+        state, profile, ledger, seedRandom(seed + ':flavor'),
+        (id, s, rng) => trigger(id, s, profile, rng),
+        seedRandom(seed + ':chance'), new Map(state.chanceMemory),
+        seedRandom(seed + ':timing'), new Map(state.timeMemory),
     )
 }
 
 describe('3.5 社会关系：三代风味轨道', () => {
     test('风味事件都带 flavor 标记，分属轨道目录里的全部轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era 轨由目录派生
-        expect(flavored.length).toBe(54 + externalCatalog.length)
+        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era / risk 轨由目录派生
+        const riskEventCount = riskCatalog.reduce((n, d) => n + 1 + (d.outcomes?.length ?? 0), 0)
+        expect(flavored.length).toBe(54 + externalCatalog.length + riskEventCount)
         const tracks = new Set(flavored.map(e => e.flavor))
         expect([...tracks].sort()).toEqual([...FLAVOR_TRACK_IDS].sort())
         expect(flavored.filter(e => e.flavor === 'era').length).toBe(externalCatalog.length)
+        expect(flavored.filter(e => e.flavor === 'risk').length).toBe(riskEventCount)
         // 新红线：原版吸毒 / 癌症全部不跨轨，文本、数值、年龄权重、即死分支一字不动
         for (const id of [10217, 10220, 10221, 10222, 10803, 11305, 10290, 11306]) {
             expect(events.get(id)?.flavor).toBeUndefined()

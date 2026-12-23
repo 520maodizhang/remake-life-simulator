@@ -1,7 +1,7 @@
 /**
  * 风味 / 生活 / 外部轨道目录 —— 所有轨道参数的唯一真相源。
  *
- * 新增一条轨道（如未来的风险轨）只改两处相邻定义：
+ * 新增一条轨道只改两处相邻定义：
  *   1. event.types.ts 的 EventFlavorTrack 字面量联合（给 v-transform 生成 schema）
  *   2. 本文件的 flavorTracks 目录（缺项会编译报错，Record 覆盖全部轨道 ID）
  * 以下全部自动派生，不再散落手写清单：
@@ -28,6 +28,8 @@ export const flavorTracks: Readonly<Record<EventFlavorTrack, FlavorTrackDef>> = 
     health: { label: '健康', interval: 1 },
     // 3.9 外部事件轨道：时代与不可控环境，每 5 年抽一次（与 1/2/3/4 年轨全错开），只写既有账本
     era: { label: '时代', interval: 5 },
+    // 3.10 风险轨道：突发下行事件，每 7 年抽一次（7 与 2/3/4/5 互质，不与任何稀有轨同年叠加）
+    risk: { label: '风险', interval: 7 },
 }
 
 export const FLAVOR_TRACK_IDS: readonly EventFlavorTrack[] = Object.keys(

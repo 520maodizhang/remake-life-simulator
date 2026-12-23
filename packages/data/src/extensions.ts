@@ -20,6 +20,9 @@ import {
 import {
     externalEvents, externalEventWeights, externalAchievements,
 } from './external'
+import {
+    riskEvents, riskEventWeights, riskAchievements,
+} from './risk'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2760,6 +2763,8 @@ const flavoredEvents: Event[] = [
     ...careerSetbackEvents,
     // 3.9 外部事件轨道：时代 / 不可控环境事件由 external.ts 目录派生。
     ...externalEvents,
+    // 3.10 风险轨道：突发下行事件由 risk.ts 目录派生（含 branch group 结果子事件）。
+    ...riskEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3157,6 +3162,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     ...careerSetbackWeights,
     // 3.9 外部事件轨道权重：由 external.ts 目录派生。
     ...externalEventWeights,
+    // 3.10 风险轨道权重：由 risk.ts 目录派生。
+    ...riskEventWeights,
 ])
 
 /**
@@ -3171,6 +3178,8 @@ export const extendedAchievements: Achievement[] = [
     ...careerAchievements,
     // 3.9 外部事件轨道成就：由 external.ts 目录派生。
     ...externalAchievements,
+    // 3.10 风险轨道成就：由 risk.ts 目录派生。
+    ...riskAchievements,
     { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },

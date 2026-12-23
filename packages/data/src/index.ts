@@ -36,6 +36,11 @@ import {
     buildExternalEvents, buildExternalEventWeights, buildExternalAchievements,
     validateExternalEvents,
 } from './external'
+import {
+    riskCatalog, riskEvents, riskEventWeights, riskAchievements,
+    buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
+    validateRiskEvents,
+} from './risk'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -107,4 +112,7 @@ export {
     externalCatalog, externalEvents, externalEventWeights, externalAchievements,
     buildExternalEvents, buildExternalEventWeights, buildExternalAchievements,
     validateExternalEvents,
+    riskCatalog, riskEvents, riskEventWeights, riskAchievements,
+    buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
+    validateRiskEvents,
 }
