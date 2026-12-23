@@ -15,6 +15,7 @@ import { AchievementOpportunity, type Achievement } from './achievement.types'
 import {
     careerFallbackEvents, careerPromotionEvents,
     careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
+    careerAchievements,
 } from './career'
 
 /**
@@ -3152,13 +3153,15 @@ export const extendedEventWeights: Map<number, number> = new Map([
 ])
 
 /**
- * 扩展成就：ID 从 901 开始
+ * 扩展成就：ID 从 901 开始；3.7 第 5 层的职业成就由目录派生后追加在末尾。
  *
  * 成就原本没有扩展通道（data/index.ts 只合并了天赋与事件），
  * 这里补齐；合并同样必须在 data/index.ts 顶层完成，否则
  * core/achievement.ts 构建 OpportunityMap 时看不到它们。
  */
 export const extendedAchievements: Achievement[] = [
+    // 3.7 第 5 层：职业成就从 careerKinds 目录派生，新增职业只改目录一处。
+    ...careerAchievements,
     { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },

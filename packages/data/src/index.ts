@@ -25,6 +25,8 @@ import {
     careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
     buildCareerSetbackLedger, buildCareerSetbackEvents, buildCareerSetbackWeights,
     buildCareerSetbackSuppression, validateCareerSetbacks,
+    careerAchievements, careerGlobalAchievements, buildCareerAchievements,
+    buildCareerAchievementReuses, validateCareerAchievements,
 } from './career'
 
 for (const talent of extendedTalents) {
@@ -91,4 +93,6 @@ export {
     careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
     buildCareerSetbackLedger, buildCareerSetbackEvents, buildCareerSetbackWeights,
     buildCareerSetbackSuppression, validateCareerSetbacks,
+    careerAchievements, careerGlobalAchievements, buildCareerAchievements,
+    buildCareerAchievementReuses, validateCareerAchievements,
 }
