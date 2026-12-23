@@ -1,5 +1,5 @@
 import type { Event, EventFlavorTrack, RelationMemory } from '@remake/data'
-import { events, extendedEventWeights } from '@remake/data'
+import { events, extendedEventWeights, FLAVOR_TRACK_LIST } from '@remake/data'
 import type { TriggerResult } from './game'
 import { check as checkEvent } from './event'
 import type { GameState, ProfileState } from './state'
@@ -28,36 +28,25 @@ import { produce } from 'immer'
  * 只看时间维度，不看个人属性，守住"属性不碰运气"的世界法则。
  */
 
-/** 全部风味轨：每轨独立节奏，不再五轨同步每 3 年抽一次 */
-const TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling', 'cash', 'health']
-/**
- * 各轨的抽取间隔（年）。关系轨按联系频率：父母 3 年、兄弟姐妹 4 年；
- * 子女成长快，2 年一次；收支/健康是年度账本，每年一次——
- * 工资、体检、治疗费、治愈后的复查费本来就是按年发生的。
- */
-const TRACK_INTERVAL: Readonly<Record<EventFlavorTrack, number>> = {
-    parent: 3,
-    child: 2,
-    sibling: 4,
-    cash: 1,
-    health: 1,
-}
+/** 全部轨道与抽取间隔：一律从 FLAVOR_TRACK_LIST 目录派生，新增轨道只改目录一处 */
+const TRACKS: readonly EventFlavorTrack[] = FLAVOR_TRACK_LIST.map(t => t.id)
+const TRACK_INTERVAL: Readonly<Record<string, number>> = Object.fromEntries(
+    FLAVOR_TRACK_LIST.map(t => [t.id, t.interval]),
+)
 /** 治愈后每年复查费：相对治疗期（25~50 点）大减，但不是零 */
 const FOLLOWUP_FEE_PER_YEAR = 3
-/** 只有前三条是关系轨，参与联系/衰减；cash/health 是生活账本轨 */
-const RELATION_TRACKS: readonly EventFlavorTrack[] = ['parent', 'child', 'sibling']
+/** 关系轨 = 目录里声明了 relation 的轨道；生活轨 / 外部轨不参与联系衰减 */
+const RELATION_TRACKS: readonly EventFlavorTrack[] = FLAVOR_TRACK_LIST
+    .filter(t => t.relation !== undefined)
+    .map(t => t.id)
 const isRelationTrack = (t: EventFlavorTrack) => RELATION_TRACKS.includes(t)
-/** 每条关系轨道对应的 flag 键与亲情初值（生活轨无亲情值） */
-const TRACK_FLAG: Partial<Record<EventFlavorTrack, string>> = {
-    parent: 'F_REL_PARENT',
-    child: 'F_REL_CHILD',
-    sibling: 'F_REL_SIBLING',
-}
-const TRACK_INIT: Partial<Record<EventFlavorTrack, number>> = {
-    parent: 3,
-    child: 3,
-    sibling: 2,
-}
+/** 关系轨道对应的 flag 键与亲情初值（由目录派生，不手写第二份） */
+const TRACK_FLAG: Partial<Record<EventFlavorTrack, string>> = Object.fromEntries(
+    FLAVOR_TRACK_LIST.filter(t => t.relation).map(t => [t.id, t.relation!.flag]),
+)
+const TRACK_INIT: Partial<Record<EventFlavorTrack, number>> = Object.fromEntries(
+    FLAVOR_TRACK_LIST.filter(t => t.relation).map(t => [t.id, t.relation!.init]),
+)
 /** 账本兑现速率：F_CASH 每满 30 兑 1 MNY，F_HEALTH 每满 6 兑 −1 STR */
 const CASH_PER_MNY = 30
 // 原版 STR 中位只有 2~3，且 11220「心脏病」STR<2 即致死；
@@ -233,7 +222,7 @@ export function advanceRelations(
 
     for (const track of TRACKS) {
         // 每轨独立节奏：没到期的轨这年不抽，也不消耗任何随机流。
-        if (age % TRACK_INTERVAL[track] !== 0) continue
+        if (age % TRACK_INTERVAL[track]! !== 0) continue
         const candidates = flavorCandidates(track, next, profile)
         // 池子空 = 对象还没出生或已去世（生活轨则是当前没有可读的收支/健康风味）
         if (candidates.length === 0) continue
@@ -301,9 +290,7 @@ export function advanceRelations(
 }
 
 function trackLabel(track: EventFlavorTrack): string {
-    return {
-        parent: '父母', child: '子女', sibling: '兄弟姐妹', cash: '收支', health: '健康',
-    }[track]
+    return FLAVOR_TRACK_LIST.find(t => t.id === track)?.label ?? track
 }
 
 /**

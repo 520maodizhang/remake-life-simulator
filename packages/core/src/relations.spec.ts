@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { events, type Event } from '@remake/data'
+import { events, FLAVOR_TRACK_IDS, externalCatalog, type Event } from '@remake/data'
 import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger } from './event'
@@ -44,12 +44,13 @@ const runAt = (age: number, evts: number[], seed: string, money = 3) => {
 }
 
 describe('3.5 社会关系：三代风味轨道', () => {
-    test('风味事件都带 flavor 标记，分属五条轨道', () => {
+    test('风味事件都带 flavor 标记，分属轨道目录里的全部轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        // 三代 14 + cash 8 + health 25（含早发现链、男女癌种线、自创吸毒；原版 8 条全部撤回主线）
-        expect(flavored.length).toBe(54)
+        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era 轨由目录派生
+        expect(flavored.length).toBe(54 + externalCatalog.length)
         const tracks = new Set(flavored.map(e => e.flavor))
-        expect([...tracks].sort()).toEqual(['cash', 'child', 'health', 'parent', 'sibling'])
+        expect([...tracks].sort()).toEqual([...FLAVOR_TRACK_IDS].sort())
+        expect(flavored.filter(e => e.flavor === 'era').length).toBe(externalCatalog.length)
         // 新红线：原版吸毒 / 癌症全部不跨轨，文本、数值、年龄权重、即死分支一字不动
         for (const id of [10217, 10220, 10221, 10222, 10803, 11305, 10290, 11306]) {
             expect(events.get(id)?.flavor).toBeUndefined()
@@ -57,10 +58,11 @@ describe('3.5 社会关系：三代风味轨道', () => {
         expect(events.get(10217)?.event).toBe('被同学骗沾染毒品。')
     })
 
-    test('每 3 年才触发风味，非 3 倍年龄零产出', () => {
+    test('各轨按自己的间隔到期，10 岁不抽 parent / sibling 轨', () => {
         const r = runAt(10, [10009], 'flavor-interval')
-        expect(r.events).toHaveLength(0)
-        expect(r.notes).toHaveLength(0)
+        const flavors = new Set(r.events.map(id => events.get(id)!.flavor))
+        expect(flavors.has('parent')).toBe(false)
+        expect(flavors.has('sibling')).toBe(false)
     })
 
     test('风味一生只出现一次：怀抱哄睡触发后不再来第二遍', () => {

@@ -17,6 +17,9 @@ import {
     careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
     careerAchievements,
 } from './career'
+import {
+    externalEvents, externalEventWeights, externalAchievements,
+} from './external'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2755,6 +2758,8 @@ const flavoredEvents: Event[] = [
     ...careerPromotionEvents,
     // 第 4 层转型与跌落：自创概率入口由目录派生，原版跌落节点只挂账不生成事件。
     ...careerSetbackEvents,
+    // 3.9 外部事件轨道：时代 / 不可控环境事件由 external.ts 目录派生。
+    ...externalEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3150,6 +3155,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     [53890, 300],
     // 3.7 第 4 层：下行入口权重同样从职业目录派生，新增跌落节点只改目录一处。
     ...careerSetbackWeights,
+    // 3.9 外部事件轨道权重：由 external.ts 目录派生。
+    ...externalEventWeights,
 ])
 
 /**
@@ -3162,6 +3169,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
 export const extendedAchievements: Achievement[] = [
     // 3.7 第 5 层：职业成就从 careerKinds 目录派生，新增职业只改目录一处。
     ...careerAchievements,
+    // 3.9 外部事件轨道成就：由 external.ts 目录派生。
+    ...externalAchievements,
     { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
