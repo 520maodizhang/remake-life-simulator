@@ -1,6 +1,8 @@
 import { expect, test, describe } from 'bun:test'
 import events from '../dist/event'
-import { extendedEvents } from './extensions'
+import baseAchievements from '../dist/achievement'
+import { extendedEvents, extendedAchievements } from './extensions'
+import { AchievementGrade } from './achievement.types'
 import {
     careerKinds,
     careerLedger,
@@ -10,6 +12,8 @@ import {
     buildFallbackEvents,
     FALLBACK_ENTRY_EVENT,
     validateCareerSetbacks,
+    careerAchievements, careerGlobalAchievements,
+    buildCareerAchievements, buildCareerAchievementReuses, validateCareerAchievements,
     type CareerKind,
 } from './career'
 
@@ -163,5 +167,88 @@ describe('3.7 第 4 层 跌落目录自检（漏改 / 撞号 / 概率读属性�
             setbacks: [{ id: 59998, fromCareers: [1] as const, career: 0, cash: 0, health: 0, seniority: 'reset' as const }],
         }]
         expect(validateCareerSetbacks(kinds, eventIds).join(' ')).toContain('未包含所属档位 9')
+    })
+})
+
+describe('3.7 第 5 层 成就目录自检（三件套收口，新增成就只改目录一处）', () => {
+    // 不依赖模块加载顺序：dist 的成就 Map 在全量测试时可能已被 data/index.ts
+    // 合并进扩展成就，这里显式剔除扩展 ID，拿回纯原版表。
+    const allExtIds = new Set(extendedAchievements.map(a => a.id))
+    const baseOnly = new Map([...baseAchievements].filter(([id]) => !allExtIds.has(id)))
+    const careerIds = new Set(careerAchievements.map(a => a.id))
+    const otherExt = extendedAchievements.filter(a => !careerIds.has(a.id))
+    const eventById = new Map<number, { event: string }>([
+        ...events.entries(),
+        ...extendedEvents.map(e => [e.id, e] as const),
+    ])
+    const check = (kinds: readonly CareerKind[], globals = careerGlobalAchievements) =>
+        validateCareerAchievements(kinds, globals, baseOnly, otherExt, eventById)
+
+    test('当前目录合法：自创 24 条 / 复用 4 条，自检零问题', () => {
+        expect(check(careerKinds)).toEqual([])
+        expect(careerAchievements.length).toBe(24)
+        expect(buildCareerAchievementReuses(careerKinds).map(r => r.reuse).sort((a, b) => a - b))
+            .toEqual([169, 204, 206, 982])
+    })
+
+    test('复用原版成就做载体：不为已覆盖节点重复自创', () => {
+        for (const id of [169, 204, 206, 982]) {
+            expect(careerIds.has(id)).toBe(false)
+        }
+        expect(baseAchievements.get(204)!.condition).toContain('11127')
+        expect(baseAchievements.get(206)!.condition).toContain('11172')
+        expect(baseAchievements.get(169)!.condition).toContain('10473')
+        expect(otherExt.find(a => a.id === 982)!.condition).toContain('53511')
+    })
+
+    test('撞号 / 重名被拦', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            achievements: [
+                { id: 1077, name: '打卡', description: '另一句话', grade: AchievementGrade.White, condition: 'EVT?[11123]', forEvents: [11123] },
+            ],
+        }]
+        const issues = check(kinds).join(' ')
+        expect(issues).toContain('撞号')
+        expect(issues).toContain('重名')
+    })
+
+    test('条件读个人属性被拦，照抄事件原文被拦', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            achievements: [
+                { id: 59990, name: '测试甲', description: '另一句话', grade: AchievementGrade.White, condition: 'INT>=8', forEvents: [11123] },
+                { id: 59991, name: '测试乙', description: eventById.get(11123)!.event, grade: AchievementGrade.White, condition: 'EVT?[11123]', forEvents: [11123] },
+            ],
+        }]
+        const issues = check(kinds).join(' ')
+        expect(issues).toContain('读了个人属性')
+        expect(issues).toContain('照抄了事件')
+    })
+
+    test('复用成就不存在 / 条件未覆盖节点被拦', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            achievements: [{ reuse: 59999, forEvents: [11123] }],
+        }]
+        expect(check(kinds)).toContain('复用成就 59999 不存在')
+        const bad = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            achievements: [{ reuse: 204, forEvents: [11172] }],
+        }]
+        expect(check(bad).join(' ')).toContain('条件未覆盖节点 11172')
+    })
+
+    test('可扩展性：往目录加一个新职业成就，派生自动跟上', () => {
+        const kinds = [...careerKinds, {
+            id: 9, name: '测试', entryEvents: [11123],
+            achievements: [
+                { id: 59992, name: '新证据', description: '一句话', grade: AchievementGrade.Blue, condition: 'EVT?[11123]', forEvents: [11123] },
+            ],
+        }]
+        expect(check(kinds)).toEqual([])
+        const built = buildCareerAchievements(kinds)
+        expect(built.some(a => a.id === 59992 && a.name === '新证据')).toBe(true)
+        expect(built.length).toBe(careerAchievements.length + 1)
     })
 })

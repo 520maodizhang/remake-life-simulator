@@ -15,7 +15,8 @@
  *   - 兼容底线：同种子老局的账本完全一致——派生产物与改造前逐字段对齐。
  */
 import type { CareerLedgerEntry, Event, EventGrade } from './event.types'
-import { hasPersonalAttribute } from '../../condition/index'
+import { AchievementOpportunity, type Achievement, type AchievementGrade } from './achievement.types'
+import { hasPersonalAttribute, validate as validateCondition } from '../../condition/index'
 
 /**
  * 第 3 层阶段晋升：一级阶梯。
@@ -97,6 +98,38 @@ export type CareerSetback = {
     readonly note?: string
 }
 
+/**
+ * 第 5 层「成就 / 图鉴」：走到哪一步的证据。
+ *
+ * 三件套收口原则：天赋（钥匙）+ 事件（经历）+ 成就（证据）。
+ * 优先复用原版 / 既有成就做载体（reuse），只有原版没覆盖的节点才自创；
+ * 文案按原版语感写短名 + 简短结果描述，严禁照抄事件原句。
+ * 成就条件只认 EVT / F_ / AGE / TMS 等经历与账本维度，不读个人属性。
+ */
+export type CareerAchievementReuse = {
+    /** 已有成就 ID（原版或既有的扩展成就），本层不新增成就 */
+    readonly reuse: number
+    /** 该成就覆盖的职业节点，仅供自检与台账核对 */
+    readonly forEvents: readonly number[]
+    readonly note?: string
+}
+
+export type CareerAchievementNew = {
+    /** 自创成就 ID，全表唯一且不与既有成就撞号 */
+    readonly id: number
+    readonly name: string
+    readonly description: string
+    readonly grade: AchievementGrade
+    /** 触发条件：只允许 EVT / F_ / AGE / TMS 等，不读个人属性 */
+    readonly condition: string
+    readonly hide?: boolean
+    /** 该成就对应的职业节点，供自检核对文案不照抄 */
+    readonly forEvents: readonly number[]
+    readonly note?: string
+}
+
+export type CareerAchievement = CareerAchievementReuse | CareerAchievementNew
+
 /** 一个职业在目录里的完整定义 */
 export type CareerKind = {
     /** 身份档号，写进 F_CAREER；全表唯一 */
@@ -118,6 +151,11 @@ export type CareerKind = {
      * 与 promotion 一样登记在目录一处，账本表 / 事件 / 权重 / 叙事互斥全部派生。
      */
     readonly setbacks?: readonly CareerSetback[]
+    /**
+     * 第 5 层成就（可选）：本档入口 / 晋升 / 跌落节点对应的成就，
+     * 复用已有成就或自创都登记在这里，与职业本身同处一处。
+     */
+    readonly achievements?: readonly CareerAchievement[]
     /** 兜底分配（可选）：只有参与兜底的职业才写 */
     readonly fallback?: CareerFallback
 }
@@ -155,6 +193,11 @@ export const careerKinds: readonly CareerKind[] = [
                 note: '中年危机：不换档，只掉资历、掏空积蓄、留下健康债。',
             },
         ],
+        achievements: [
+            { id: 1077, name: '打卡', description: '工牌挂上了，日子开始按周过', grade: 0, condition: 'EVT?[11123]', forEvents: [11123] },
+            { id: 1083, name: '带人', description: '新人喊你师父', grade: 1, condition: 'EVT?[53894]', forEvents: [53894] },
+            { id: 1084, name: '拍板', description: '会议室里等你点头', grade: 2, condition: 'EVT?[53895]', forEvents: [53895] },
+        ],
         fallback: {
             priority: 30,
             condition: 'AGE>-999', // 恒真兜底：排在最后，前面都没命中才落到这里
@@ -188,6 +231,13 @@ export const careerKinds: readonly CareerKind[] = [
                 note: '二次暴雷：接过原版创业失败才可能登门，概率固定 15%，不读属性。',
             },
         ],
+        achievements: [
+            { id: 1078, name: '自己干', description: '招牌是你自己挑的字', grade: 1, condition: 'EVT?[11124]', forEvents: [11124] },
+            { id: 1085, name: '第一个人', description: '工资表上多了个名字', grade: 1, condition: 'EVT?[53896]', forEvents: [53896] },
+            { id: 1086, name: '不上手', description: '你只管看报表了', grade: 2, condition: 'EVT?[53897]', forEvents: [53897] },
+            { id: 1097, name: '没人劝了', description: '第二次倒下，安静得多', grade: 2, condition: 'EVT?[53908]', forEvents: [53908] },
+            { reuse: 206, forEvents: [11172], note: '原版「从头再来」已覆盖创业失败，不重复自创。' },
+        ],
         fallback: {
             priority: 20,
             condition: 'MNY>=7',
@@ -212,6 +262,12 @@ export const careerKinds: readonly CareerKind[] = [
                 note: '1116 线已有「开除党籍→判刑→出狱→找工作」收尾，这里只挂账：身份与资历清零、家底与身体买单，不重复造跌落节点。',
             },
         ],
+        achievements: [
+            { id: 1087, name: '独当一面', description: '材料最后都过你的手', grade: 1, condition: 'EVT?[53898]', forEvents: [53898] },
+            { id: 1088, name: '半级', description: '调令上换了行字', grade: 2, condition: 'EVT?[53899]', forEvents: [53899] },
+            { reuse: 204, forEvents: [11127], note: '原版「为公」已覆盖考上公务员。' },
+            { reuse: 982, forEvents: [53511], note: '既有扩展「除名」已覆盖开除党籍。' },
+        ],
     },
     {
         id: 4,
@@ -233,6 +289,12 @@ export const careerKinds: readonly CareerKind[] = [
                 note: '课题组解散：40 岁后才登门，概率固定 12%，只认年龄与账本。',
             },
         ],
+        achievements: [
+            { id: 1079, name: '进组', description: '工位在实验室最里头', grade: 1, condition: 'EVT?[11155]', forEvents: [11155] },
+            { id: 1089, name: '第二作者', description: '名字排在了导师后面', grade: 1, condition: 'EVT?[53900]', forEvents: [53900] },
+            { id: 1090, name: '带学生', description: '有人开始等你改论文', grade: 2, condition: 'EVT?[53901]', forEvents: [53901] },
+            { id: 1098, name: '撤组', description: '项目砍掉，钥匙也收走了', grade: 1, condition: 'EVT?[53909]', forEvents: [53909] },
+        ],
         fallback: {
             priority: 10,
             condition: 'INT>=7', // INT 优先于 MNY：高智力高家境者进科研
@@ -248,6 +310,11 @@ export const careerKinds: readonly CareerKind[] = [
         promotion: [
             { seniority: 2, ability: 'INT>=7', resultEvent: 53902, resultText: '你带上了几个人，工位挪进了里间。', resultGrade: 1, cash: 25, health: 12 },
             { seniority: 3, ability: 'CHR>=7', resultEvent: 53903, resultText: '年会上你被点名，升了一级。', resultGrade: 2, cash: 35, health: 15 },
+        ],
+        achievements: [
+            { id: 1080, name: '大厂', description: '工牌刷开了旋转门', grade: 1, condition: 'EVT?[10737]', forEvents: [10737] },
+            { id: 1091, name: '里间', description: '工位挪进了有窗的屋', grade: 1, condition: 'EVT?[53902]', forEvents: [53902] },
+            { id: 1092, name: '点名', description: '会议室换了，座位也换了', grade: 2, condition: 'EVT?[53903]', forEvents: [53903] },
         ],
     },
     {
@@ -265,6 +332,12 @@ export const careerKinds: readonly CareerKind[] = [
                 career: 0, cash: -15, health: 3, seniority: 'reset',
                 note: '原版「工厂倒闭了，厂长带着小姨子跑了 / 你失业了」——只挂账：丢档、清空资历、付一点现金与健康债。',
             },
+        ],
+        achievements: [
+            { id: 1081, name: '进厂', description: '换上工装，上了夜班', grade: 0, condition: 'EVT?[10468]', forEvents: [10468] },
+            { id: 1093, name: '带班', description: '线上的人听你安排', grade: 1, condition: 'EVT?[53904]', forEvents: [53904] },
+            { id: 1094, name: '管产线', description: '线上出了问题都找你', grade: 2, condition: 'EVT?[53905]', forEvents: [53905] },
+            { reuse: 169, forEvents: [10473], note: '原版「江南皮革厂」已覆盖工厂倒闭。' },
         ],
     },
 ]
@@ -550,6 +623,143 @@ export function validateCareerSetbacks(
                 issues.push(`跌落入口 ${s.id} 概率非法：${s.chance ?? '未填'}`)
             if (s.weight === undefined || s.weight <= 0)
                 issues.push(`跌落入口 ${s.id} 权重非法：${s.weight ?? '未填'}`)
+        }
+    }
+    return issues
+}
+
+/* ------------------------------------------------------------------ *
+ * 第 5 层：成就 / 图鉴（三件套收口）
+ *
+ * 每条职业成就都登记在目录一处（档位内 + 跨档通用表），下游派生：
+ *   - careerAchievements      ：自创成就（进 extendedAchievements → 图鉴）
+ *   - careerAchievementReuses ：复用既有成就的登记（供自检与台账）
+ *
+ * 只产出成就，不写 flags、不掷骰、不改事件池——兼容底线的事件与账本
+ * 哈希与第 4 层逐字节一致。
+ * ------------------------------------------------------------------ */
+
+/** 跨档 / 生涯通用成就：不属于单一职业档位 */
+export const careerGlobalAchievements: readonly CareerAchievement[] = [
+    { id: 1082, name: '将就', description: '也算有了个去处', grade: 0, condition: 'EVT?[53890]', forEvents: [53890] },
+    { id: 1095, name: '名单', description: '工位清空只用了半小时', grade: 1, condition: 'EVT?[53906]', forEvents: [53906], note: '被裁：打工人 / 名企共用，故登记在通用表。' },
+    { id: 1096, name: '忽然', description: '那年你停下来算了一笔账', grade: 1, condition: 'EVT?[53907]', forEvents: [53907], note: '中年危机不换档，全档通用。' },
+    { id: 1099, name: '老资历', description: '这一行，没人比你更久', grade: 2, condition: 'F_SENIORITY>=4', forEvents: [], note: '生涯里程碑：资历攒到 4（200 局实测 F_SENIORITY 上限为 4）。' },
+    { id: 1100, name: '又坐稳了', description: '换了个地方，还是撑了下来', grade: 2, condition: 'EVT?[53906,53908,53909,10473,11172]&F_SENIORITY>=1', forEvents: [53906, 53908, 53909, 10473, 11172], note: '跌落之后又重新落了脚，才算真正站起来。' },
+]
+
+/** 把目录里的成就条目摊平（含跨档通用表） */
+function allCareerAchievements(
+    kinds: readonly CareerKind[],
+    globalAchievements: readonly CareerAchievement[],
+): readonly CareerAchievement[] {
+    return [...kinds.flatMap(k => k.achievements ?? []), ...globalAchievements]
+}
+
+/** 从目录派生自创成就（进 extendedAchievements，由 data/index.ts 合并进图鉴） */
+export function buildCareerAchievements(
+    kinds: readonly CareerKind[],
+    globalAchievements: readonly CareerAchievement[] = careerGlobalAchievements,
+): readonly Achievement[] {
+    const out: Achievement[] = []
+    for (const a of allCareerAchievements(kinds, globalAchievements)) {
+        if ('reuse' in a) continue
+        out.push({
+            id: a.id,
+            name: a.name,
+            description: a.description,
+            grade: a.grade,
+            condition: a.condition,
+            hide: a.hide ?? false,
+            opportunity: AchievementOpportunity.Trajectory,
+        })
+    }
+    return out
+}
+
+/** 从目录派生复用登记（不产生新成就，只作真相源与自检依据） */
+export function buildCareerAchievementReuses(
+    kinds: readonly CareerKind[],
+    globalAchievements: readonly CareerAchievement[] = careerGlobalAchievements,
+): readonly CareerAchievementReuse[] {
+    return allCareerAchievements(kinds, globalAchievements)
+        .filter((a): a is CareerAchievementReuse => 'reuse' in a)
+}
+
+/** 引擎实际消费的职业自创成就 */
+export const careerAchievements = buildCareerAchievements(careerKinds)
+
+/** 抽取条件串里 EVT?[...] 引用的事件 ID（用于自检证据节点是否存在） */
+function referencedEvtIds(condition: string): number[] {
+    const ids: number[] = []
+    for (const m of condition.matchAll(/EVT\?\[([0-9,]+)\]/g)) {
+        for (const part of m[1]!.split(',')) ids.push(Number(part))
+    }
+    return ids
+}
+
+/**
+ * 目录自检：撞号 / 重名 / 条件读属性 / 照抄事件原句 / 复用成就不存在一律报错。
+ * 传入的 knownAchievements 为原版成就表，otherExtendedAchievements 为非职业扩展成就，
+ * 保证「新增职业成就只改目录一处、漏改就会在测试期炸」。
+ */
+export function validateCareerAchievements(
+    kinds: readonly CareerKind[],
+    globalAchievements: readonly CareerAchievement[],
+    knownAchievements: ReadonlyMap<number, { name: string; description: string; condition: string }>,
+    otherExtendedAchievements: readonly Achievement[],
+    eventById: ReadonlyMap<number, { event: string }>,
+): string[] {
+    const issues: string[] = []
+    const usedIds = new Set<number>([
+        ...knownAchievements.keys(),
+        ...otherExtendedAchievements.map(a => a.id),
+    ])
+    const usedNames = new Set<string>([
+        ...[...knownAchievements.values()].map(a => a.name),
+        ...otherExtendedAchievements.map(a => a.name),
+    ])
+    const seenIds = new Set<number>()
+    const seenNames = new Set<string>()
+
+    for (const a of allCareerAchievements(kinds, globalAchievements)) {
+        if ('reuse' in a) {
+            const existing =
+                knownAchievements.get(a.reuse) ??
+                otherExtendedAchievements.find(x => x.id === a.reuse)
+            if (!existing) {
+                issues.push(`复用成就 ${a.reuse} 不存在`)
+                continue
+            }
+            const refs = new Set(referencedEvtIds(existing.condition))
+            for (const eid of a.forEvents) {
+                if (!refs.has(eid))
+                    issues.push(`复用成就 ${a.reuse} 的条件未覆盖节点 ${eid}`)
+            }
+            continue
+        }
+        if (usedIds.has(a.id) || seenIds.has(a.id))
+            issues.push(`职业成就 ${a.id} 撞号`)
+        seenIds.add(a.id)
+        if (usedNames.has(a.name) || seenNames.has(a.name))
+            issues.push(`职业成就 ${a.id} 重名：${a.name}`)
+        seenNames.add(a.name)
+        if (validateCondition(a.condition).length)
+            issues.push(`职业成就 ${a.id} 条件语法非法：${a.condition}`)
+        if (hasPersonalAttribute(a.condition))
+            issues.push(`职业成就 ${a.id} 条件读了个人属性：${a.condition}`)
+        for (const eid of referencedEvtIds(a.condition)) {
+            if (!eventById.has(eid))
+                issues.push(`职业成就 ${a.id} 引用了不存在的事件 ${eid}`)
+        }
+        for (const eid of a.forEvents) {
+            const ev = eventById.get(eid)
+            if (!ev) {
+                issues.push(`职业成就 ${a.id} 的证据节点 ${eid} 不存在`)
+                continue
+            }
+            if (a.description === ev.event)
+                issues.push(`职业成就 ${a.id} 描述照抄了事件 ${eid} 原文`)
         }
     }
     return issues
