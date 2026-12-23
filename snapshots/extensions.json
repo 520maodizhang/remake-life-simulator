@@ -4857,6 +4857,368 @@
       "include": "AGE>=40&F_CAREER=4&F_SENIORITY>=1",
       "exclude": "EVT?[53909]",
       "chance": 12
+    },
+    {
+      "id": 53910,
+      "event": "老家那边传来了拆迁的消息。",
+      "grade": 1,
+      "flavor": "era",
+      "include": "AGE>=6&AGE<=22",
+      "exclude": "EVT?[53910]",
+      "chance": 14,
+      "effect": {
+        "flags": {
+          "F_CASH": 60
+        }
+      }
+    },
+    {
+      "id": 53911,
+      "event": "东西忽然贵了一截，工资却没动。",
+      "grade": 0,
+      "flavor": "era",
+      "include": "AGE>=18&AGE<=45",
+      "exclude": "EVT?[53911]",
+      "chance": 16,
+      "effect": {
+        "flags": {
+          "F_CASH": -25
+        }
+      }
+    },
+    {
+      "id": 53912,
+      "event": "你所在的行业一下子热了起来。",
+      "grade": 1,
+      "flavor": "era",
+      "include": "AGE>=22&AGE<=38",
+      "exclude": "EVT?[53912]",
+      "chance": 15,
+      "effect": {
+        "flags": {
+          "F_CASH": 45,
+          "F_HEALTH": 6
+        }
+      }
+    },
+    {
+      "id": 53913,
+      "event": "行业缩编，办公室空了一半。",
+      "grade": 1,
+      "flavor": "era",
+      "include": "AGE>=26&AGE<=48",
+      "exclude": "EVT?[53913]",
+      "chance": 14,
+      "effect": {
+        "flags": {
+          "F_CASH": -35,
+          "F_HEALTH": 4
+        }
+      }
+    },
+    {
+      "id": 53914,
+      "event": "老家通了高铁，回家只要半天。",
+      "grade": 0,
+      "flavor": "era",
+      "include": "AGE>=12&AGE<=35",
+      "exclude": "EVT?[53914]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": 20
+        }
+      }
+    },
+    {
+      "id": 53915,
+      "event": "房价翻了一倍，看房的人却更多了。",
+      "grade": 1,
+      "flavor": "era",
+      "include": "AGE>=25&AGE<=45",
+      "exclude": "EVT?[53915]",
+      "chance": 14,
+      "effect": {
+        "flags": {
+          "F_CASH": -50
+        }
+      }
+    },
+    {
+      "id": 53916,
+      "event": "手续简化了，门槛低了不少。",
+      "grade": 0,
+      "flavor": "era",
+      "include": "AGE>=30&AGE<=55",
+      "exclude": "EVT?[53916]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": 30
+        }
+      }
+    },
+    {
+      "id": 53917,
+      "event": "医院添了新设备，排队短了些。",
+      "grade": 0,
+      "flavor": "era",
+      "include": "AGE>=40&AGE<=70",
+      "exclude": "EVT?[53917]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_HEALTH": -8
+        }
+      }
+    },
+    {
+      "id": 53918,
+      "event": "停工了小半个月，工资照旧扣。",
+      "grade": 0,
+      "flavor": "era",
+      "include": "AGE>=20&AGE<=55",
+      "exclude": "EVT?[53918]",
+      "chance": 13,
+      "effect": {
+        "flags": {
+          "F_CASH": -30
+        }
+      }
+    },
+    {
+      "id": 53919,
+      "event": "时代翻过一页，你也没再赶那趟车。",
+      "grade": 1,
+      "flavor": "era",
+      "include": "AGE>=60",
+      "exclude": "EVT?[53919]",
+      "chance": 14,
+      "effect": {
+        "flags": {
+          "F_CASH": 15,
+          "F_HEALTH": -6
+        }
+      }
+    },
+    {
+      "id": 53920,
+      "event": "一通电话催着你立刻转账，号码从没见过。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=18&AGE<=75",
+      "exclude": "EVT?[53920]",
+      "chance": 13,
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53930,
+          "chance": 35,
+          "group": "riskOutcome53920",
+          "chanceLabel": "你照着对方给的账号转了钱，之后再没人接。"
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 53931,
+          "chance": 65,
+          "group": "riskOutcome53920",
+          "chanceLabel": "你去银行柜台问了一句，把电话挂了。"
+        }
+      ]
+    },
+    {
+      "id": 53930,
+      "event": "你照着对方给的账号转了钱，之后再没人接。",
+      "grade": 1,
+      "flavor": "risk",
+      "NoRandom": true,
+      "include": "EVT?[53920]",
+      "exclude": "EVT?[53930]",
+      "effect": {
+        "flags": {
+          "F_CASH": -60
+        }
+      }
+    },
+    {
+      "id": 53931,
+      "event": "你去银行柜台问了一句，把电话挂了。",
+      "grade": 0,
+      "flavor": "risk",
+      "NoRandom": true,
+      "include": "EVT?[53920]",
+      "exclude": "EVT?[53931]"
+    },
+    {
+      "id": 53921,
+      "event": "一纸传票寄到了家里。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=25&AGE<=65",
+      "exclude": "EVT?[53921]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": -30,
+          "F_HEALTH": 2
+        }
+      }
+    },
+    {
+      "id": 53922,
+      "event": "朋友拉你进了一个稳赚的项目。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=28&AGE<=60",
+      "exclude": "EVT?[53922]",
+      "chance": 14,
+      "branch": [
+        {
+          "condition": "AGE>=0",
+          "event": 53932,
+          "chance": 45,
+          "group": "riskOutcome53922",
+          "chanceLabel": "平台关了，账户里的数字再也点不开。"
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 53933,
+          "chance": 55,
+          "group": "riskOutcome53922",
+          "chanceLabel": "你提早撤了出来，只当交了一笔学费。"
+        }
+      ]
+    },
+    {
+      "id": 53932,
+      "event": "平台关了，账户里的数字再也点不开。",
+      "grade": 2,
+      "flavor": "risk",
+      "NoRandom": true,
+      "include": "EVT?[53922]",
+      "exclude": "EVT?[53932]",
+      "effect": {
+        "flags": {
+          "F_CASH": -80,
+          "F_HEALTH": 2
+        }
+      }
+    },
+    {
+      "id": 53933,
+      "event": "你提早撤了出来，只当交了一笔学费。",
+      "grade": 0,
+      "flavor": "risk",
+      "NoRandom": true,
+      "include": "EVT?[53922]",
+      "exclude": "EVT?[53933]",
+      "effect": {
+        "flags": {
+          "F_CASH": -15
+        }
+      }
+    },
+    {
+      "id": 53923,
+      "event": "路口一声急刹，你被撞倒在斑马线上。",
+      "grade": 2,
+      "flavor": "risk",
+      "include": "AGE>=16&AGE<=75",
+      "exclude": "EVT?[53923]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": -20,
+          "F_HEALTH": 5
+        }
+      }
+    },
+    {
+      "id": 53924,
+      "event": "替人签了担保，到了还款日才想起自己按过手印。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=24&AGE<=58",
+      "exclude": "EVT?[53924]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": -50
+        }
+      }
+    },
+    {
+      "id": 53925,
+      "event": "合同里夹了一行小字，签字时谁都没留意。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=22&AGE<=55",
+      "exclude": "EVT?[53925]",
+      "chance": 13,
+      "effect": {
+        "flags": {
+          "F_CASH": -35,
+          "F_HEALTH": 2
+        }
+      }
+    },
+    {
+      "id": 53926,
+      "event": "买来的东西没用几天就坏了，店家翻脸不认。",
+      "grade": 0,
+      "flavor": "risk",
+      "include": "AGE>=20&AGE<=65",
+      "exclude": "EVT?[53926]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": -18
+        }
+      }
+    },
+    {
+      "id": 53927,
+      "event": "家门虚掩着，抽屉里的东西少了一样。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=18&AGE<=80",
+      "exclude": "EVT?[53927]",
+      "chance": 12,
+      "effect": {
+        "flags": {
+          "F_CASH": -25,
+          "F_HEALTH": 1
+        }
+      }
+    },
+    {
+      "id": 53928,
+      "event": "一段断章取义的截图在本地群里传开了。",
+      "grade": 0,
+      "flavor": "risk",
+      "include": "AGE>=18&AGE<=55",
+      "exclude": "EVT?[53928]",
+      "chance": 11,
+      "effect": {
+        "flags": {
+          "F_HEALTH": 3
+        }
+      }
+    },
+    {
+      "id": 53929,
+      "event": "干了大半年，工钱到了年底还没结清。",
+      "grade": 1,
+      "flavor": "risk",
+      "include": "AGE>=20&AGE<=60",
+      "exclude": "EVT?[53929]",
+      "chance": 13,
+      "effect": {
+        "flags": {
+          "F_CASH": -40,
+          "F_HEALTH": 1
+        }
+      }
     }
   ]
 }

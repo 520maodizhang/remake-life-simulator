@@ -77,13 +77,14 @@ export type EventTimingSpan = number | readonly [number, number]
  * - cash：收支轨（挣钱 / 负债），F_CASH 账本每满 30 兑 1 点 MNY。
  * - health：健康轨（熬夜 / 996 / 吸毒 / 癌症），F_HEALTH 账本每满 6 兑 −1 STR。
  * - era：外部事件轨道（时代与不可控环境），按自己的节奏抽，只写既有账本。
+ * - risk：风险轨道（诈骗 / 官司 / 事故 / 投资暴雷等突发下行），按自己的节奏抽，只写既有账本。
  * 填了 flavor 的事件不进主线池，由对应轨道按 interval 各抽一条、一生一次。
  *
  * 注意：这里只保留字面量联合给 v-transform 生成 schema；
  * 轨道的间隔 / 标签 / 亲情账本全部登记在 tracks.ts 的唯一目录里，
  * 两边由 satisfies + 自检双向锁定，漏改会报错（守 0.0b 可扩展性红线）。
  */
-export type EventFlavorTrack = 'parent' | 'child' | 'sibling' | 'cash' | 'health' | 'era'
+export type EventFlavorTrack = 'parent' | 'child' | 'sibling' | 'cash' | 'health' | 'era' | 'risk'
 
 /**
  * 3.5 关系演化账本：每条关系轨道记上次"联系类"事件的年龄。
@@ -309,7 +310,7 @@ export const transformers = {
     cooldown: (val: any) => timingSpan('cooldown', val),
     flavor: (val: any) => {
         if (val === undefined || val === null || val === '') return
-        if (val !== 'parent' && val !== 'child' && val !== 'sibling' && val !== 'cash' && val !== 'health' && val !== 'era')
+        if (val !== 'parent' && val !== 'child' && val !== 'sibling' && val !== 'cash' && val !== 'health' && val !== 'era' && val !== 'risk')
             throw new Error(`Invalid flavor track: ${val}`)
         return val
     },
