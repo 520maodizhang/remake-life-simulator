@@ -28,6 +28,14 @@ import {
     careerAchievements, careerGlobalAchievements, buildCareerAchievements,
     buildCareerAchievementReuses, validateCareerAchievements,
 } from './career'
+import {
+    flavorTracks, FLAVOR_TRACK_IDS, FLAVOR_TRACK_LIST, validateFlavorTracks,
+} from './tracks'
+import {
+    externalCatalog, externalEvents, externalEventWeights, externalAchievements,
+    buildExternalEvents, buildExternalEventWeights, buildExternalAchievements,
+    validateExternalEvents,
+} from './external'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -95,4 +103,8 @@ export {
     buildCareerSetbackSuppression, validateCareerSetbacks,
     careerAchievements, careerGlobalAchievements, buildCareerAchievements,
     buildCareerAchievementReuses, validateCareerAchievements,
+    flavorTracks, FLAVOR_TRACK_IDS, FLAVOR_TRACK_LIST, validateFlavorTracks,
+    externalCatalog, externalEvents, externalEventWeights, externalAchievements,
+    buildExternalEvents, buildExternalEventWeights, buildExternalAchievements,
+    validateExternalEvents,
 }
