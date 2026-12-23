@@ -1,7 +1,7 @@
 import { expect, test, describe } from 'bun:test'
 import events from '../dist/event'
 import achievementMap from '../dist/achievement'
-import { extendedEvents } from './extensions'
+import { extendedEvents, extendedAchievements } from './extensions'
 import {
     externalCatalog, externalEvents, externalEventWeights, externalAchievements,
     buildExternalEvents, buildExternalEventWeights, buildExternalAchievements,
@@ -91,11 +91,21 @@ describe('外部事件目录', () => {
         expect(copy.join(' ')).toContain('照抄事件原文')
     })
 
-    test('全部外部事件与成就未与原版 ID 冲突', () => {
+    test('全部外部事件与成就未与原版 ID 冲突，且已并入事件库', () => {
+        // 不依赖 data/index.ts 的顶层合并副作用：显式合并原版与扩展两份数据源，
+        // 否则 CI 下测试文件单独加载时 dist Map 还未被扩展填充（第 4/5 层同类坑）。
+        const eventIds = new Set<number>([
+            ...events.keys(),
+            ...extendedEvents.map(e => e.id),
+        ])
+        const achievementIds = new Set<number>([
+            ...achievementMap.keys(),
+            ...extendedAchievements.map(a => a.id),
+        ])
         for (const d of externalCatalog) {
-            expect(events.has(d.id)).toBe(true)
-            expect(events.get(d.id)?.event).toBe(d.text)
-            expect(achievementMap.has(d.achievement.id)).toBe(true)
+            expect(eventIds.has(d.id)).toBe(true)
+            expect(extendedEvents.find(e => e.id === d.id)?.event).toBe(d.text)
+            expect(achievementIds.has(d.achievement.id)).toBe(true)
         }
     })
 })
