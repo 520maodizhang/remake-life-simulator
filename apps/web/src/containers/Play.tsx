@@ -1,10 +1,11 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useMemo } from 'react'
 import { useLayoutEffect, useEffect } from 'react'
 import { useNext, useGotoSummary, type Log } from '@remake/hooks'
 import { useJudge } from '@/hooks/judge'
 import { achievements, events, talents } from '@remake/data'
 import { properties } from '@remake/data/etc/display'
-import { AutoInterval } from '@/config'
+import { AutoInterval, RevealInterval } from '@/config'
+import { advanceReveal, hasPendingLines } from '@/hooks/reveal'
 import { format } from '@remake/vitex'
 import { toastAchvs } from '@/toast/Achv'
 import './Play.css'
@@ -18,9 +19,10 @@ interface LogLine {
     name?: string
     description?: string
     text?: string
+    achievementId?: number
 }
 
-function buildLines(log: Log, index: number): LogLine[] {
+export function buildLines(log: Log, index: number): LogLine[] {
     const lines: LogLine[] = []
     for (const id of log.talents) {
         const t = talents.get(id)!
@@ -51,16 +53,18 @@ function buildLines(log: Log, index: number): LogLine[] {
             tag: '成就',
             name: a.name,
             description: a.description,
+            achievementId: id,
         })
     }
     return lines
 }
 
-function Log({ log, index }: { log: Log; index: number }) {
+export function LogView({ log, index, shown }: { log: Log; index: number; shown?: number }) {
     const lines = buildLines(log, index)
+    const visible = shown === undefined ? lines : lines.slice(0, shown)
     return (
         <>
-            {lines.map((line, i) => (
+            {visible.map((line, i) => (
                 <li className={`log grade-${line.grade}`} key={`${index}-${i}`}>
                     <span className="age font-mono">
                         {i === 0 ? `${log.age}岁` : ''}
@@ -140,34 +144,70 @@ function Properties() {
 export function Play() {
     const [{ logs, ended }, next] = useNext()
     const [auto, setAuto] = useState(false)
+    const [shown, setShown] = useState(0)
     const logRef = useRef<HTMLUListElement>(null)
     const autoRef = useRef(0)
     const processRef = useRef(false)
+    const toastSeen = useRef(new Set<string>())
     const gotoSummary = useGotoSummary()
+    const lastIndex = logs.length - 1
+    const lastLines = useMemo(
+        () => (lastIndex < 0 ? [] : buildLines(logs[lastIndex]!, lastIndex)),
+        [logs, lastIndex],
+    )
+    const lines = lastLines.length
+    const pending = hasPendingLines({ shown, lines })
     const handleNext = useCallback(() => {
-        if (ended) return
         if (processRef.current) return
+        const act = advanceReveal({ shown, lines, ended })
+        if (act.kind === 'idle') return
         processRef.current = true
-        const achievements = next()
-        toastAchvs(achievements)
+        if (act.kind === 'reveal') setShown(act.shown)
+        else {
+            // 新的一年立刻放第一行，其余行按间隔逐条出现
+            next()
+            setShown(1)
+        }
         processRef.current = false
-    }, [ended, next])
+    }, [shown, lines, ended, next])
     const handleGotoSummary = useCallback(() => {
-        if (!ended) return
+        if (!ended || pending) return
         const achievements = gotoSummary()
         toastAchvs(achievements)
-    }, [ended, gotoSummary])
+    }, [ended, pending, gotoSummary])
+    // 成就提示跟着成就行出现，而不是在算完一整年时提前弹
+    useEffect(() => {
+        const ids: number[] = []
+        logs.forEach((log, index) => {
+            const ls = buildLines(log, index)
+            const count = index === logs.length - 1 ? shown : ls.length
+            for (let i = 0; i < count; i++) {
+                const line = ls[i]
+                if (line?.achievementId === undefined) continue
+                const key = `${index}-${i}`
+                if (toastSeen.current.has(key)) continue
+                toastSeen.current.add(key)
+                ids.push(line.achievementId)
+            }
+        })
+        if (ids.length) toastAchvs(ids)
+    }, [logs, shown])
     useLayoutEffect(() => {
         requestAnimationFrame(() => {
             if (!logRef.current) return
             logRef.current.scrollTop = logRef.current.scrollHeight
         })
-    }, [logs])
+    }, [logs, shown])
     useEffect(() => {
-        if (!auto) window.clearInterval(autoRef.current)
-        else autoRef.current = window.setInterval(handleNext, AutoInterval)
-        return () => window.clearInterval(autoRef.current)
-    }, [auto, handleNext])
+        if (auto) {
+            autoRef.current = window.setInterval(handleNext, AutoInterval)
+            return () => window.clearInterval(autoRef.current)
+        }
+        if (!pending) return
+        const timer = window.setTimeout(handleNext, RevealInterval)
+        return () => window.clearTimeout(timer)
+    }, [auto, pending, handleNext])
+    const canFinish = ended && !pending
     return (
         <div className="screen play">
             <Properties />
@@ -177,16 +217,21 @@ export function Play() {
                 ref={logRef}
             >
                 {logs.map((log, index) => (
-                    <Log key={index} log={log} index={index} />
+                    <LogView
+                        key={index}
+                        log={log}
+                        index={index}
+                        shown={index === lastIndex ? shown : undefined}
+                    />
                 ))}
             </ul>
             <div className="controls">
-                {!ended && (
+                {!canFinish && (
                     <button className="primary" onClick={() => setAuto(!auto)}>
                         {auto ? '关闭自动' : '开启自动'}
                     </button>
                 )}
-                {ended && (
+                {canFinish && (
                     <button className="primary" onClick={handleGotoSummary}>
                         人生总结
                     </button>
