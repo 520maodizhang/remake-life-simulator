@@ -1,0 +1,1 @@
+var e={parent:{label:`父母`,interval:3,relation:{flag:`F_REL_PARENT`,init:3}},child:{label:`子女`,interval:2,relation:{flag:`F_REL_CHILD`,init:3}},sibling:{label:`兄弟姐妹`,interval:4,relation:{flag:`F_REL_SIBLING`,init:2}},cash:{label:`收支`,interval:1},health:{label:`健康`,interval:1},era:{label:`时代`,interval:5}},t=Object.keys(e).map(t=>({id:t,...e[t]}));export{t};
