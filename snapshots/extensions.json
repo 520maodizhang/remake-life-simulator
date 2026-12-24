@@ -5899,6 +5899,76 @@
       "effect": {
         "SPR": -1
       }
+    },
+    {
+      "id": 54053,
+      "event": "工资条上的数字又挪了一格。",
+      "grade": 1,
+      "include": "AGE>=25&AGE<60&EVT?[11127,53898,53899]",
+      "exclude": "EVT?[54053]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 15
+        }
+      },
+      "postEvent": "你把旧的那张夹进了抽屉最底下。"
+    },
+    {
+      "id": 54051,
+      "event": "课题经费批了下来，实验室的灯亮到很晚。",
+      "grade": 2,
+      "include": "AGE>=24&AGE<65&EVT?[10609,11154,11155,53891,53900,53901]",
+      "exclude": "EVT?[54051]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 18
+        }
+      },
+      "postEvent": "你第一次不用替谁算每一支笔的价钱。"
+    },
+    {
+      "id": 54054,
+      "event": "年终的数字打在屏幕上，你看了两遍。",
+      "grade": 2,
+      "include": "AGE>=23&AGE<55&EVT?[10737,53902,53903,10193,53691]",
+      "exclude": "EVT?[54054]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 24
+        }
+      },
+      "postEvent": "那顿饭，你终于没看菜单右下角。"
+    },
+    {
+      "id": 54052,
+      "event": "名片换了一行字，来敲门的人也换了。",
+      "grade": 3,
+      "include": "AGE>=30&AGE<70&EVT?[10669,10671,10672,10677,10678,11259,11260]",
+      "exclude": "EVT?[54052]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 28
+        }
+      },
+      "postEvent": "信箱里堆满了邀请函，你只挑了两封回。"
+    },
+    {
+      "id": 54050,
+      "event": "名单上那一行，终于有了分量。",
+      "grade": 3,
+      "include": "AGE>=22&AGE<55&EVT?[52702,52712,52713]",
+      "exclude": "EVT?[54050]",
+      "flavor": "cash",
+      "effect": {
+        "flags": {
+          "F_CASH": 24
+        }
+      },
+      "postEvent": "家里人把那天的报纸压在了相框底下。"
     }
   ]
 }

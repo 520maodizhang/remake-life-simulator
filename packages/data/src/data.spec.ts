@@ -5,7 +5,7 @@ import ages from '../dist/age'
 import characters from '../dist/character'
 import events from '../dist/event'
 import talents from '../dist/talent'
-import { extendedTalents, extendedEvents, extendedAchievements } from './extensions'
+import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements } from './extensions'
 import {
     cultivationAnchors, cultivationCompatibleEvents, inCultivation, isCultivationBlocked,
     validateCultivationGuard,
@@ -14,6 +14,11 @@ import {
     MAX_EXTENSION_MNY_LOSS, MAX_EXTENSION_MNY_UNGATED, MAX_EXTENSION_CASH_LOSS,
     validateEconomyScale,
 } from './economy'
+import {
+    incomeTiers, incomeBrackets, annualIncome,
+    incomeBonusEvents, incomeBonusWeights,
+    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
+} from './income'
 
 // 与 packages/core/src/state.ts 的 FlatState 键保持一致
 const SUPPORTED_KEYS = new Set([
@@ -261,5 +266,42 @@ describe('data 完整性', () => {
             id: 50099, event: '测试', grade: 0,
             effect: { MNY: -8, flags: { F_CASH: -50 } },
         } as never]]))).toHaveLength(3)
+    })
+
+    test('3.14 身份薪俸目录：锚点唯一、量纲守恒、派生同步、无业与修仙零收入', () => {
+        const merged = new Map(events)
+        for (const e of extendedEvents) if (!merged.has(e.id)) merged.set(e.id, e)
+        expect(validateIncomeTiers(incomeTiers, merged)).toEqual([])
+        expect(incomeBrackets.length).toBe(incomeTiers.length)
+        expect(incomeBonusEvents).toEqual(buildIncomeBonusEvents(incomeTiers))
+        expect(incomeBonusWeights).toEqual(buildIncomeBonusWeights(incomeTiers))
+
+        // 派生事件全部进扩展池，且只写 F_CASH、不读个人属性
+        for (const e of incomeBonusEvents) {
+            expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
+            expect(extendedEventWeights.get(e.id)).toBe(incomeBonusWeights.get(e.id))
+            expect(e.flavor).toBe('cash')
+            expect(e.include).not.toMatch(/INT|CHR|STR|MNY|SPR|H[A-Z]{3}/)
+            expect(e.effect?.flags?.F_CASH).toBeGreaterThan(0)
+        }
+
+        // 命中多条取最高档，不累加；退休年龄外、无业、修仙均为 0
+        expect(annualIncome(new Set(), 35)).toBe(0)
+        expect(annualIncome(new Set([11123]), 35)).toBe(3)
+        expect(annualIncome(new Set([10609, 10669, 10677]), 35)).toBe(7)
+        expect(annualIncome(new Set([52702, 11127]), 35)).toBe(7)
+        expect(annualIncome(new Set([52702]), 60)).toBe(0)
+        expect(annualIncome(new Set([52702]), 35, true)).toBe(0)
+
+        // 自检不是空操作：撞号 / 锚点重复 / 越界 / 照抄原句都要拦下
+        const bad = validateIncomeTiers([{
+            id: 1, name: '测试', anchors: [11123, 11123], perYear: 99,
+            ageFrom: 60, ageTo: 20,
+            bonus: {
+                id: 11123, text: merged.get(11123)!.event, grade: 0,
+                cash: 999, weight: 1, ageFrom: 20, ageTo: 60,
+            },
+        }], merged)
+        expect(bad.length).toBeGreaterThanOrEqual(6)
     })
 })

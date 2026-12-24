@@ -54,6 +54,11 @@ import {
     MAX_EXTENSION_MNY_LOSS, MAX_EXTENSION_MNY_UNGATED, MAX_EXTENSION_CASH_LOSS,
     validateEconomyScale,
 } from './economy'
+import {
+    incomeTiers, incomeBrackets, annualIncome,
+    incomeBonusEvents, incomeBonusWeights,
+    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
+} from './income'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -146,4 +151,7 @@ export {
     validateCultivationGuard,
     MAX_EXTENSION_MNY_LOSS, MAX_EXTENSION_MNY_UNGATED, MAX_EXTENSION_CASH_LOSS,
     validateEconomyScale,
+    incomeTiers, incomeBrackets, annualIncome,
+    incomeBonusEvents, incomeBonusWeights,
+    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
 }
