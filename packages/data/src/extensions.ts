@@ -23,6 +23,7 @@ import {
 import {
     riskEvents, riskEventWeights, riskAchievements,
 } from './risk'
+import { incomeBonusEvents, incomeBonusWeights } from './income'
 import {
     attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
 } from './branch'
@@ -2759,6 +2760,8 @@ const flavoredEvents: Event[] = [
     ...riskEvents,
     // 2.2 属性分叉：按属性自动分流的入口与 NoRandom 结果由 branch.ts 目录派生。
     ...attributeForkEvents,
+    // 3.14 身份薪俸：一次性津贴由 income.ts 目录派生，include 自动挂本档身份锚点。
+    ...incomeBonusEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3165,6 +3168,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     ...riskEventWeights,
     // 2.2 属性分叉入口权重：由 branch.ts 目录派生。
     ...attributeForkEventWeights,
+    // 3.14 身份津贴权重：由 income.ts 目录派生。
+    ...incomeBonusWeights,
 ])
 
 /**

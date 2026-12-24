@@ -1,3 +1,473 @@
+## 2026-12-24 13:55 · 身份薪俸目录：身份与收入匹配（3.14）
+
+> 用户反馈：「还有一个是家境和描述并不匹配，你都当宇航员了，当研究员了，收入还能低吗」，拍板「目录化年薪 + 锚点奖金」。
+
+- 排查实证（300 局固定种子 20261203 起，四流）：
+  - 整治前：科研/教授/院士命中 23 局终局 MNY 均 2.3、中位 1、负债 30%；公务员 36 局均 0.9、负债 22%；航天/载荷专家 4 局均 3.8；而创业者 18 局均 5.1、无业/未定 122 局均 4.3——**没工作的人比研究员、公务员、打工人都富**。
+  - 根因：收支轨唯一工资词条 53831「发了这一年的工资」(+12 F_CASH) 与 53832「年底奖金」(+18) 只挂 `EVT?[11123,10586,10587]`（打工/名企），53833 高薪只挂电竞夺冠；科研、教授、院士、航天、公务员、工厂一条工资词条都没有；且这三条都是一生一次的风味，合计最多 +30 F_CASH（= +1 MNY），而房贷/育儿/体检/通胀/风险反复扣。拆迁 +60、手续简化 +30、遗产 +30 则是普惠收入，不看身份。
+  - 整治后：科研/教授/院士 2.3→5.6（负债 30%→9%、最高 MNY 均 8.2）、公务员 0.9→5.3（22%→3%）、航天 3.8→5.0（25%→0%）、打工人 1.8→3.6、工厂 1.6→2.9、创业者 5.1→8.7；全体中位 3→4、负债率 13.7%→7%；从未有过身份的纯无业者均 4.3，低于所有中高身份档。
+  - 按生平最高薪俸档：基础工种 1.9 / 打工人 4.6 / 公务员 5.3 / 科研 5.6 / 创业 8.7 / 名企头部 13.7 / 航天 9.0（n=1）；档 7 教授/院士原版锚点 300 局命中 0 次（门槛本就极苛刻，原版零改动）。
+
+- 改了哪些文件：
+  - `packages/data/src/income.ts`（新增）：`incomeTiers` / `incomeBrackets` / `annualIncome` / `incomeBonusEvents` / `incomeBonusWeights` / `validateIncomeTiers`，身份薪俸唯一真相源；8 档按原版 / 既有锚点分 2~7 F_CASH/年（在职年龄内，命中多条取最高档不累加，无业与修仙不发），5 条一次性津贴的 include 由本档 anchors 自动派生，自检拦撞号 / 锚点重复或不存在 / 量纲越界 / 照抄原句。
+  - `packages/core/src/relations.ts`：`advanceRelations` 每年按 `annualIncome` 往既有 `F_CASH` 写年薪，与 3.6 的 30 点兑 1 MNY 共用兑现链；不掷骰、不读个人属性、不新增玩家决策点、修仙后不发世俗薪俸。
+  - `packages/data/src/extensions.ts` / `index.ts` / `data.spec.ts` / `relations.spec.ts` / `packages/core/src/income.spec.ts`（新增）：目录接入、派生同步与端到端验证。
+- 横向接口与红线：原版词条一字不动（原版 6 张快照零 diff）；概率层零改动；新增身份只改 `incomeTiers` 一处，年薪 / 津贴 / 权重 / 自检全部派生。
+
+- 改动前后原文（一字不改，按文件列出）:
+  ### packages/data/src/extensions.ts
+  +import { incomeBonusEvents, incomeBonusWeights } from './income'
+  +    // 3.14 身份薪俸：一次性津贴由 income.ts 目录派生，include 自动挂本档身份锚点。
+  +    ...incomeBonusEvents,
+  +    // 3.14 身份津贴权重：由 income.ts 目录派生。
+  +    ...incomeBonusWeights,
+  ### packages/data/src/index.ts
+  +import {
+  +    incomeTiers, incomeBrackets, annualIncome,
+  +    incomeBonusEvents, incomeBonusWeights,
+  +    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
+  +} from './income'
+  +    incomeTiers, incomeBrackets, annualIncome,
+  +    incomeBonusEvents, incomeBonusWeights,
+  +    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
+  ### packages/core/src/relations.ts
+  -import { events, extendedEventWeights, FLAVOR_TRACK_LIST, isCultivationBlocked } from '@remake/data'
+  +import {
+  +    events, extendedEventWeights, FLAVOR_TRACK_LIST,
+  +    isCultivationBlocked, inCultivation, annualIncome,
+  +} from '@remake/data'
+  -    // 治愈后的年度复查费：治疗期一次几十点，治好了每年只扣 3 点——
+  +    // 3.14 身份薪俸：命中原版/既有身份锚点的人，在职年龄内每年往 F_CASH 计入年薪。
+  +    // 复用 3.6 的 30 点兑 1 MNY 定标与同一本账，修仙后不发世俗薪俸；
+  +    // 无锚点老局零移动，不掷骰、不读个人属性、不新增玩家决策点。
+  +    const salary = annualIncome(next.events, age, inCultivation(next.events))
+  +    if (salary > 0) {
+  +        next = produce(next, draft => {
+  +            draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + salary)
+  +        })
+  +    }
+  +    // 治愈后的年度复查费：治疗期一次十几到二十几点，治好了每年只扣 1 点——
+  ### packages/data/src/data.spec.ts
+  -import { extendedTalents, extendedEvents, extendedAchievements } from './extensions'
+  +import { extendedTalents, extendedEvents, extendedEventWeights, extendedAchievements } from './extensions'
+  +import {
+  +    incomeTiers, incomeBrackets, annualIncome,
+  +    incomeBonusEvents, incomeBonusWeights,
+  +    buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
+  +} from './income'
+  +
+  +    test('3.14 身份薪俸目录：锚点唯一、量纲守恒、派生同步、无业与修仙零收入', () => {
+  +        const merged = new Map(events)
+  +        for (const e of extendedEvents) if (!merged.has(e.id)) merged.set(e.id, e)
+  +        expect(validateIncomeTiers(incomeTiers, merged)).toEqual([])
+  +        expect(incomeBrackets.length).toBe(incomeTiers.length)
+  +        expect(incomeBonusEvents).toEqual(buildIncomeBonusEvents(incomeTiers))
+  +        expect(incomeBonusWeights).toEqual(buildIncomeBonusWeights(incomeTiers))
+  +
+  +        // 派生事件全部进扩展池，且只写 F_CASH、不读个人属性
+  +        for (const e of incomeBonusEvents) {
+  +            expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
+  +            expect(extendedEventWeights.get(e.id)).toBe(incomeBonusWeights.get(e.id))
+  +            expect(e.flavor).toBe('cash')
+  +            expect(e.include).not.toMatch(/INT|CHR|STR|MNY|SPR|H[A-Z]{3}/)
+  +            expect(e.effect?.flags?.F_CASH).toBeGreaterThan(0)
+  +        }
+  +
+  +        // 命中多条取最高档，不累加；退休年龄外、无业、修仙均为 0
+  +        expect(annualIncome(new Set(), 35)).toBe(0)
+  +        expect(annualIncome(new Set([11123]), 35)).toBe(3)
+  +        expect(annualIncome(new Set([10609, 10669, 10677]), 35)).toBe(7)
+  +        expect(annualIncome(new Set([52702, 11127]), 35)).toBe(7)
+  +        expect(annualIncome(new Set([52702]), 60)).toBe(0)
+  +        expect(annualIncome(new Set([52702]), 35, true)).toBe(0)
+  +
+  +        // 自检不是空操作：撞号 / 锚点重复 / 越界 / 照抄原句都要拦下
+  +        const bad = validateIncomeTiers([{
+  +            id: 1, name: '测试', anchors: [11123, 11123], perYear: 99,
+  +            ageFrom: 60, ageTo: 20,
+  +            bonus: {
+  +                id: 11123, text: merged.get(11123)!.event, grade: 0,
+  +                cash: 999, weight: 1, ageFrom: 20, ageTo: 60,
+  +            },
+  +        }], merged)
+  +        expect(bad.length).toBeGreaterThanOrEqual(6)
+  +    })
+  ### packages/core/src/relations.spec.ts
+  -import { events, extendedEventWeights, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, type Event } from '@remake/data'
+  +import { events, extendedEventWeights, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, incomeBonusEvents, type Event } from '@remake/data'
+  -        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era / risk 轨由目录派生
+  +        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era / risk / 身份津贴由目录派生
+  -        expect(flavored.length).toBe(54 + externalCatalog.length + riskEventCount)
+  +        expect(flavored.length).toBe(54 + incomeBonusEvents.length + externalCatalog.length + riskEventCount)
+  ### packages/data/src/income.ts（新增，全文）
+  + /**
+  +  * 3.14 身份薪俸目录 —— 职业 / 身份与收入匹配的唯一真相源。
+  +  *
+  +  * 问题：收支轨里唯一工资词条 53831/53832 只挂打工/名企，科研、教授、
+  +  * 院士、航天、公务员都没有收入来源，而拆迁/遗产是普惠的，导致
+  +  * 「无业者均 4.3 > 科研 2.3 > 公务员 0.9」的身份收入倒挂。
+  +  *
+  +  * 设计：不新造账本、不改原版词条、不新增玩家决策点。
+  +  *   - 每条身份档只登记原版 / 既有锚点事件（只读 EVT）与在职每年写入
+  +  *     F_CASH 的点数；引擎沿用 3.6 的 30 点兑 1 MNY 定标兑现。
+  +  *   - 命中多条时取最高档（不累加），退休年龄外不发，无业 / 修仙不发。
+  +  *   - 可选一次性津贴由本档 anchors 自动派生 include，改锚点即同步生效。
+  +  *
+  +  * 红线：
+  +  *   - 年薪与津贴条件只看 AGE / EVT，绝不读个人属性，也不碰概率层；
+  +  *   - 单次津贴不超过 3.13 家境量纲护栏（MAX_EXTENSION_CASH_LOSS）；
+  +  *   - 新增身份只改 incomeTiers 一处，下游账本、事件、权重、自检全部派生。
+  +  */
+  + import type { Event, EventGrade } from './event.types'
+  + import { hasPersonalAttribute, validate as validateCondition } from '../../condition/index'
+  + import { MAX_EXTENSION_CASH_LOSS, EXTENSION_FLOOR } from './economy'
+  + 
+  + /** 一次性津贴（可选）：include 由所属档的 anchors 自动派生 */
+  + export type IncomeBonus = {
+  +     readonly id: number
+  +     readonly text: string
+  +     readonly grade: EventGrade
+  +     readonly postEvent?: string
+  +     /** 写进 F_CASH 的点数（每 30 兑 1 MNY） */
+  +     readonly cash: number
+  +     readonly weight: number
+  +     readonly ageFrom: number
+  +     readonly ageTo: number
+  + }
+  + 
+  + /** 一档身份薪俸 */
+  + export type IncomeTier = {
+  +     /** 档号，全表唯一 */
+  +     readonly id: number
+  +     readonly name: string
+  +     /** 原版 / 既有身份锚点事件（只读 EVT，一字不改） */
+  +     readonly anchors: readonly number[]
+  +     /** 在职每年写入 F_CASH 的点数（1~10） */
+  +     readonly perYear: number
+  +     /** 在职年龄区间 [ageFrom, ageTo) */
+  +     readonly ageFrom: number
+  +     readonly ageTo: number
+  +     /** 可选：一次性津贴，include 自动挂本档 anchors */
+  +     readonly bonus?: IncomeBonus
+  + }
+  + 
+  + /**
+  +  * 身份薪俸目录。新增身份 = 在这里加一条。
+  +  * 数值按 30 点兑 1 MNY 校准：在职 38 年，每 3 点/年 ≈ +3.8 MNY。
+  +  * 与既有支出（房贷/育儿/体检/通胀/风险）对冲后，高身份终局家境落在 5~9，
+  +  * 普通在职 3~5，负债剧情仍存在但不再与身份倒挂。
+  +  */
+  + export const incomeTiers: readonly IncomeTier[] = [
+  +     {
+  +         id: 1,
+  +         name: '基础工种',
+  +         anchors: [10468, 53893],
+  +         perYear: 2,
+  +         ageFrom: 22,
+  +         ageTo: 60,
+  +     },
+  +     {
+  +         id: 2,
+  +         name: '打工人',
+  +         anchors: [11123, 11126, 53894, 53895],
+  +         perYear: 3,
+  +         ageFrom: 22,
+  +         ageTo: 60,
+  +     },
+  +     {
+  +         id: 3,
+  +         name: '公务员',
+  +         anchors: [11127, 53898, 53899],
+  +         perYear: 4,
+  +         ageFrom: 22,
+  +         ageTo: 60,
+  +         bonus: {
+  +             id: 54053,
+  +             text: '工资条上的数字又挪了一格。',
+  +             grade: 1,
+  +             cash: 15,
+  +             weight: 25,
+  +             ageFrom: 25,
+  +             ageTo: 60,
+  +             postEvent: '你把旧的那张夹进了抽屉最底下。',
+  +         },
+  +     },
+  +     {
+  +         id: 4,
+  +         name: '科研/学术',
+  +         anchors: [10609, 11154, 11155, 53891, 53900, 53901],
+  +         perYear: 5,
+  +         ageFrom: 22,
+  +         ageTo: 65,
+  +         bonus: {
+  +             id: 54051,
+  +             text: '课题经费批了下来，实验室的灯亮到很晚。',
+  +             grade: 2,
+  +             cash: 18,
+  +             weight: 25,
+  +             ageFrom: 24,
+  +             ageTo: 65,
+  +             postEvent: '你第一次不用替谁算每一支笔的价钱。',
+  +         },
+  +     },
+  +     {
+  +         id: 5,
+  +         name: '创业者',
+  +         anchors: [11124, 53892, 53896, 53897],
+  +         perYear: 5,
+  +         ageFrom: 22,
+  +         ageTo: 60,
+  +     },
+  +     {
+  +         id: 6,
+  +         name: '名企/行业头部',
+  +         anchors: [10737, 53902, 53903, 10193, 53691],
+  +         perYear: 6,
+  +         ageFrom: 22,
+  +         ageTo: 60,
+  +         bonus: {
+  +             id: 54054,
+  +             text: '年终的数字打在屏幕上，你看了两遍。',
+  +             grade: 2,
+  +             cash: 24,
+  +             weight: 25,
+  +             ageFrom: 23,
+  +             ageTo: 55,
+  +             postEvent: '那顿饭，你终于没看菜单右下角。',
+  +         },
+  +     },
+  +     {
+  +         id: 7,
+  +         name: '教授/院士',
+  +         anchors: [10669, 10671, 10672, 10677, 10678, 11259, 11260],
+  +         perYear: 7,
+  +         ageFrom: 28,
+  +         ageTo: 70,
+  +         bonus: {
+  +             id: 54052,
+  +             text: '名片换了一行字，来敲门的人也换了。',
+  +             grade: 3,
+  +             cash: 28,
+  +             weight: 25,
+  +             ageFrom: 30,
+  +             ageTo: 70,
+  +             postEvent: '信箱里堆满了邀请函，你只挑了两封回。',
+  +         },
+  +     },
+  +     {
+  +         id: 8,
+  +         name: '航天/载荷专家',
+  +         anchors: [52702, 52712, 52713],
+  +         perYear: 7,
+  +         ageFrom: 22,
+  +         ageTo: 55,
+  +         bonus: {
+  +             id: 54050,
+  +             text: '名单上那一行，终于有了分量。',
+  +             grade: 3,
+  +             cash: 24,
+  +             weight: 25,
+  +             ageFrom: 22,
+  +             ageTo: 55,
+  +             postEvent: '家里人把那天的报纸压在了相框底下。',
+  +         },
+  +     },
+  + ]
+  + 
+  + /** 引擎消费的年度薪俸表（仅数据，不掷骰、不读个人属性） */
+  + export const incomeBrackets: readonly (Omit<IncomeTier, 'bonus'>)[] =
+  +     incomeTiers.map(({ id, name, anchors, perYear, ageFrom, ageTo }) => ({
+  +         id, name, anchors, perYear, ageFrom, ageTo,
+  +     }))
+  + 
+  + /**
+  +  * 按已触发事件与当前年龄求年度 F_CASH 收入。
+  +  * 命中多条取最高档（不累加）；修仙者不发世俗薪俸；无锚点 = 0，老局零移动。
+  +  */
+  + export function annualIncome(
+  +     eventHistory: ReadonlySet<number>,
+  +     age: number,
+  +     cultivated = false,
+  + ): number {
+  +     if (cultivated) return 0
+  +     let best = 0
+  +     for (const tier of incomeBrackets) {
+  +         if (age < tier.ageFrom || age >= tier.ageTo) continue
+  +         if (!tier.anchors.some(id => eventHistory.has(id))) continue
+  +         if (tier.perYear > best) best = tier.perYear
+  +     }
+  +     return best
+  + }
+  + 
+  + /** 从目录派生一次性津贴事件（进 extendedEvents，走 cash 风味轨） */
+  + export function buildIncomeBonusEvents(tiers: readonly IncomeTier[]): readonly Event[] {
+  +     const out: Event[] = []
+  +     for (const tier of tiers) {
+  +         const b = tier.bonus
+  +         if (!b) continue
+  +         out.push({
+  +             id: b.id,
+  +             event: b.text,
+  +             grade: b.grade,
+  +             include: `AGE>=${b.ageFrom}&AGE<${b.ageTo}&EVT?[${tier.anchors.join(',')}]`,
+  +             exclude: `EVT?[${b.id}]`,
+  +             flavor: 'cash',
+  +             effect: { flags: { F_CASH: b.cash } },
+  +             postEvent: b.postEvent,
+  +         })
+  +     }
+  +     return out
+  + }
+  + 
+  + /** 引擎实际消费的津贴事件 */
+  + export const incomeBonusEvents = buildIncomeBonusEvents(incomeTiers)
+  + 
+  + /** 从目录派生津贴权重（进 extendedEventWeights） */
+  + export function buildIncomeBonusWeights(tiers: readonly IncomeTier[]): Map<number, number> {
+  +     return new Map(
+  +         tiers.filter(t => t.bonus).map(t => [t.bonus!.id, t.bonus!.weight] as const),
+  +     )
+  + }
+  + 
+  + /** 引擎实际消费的津贴权重 */
+  + export const incomeBonusWeights = buildIncomeBonusWeights(incomeTiers)
+  + 
+  + /** 目录自检：撞号 / 锚点缺失或重复 / 量纲越界 / 读属性 / 照抄锚点原句一律报错 */
+  + export function validateIncomeTiers(
+  +     tiers: readonly IncomeTier[],
+  +     eventById: ReadonlyMap<number, { event: string }>,
+  + ): string[] {
+  +     const issues: string[] = []
+  +     const tierIds = new Set<number>()
+  +     const bonusIds = new Set<number>()
+  +     const anchorOwner = new Map<number, number>()
+  + 
+  +     for (const tier of tiers) {
+  +         if (tierIds.has(tier.id)) issues.push(`身份薪俸档 ${tier.id} 撞号`)
+  +         tierIds.add(tier.id)
+  +         if (!tier.name.trim()) issues.push(`身份薪俸档 ${tier.id} 缺少名称`)
+  +         if (!Number.isInteger(tier.perYear) || tier.perYear < 1 || tier.perYear > 10)
+  +             issues.push(`身份薪俸档 ${tier.id} perYear 越界：${tier.perYear}`)
+  +         if (!Number.isInteger(tier.ageFrom) || !Number.isInteger(tier.ageTo)
+  +             || tier.ageFrom < 0 || tier.ageFrom >= tier.ageTo)
+  +             issues.push(`身份薪俸档 ${tier.id} 年龄区间非法：${tier.ageFrom}~${tier.ageTo}`)
+  +         if (!tier.anchors.length) issues.push(`身份薪俸档 ${tier.id} 缺少锚点`)
+  + 
+  +         const localAnchors = new Set<number>()
+  +         for (const anchor of tier.anchors) {
+  +             if (localAnchors.has(anchor))
+  +                 issues.push(`身份薪俸档 ${tier.id} 锚点 ${anchor} 重复登记`)
+  +             localAnchors.add(anchor)
+  +             if (!eventById.has(anchor))
+  +                 issues.push(`身份薪俸档 ${tier.id} 锚点 ${anchor} 不存在`)
+  +             if (anchorOwner.has(anchor))
+  +                 issues.push(`身份锚点 ${anchor} 同时归属档 ${anchorOwner.get(anchor)} 与档 ${tier.id}`)
+  +             else anchorOwner.set(anchor, tier.id)
+  +         }
+  + 
+  +         const b = tier.bonus
+  +         if (!b) continue
+  +         if (b.id < EXTENSION_FLOOR || bonusIds.has(b.id))
+  +             issues.push(`身份津贴 ${b.id} 撞号或不在扩展 ID 段`)
+  +         bonusIds.add(b.id)
+  +         if (!Number.isInteger(b.cash) || b.cash <= 0 || b.cash > -MAX_EXTENSION_CASH_LOSS)
+  +             issues.push(`身份津贴 ${b.id} 收益越界：${b.cash}`)
+  +         if (!Number.isInteger(b.weight) || b.weight <= 0)
+  +             issues.push(`身份津贴 ${b.id} 权重非法：${b.weight}`)
+  +         if (b.ageFrom < tier.ageFrom || b.ageTo > tier.ageTo)
+  +             issues.push(`身份津贴 ${b.id} 年龄区间超出本档`)
+  +         const include = `AGE>=${b.ageFrom}&AGE<${b.ageTo}&EVT?[${tier.anchors.join(',')}]`
+  +         if (validateCondition(include).length || hasPersonalAttribute(include))
+  +             issues.push(`身份津贴 ${b.id} 条件非法或读属性：${include}`)
+  +         for (const anchor of tier.anchors) {
+  +             const ev = eventById.get(anchor)
+  +             if (ev && b.text === ev.event)
+  +                 issues.push(`身份津贴 ${b.id} 照抄了锚点 ${anchor} 原句`)
+  +         }
+  +     }
+  +     return issues
+  + }
+  ### packages/core/src/income.spec.ts（新增，全文）
+  + import { expect, test, describe } from 'bun:test'
+  + import { annualIncome, incomeTiers } from '@remake/data'
+  + import { seedRandom } from '@remake/vitex'
+  + import { createState } from './state'
+  + import { trigger } from './event'
+  + import { advanceRelations, createRelationLedger, settleLedgers } from './relations'
+  + import { produce, enableMapSet } from 'immer'
+  + enableMapSet()
+  + 
+  + const profile = {
+  +     times: 0,
+  +     talents: new Set<number>(),
+  +     achievements: new Set<number>(),
+  +     events: new Set<number>(),
+  + }
+  + 
+  + const runYear = (age: number, evts: number[], seed: string) => {
+  +     let s = produce(
+  +         createState({ charm: 2, intelligence: 2, strength: 2, money: 3, spirit: 5 }, []),
+  +         draft => {
+  +             draft.props.current.age = age
+  +             draft.props.current.money = 3
+  +             for (const id of evts) draft.events.add(id)
+  +         },
+  +     )
+  +     // 先兑现一次旧账，确保起点 F_CASH 一致
+  +     s = settleLedgers(s).state
+  +     return advanceRelations(
+  +         s, profile, createRelationLedger(), seedRandom(seed + ':flavor'),
+  +         (id, st, rng) => trigger(id, st, profile, rng),
+  +         seedRandom(seed + ':chance'), new Map(s.chanceMemory),
+  +         seedRandom(seed + ':timing'), new Map(s.timeMemory),
+  +     )
+  + }
+  + 
+  + describe('3.14 身份薪俸：年度流水与既有账本融合', () => {
+  +     test('命中身份锚点当年按档位写入 F_CASH，无业者零收入', () => {
+  +         const base = runYear(35, [], 'income-base')
+  +         const research = runYear(35, [10609], 'income-base')
+  +         const professor = runYear(35, [10609, 10669], 'income-base')
+  +         const astronaut = runYear(35, [52702], 'income-base')
+  +         const baseCash = base.state.flags.get('F_CASH') ?? 0
+  +         expect(research.state.flags.get('F_CASH')! - baseCash).toBeGreaterThanOrEqual(5)
+  +         expect(professor.state.flags.get('F_CASH')! - baseCash).toBeGreaterThanOrEqual(7)
+  +         expect(astronaut.state.flags.get('F_CASH')! - baseCash).toBeGreaterThanOrEqual(7)
+  +         expect(professor.state.flags.get('F_CASH')!).toBeGreaterThan(research.state.flags.get('F_CASH')!)
+  +     })
+  + 
+  +     test('退休年龄外、修仙后不发世俗薪俸', () => {
+  +         const base = runYear(65, [], 'income-retire')
+  +         const retired = runYear(65, [52702], 'income-retire')
+  +         expect(retired.state.flags.get('F_CASH')).toBe(base.state.flags.get('F_CASH'))
+  + 
+  +         const plain = runYear(35, [40028], 'income-cultivate')
+  +         const cultivated = runYear(35, [40028, 10609], 'income-cultivate')
+  +         expect(annualIncome(new Set([40028, 10609]), 35, true)).toBe(0)
+  +         expect(cultivated.state.flags.get('F_CASH')).toBe(plain.state.flags.get('F_CASH'))
+  +     })
+  + 
+  +     test('年薪按 30 点兑 1 MNY 走既有兑现链，不改变兑现定标', () => {
+  +         expect(incomeTiers.length).toBeGreaterThan(0)
+  +         let s = produce(
+  +             createState({ charm: 2, intelligence: 2, strength: 2, money: 3, spirit: 5 }, []),
+  +             draft => {
+  +                 draft.props.current.age = 35
+  +                 draft.events.add(10609)
+  +                 draft.flags.set('F_CASH', 27)
+  +             },
+  +         )
+  +         s = produce(s, draft => {
+  +             draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + annualIncome(s.events, 35))
+  +         })
+  +         const settled = settleLedgers(s)
+  +         expect(settled.state.props.current.money).toBe(4)
+  +         expect(settled.state.flags.get('F_CASH')).toBe(2)
+  +     })
+  + })
+
+- 兼容与实测：200 局固定种子四流基线 `42329290...`（3.13 后 HEAD，禁用本次改动精确回到该值）→ `d8414e24...`（启用后）；333 项核心/数据测试 + 12 项 Web 测试全过，typecheck / lint / build:web / build:single 全绿，原版 6 张快照零 diff。
+
 ## 2026-12-24 13:30 · 家境量纲整治 + 修仙隔离护栏（3.12 / 3.13）
 
 > 用户反馈：①「家境数值太崩了，很多时候家境到死都是负7负8，太吓人」，随后拍板「比如房价得买房，给捐款的那几个特殊的设置门槛，其他调整数值，当然没说不可以是负债，毕竟现实负债就有很多，但是别负的太离谱，除了赌博事件，我们有赌博事件吗，没有的话参照吸毒」（核实：原版已有赌博链 10218「学会赌博」-2 + 10223「四处借贷，倾家荡产」-2 = -4，吸毒链 10217/10220 各 -1，自创层即以原版赌博 -4 为单次直接 MNY 跌幅基线）；②「修仙线怎么混进来这些东西，大检查」，拍板「目录化统一护栏」。

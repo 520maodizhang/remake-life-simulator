@@ -1,5 +1,8 @@
 import type { Event, EventFlavorTrack, RelationMemory } from '@remake/data'
-import { events, extendedEventWeights, FLAVOR_TRACK_LIST, isCultivationBlocked } from '@remake/data'
+import {
+    events, extendedEventWeights, FLAVOR_TRACK_LIST,
+    isCultivationBlocked, inCultivation, annualIncome,
+} from '@remake/data'
 import type { TriggerResult } from './game'
 import { check as checkEvent } from './event'
 import type { GameState, ProfileState } from './state'
@@ -200,7 +203,16 @@ export function advanceRelations(
     }
 
     let next = initFlags(state)
-    // 治愈后的年度复查费：治疗期一次几十点，治好了每年只扣 3 点——
+    // 3.14 身份薪俸：命中原版/既有身份锚点的人，在职年龄内每年往 F_CASH 计入年薪。
+    // 复用 3.6 的 30 点兑 1 MNY 定标与同一本账，修仙后不发世俗薪俸；
+    // 无锚点老局零移动，不掷骰、不读个人属性、不新增玩家决策点。
+    const salary = annualIncome(next.events, age, inCultivation(next.events))
+    if (salary > 0) {
+        next = produce(next, draft => {
+            draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + salary)
+        })
+    }
+    // 治愈后的年度复查费：治疗期一次十几到二十几点，治好了每年只扣 1 点——
     // 支出大减但不是零。F_FOLLOWUP 由康复结局写下，重开即清零。
     const followup = next.flags.get('F_FOLLOWUP') ?? 0
     if (followup > 0) {

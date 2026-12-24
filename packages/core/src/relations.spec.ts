@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { events, extendedEventWeights, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, type Event } from '@remake/data'
+import { events, extendedEventWeights, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, incomeBonusEvents, type Event } from '@remake/data'
 import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger } from './event'
@@ -51,9 +51,9 @@ const runAt = (age: number, evts: number[], seed: string, money = 3) => {
 describe('3.5 社会关系：三代风味轨道', () => {
     test('风味事件都带 flavor 标记，分属轨道目录里的全部轨道', () => {
         const flavored = [...events.values()].filter(e => e.flavor)
-        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era / risk 轨由目录派生
+        // 老五轨 54 条（三代 14 + cash 8 + health 25 + 其余）不变，era / risk / 身份津贴由目录派生
         const riskEventCount = riskCatalog.reduce((n, d) => n + 1 + (d.outcomes?.length ?? 0), 0)
-        expect(flavored.length).toBe(54 + externalCatalog.length + riskEventCount)
+        expect(flavored.length).toBe(54 + incomeBonusEvents.length + externalCatalog.length + riskEventCount)
         const tracks = new Set(flavored.map(e => e.flavor))
         expect([...tracks].sort()).toEqual([...FLAVOR_TRACK_IDS].sort())
         expect(flavored.filter(e => e.flavor === 'era').length).toBe(externalCatalog.length)
