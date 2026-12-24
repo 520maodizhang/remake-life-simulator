@@ -1,0 +1,1 @@
+var e=[10323,10345,40010,40028,40060,40061,40050,10400,10409,20461,20462],t=[52723,52724];function n(t){return e.some(e=>t.has(e))}function r(e,r){return e<5e4||t.includes(e)?!1:n(r)}export{r as t};
