@@ -6,6 +6,14 @@ import characters from '../dist/character'
 import events from '../dist/event'
 import talents from '../dist/talent'
 import { extendedTalents, extendedEvents, extendedAchievements } from './extensions'
+import {
+    cultivationAnchors, cultivationCompatibleEvents, inCultivation, isCultivationBlocked,
+    validateCultivationGuard,
+} from './cultivation'
+import {
+    MAX_EXTENSION_MNY_LOSS, MAX_EXTENSION_MNY_UNGATED, MAX_EXTENSION_CASH_LOSS,
+    validateEconomyScale,
+} from './economy'
 
 // 与 packages/core/src/state.ts 的 FlatState 键保持一致
 const SUPPORTED_KEYS = new Set([
@@ -211,5 +219,47 @@ describe('data 完整性', () => {
         expect([...merged].filter(([id, a]) => id < 1000 && a.grade === 3).length).toBeGreaterThan(0)
         // 确有自创 g3 被降档，校准不是空操作
         expect(extendedAchievements.some(a => a.id >= 1000 && a.grade === 3)).toBe(true)
+    })
+
+    test('3.12 修仙隔离护栏：锚点全在原版、世俗自创全屏蔽、白名单放行', () => {
+        const merged = new Map(events)
+        for (const e of extendedEvents) if (!merged.has(e.id)) merged.set(e.id, e)
+        expect(validateCultivationGuard(new Set(merged.keys()))).toEqual([])
+        expect(cultivationAnchors.length).toBeGreaterThan(0)
+        expect(cultivationCompatibleEvents.length).toBeGreaterThan(0)
+
+        const ordinary = new Set<number>()
+        expect(inCultivation(ordinary)).toBe(false)
+        expect(isCultivationBlocked(52901, ordinary)).toBe(false)
+        expect(isCultivationBlocked(54009, ordinary)).toBe(false)
+
+        const cultivated = new Set<number>([40028])
+        expect(inCultivation(cultivated)).toBe(true)
+        expect(isCultivationBlocked(52901, cultivated)).toBe(true)
+        expect(isCultivationBlocked(54009, cultivated)).toBe(true)
+        expect(isCultivationBlocked(53846, cultivated)).toBe(true)
+        expect(isCultivationBlocked(53919, cultivated)).toBe(true)
+        // 原版词条永不被屏蔽；诺贝尔修仙彩蛋白名单放行
+        expect(isCultivationBlocked(40028, cultivated)).toBe(false)
+        expect(isCultivationBlocked(52723, cultivated)).toBe(false)
+        expect(isCultivationBlocked(52724, cultivated)).toBe(false)
+    })
+
+    test('3.13 家境量纲护栏：自创单次跌幅不超原版赌博链基线，重扣必有门槛', () => {
+        const merged = new Map(events)
+        for (const e of extendedEvents) if (!merged.has(e.id)) merged.set(e.id, e)
+        expect(validateEconomyScale(merged)).toEqual([])
+        expect(MAX_EXTENSION_MNY_LOSS).toBe(-4)
+        expect(MAX_EXTENSION_MNY_UNGATED).toBe(-2)
+        expect(MAX_EXTENSION_CASH_LOSS).toBe(-30)
+        // 捐款挂财产门槛，且跌幅不超过原版赌博链 -4
+        const donation = merged.get(50014)!
+        expect(donation.effect?.MNY).toBeGreaterThanOrEqual(MAX_EXTENSION_MNY_LOSS)
+        expect(donation.include).toContain('MNY>=6')
+        // 护栏不是空操作：越界样本必须被拦下
+        expect(validateEconomyScale(new Map([[50099, {
+            id: 50099, event: '测试', grade: 0,
+            effect: { MNY: -8, flags: { F_CASH: -50 } },
+        } as never]]))).toHaveLength(3)
     })
 })

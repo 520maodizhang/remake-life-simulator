@@ -263,7 +263,7 @@ describe('早发现线：体检钥匙 → 跨年化疗链 → 康复/晚期', ()
         const r = trigger(53846, s, profile, seedRandom('checkup-only'))
         expect(r.triggers[0]).toBe(53846)
         expect(r.state.flags.get('F_CHECKUP')).toBe(1)
-        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-18)
+        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-12)
         // 确诊当年不再连出化疗
         expect(r.triggers).not.toContain(53848)
     })
@@ -357,20 +357,20 @@ describe('3.6 癌种线 / 独立节奏 / 复查年费', () => {
 
     test('治疗有真实支出，治愈后复查费按年扣且远小于治疗费', () => {
         const treated = trigger(53854, stateAt(35, [53853]), profile)
-        expect(treated.state.flags.get('F_CASH')).toBe(-40)
+        expect(treated.state.flags.get('F_CASH')).toBe(-22)
         const cured = trigger(53870, stateAt(35, [53869]), profile)
         expect(cured.state.flags.get('F_FOLLOWUP')).toBe(1)
 
-        // 1 岁：cash/health 轨每年到期；带复查旗标的人账本每年少 3 点
+        // 1 岁：cash/health 轨每年到期；带复查旗标的人账本每年少 1 点
         const withFlag = stateAt(1, [])
         const flagged = produce(withFlag, draft => { draft.flags.set('F_FOLLOWUP', 1) })
         const r = advanceRelations(flagged, profile, createRelationLedger(), seedRandom('fee-1'),
             (id, s, rng) => trigger(id, s, profile, rng))
-        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-3)
+        expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-1)
         // 无旗标的人不扣复查费
         const plain = advanceRelations(withFlag, profile, createRelationLedger(), seedRandom('fee-2'),
             (id, s, rng) => trigger(id, s, profile, rng))
-        expect(plain.state.flags.get('F_CASH') ?? 0).toBeGreaterThan(-3)
+        expect(plain.state.flags.get('F_CASH') ?? 0).toBeGreaterThan(-1)
     })
 
     test('每轨独立节奏：收支/健康每年，父母 3 年、子女 2 年、兄弟 4 年', () => {

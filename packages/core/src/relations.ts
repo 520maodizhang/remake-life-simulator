@@ -1,5 +1,5 @@
 import type { Event, EventFlavorTrack, RelationMemory } from '@remake/data'
-import { events, extendedEventWeights, FLAVOR_TRACK_LIST } from '@remake/data'
+import { events, extendedEventWeights, FLAVOR_TRACK_LIST, isCultivationBlocked } from '@remake/data'
 import type { TriggerResult } from './game'
 import { check as checkEvent } from './event'
 import type { GameState, ProfileState } from './state'
@@ -33,8 +33,8 @@ const TRACKS: readonly EventFlavorTrack[] = FLAVOR_TRACK_LIST.map(t => t.id)
 const TRACK_INTERVAL: Readonly<Record<string, number>> = Object.fromEntries(
     FLAVOR_TRACK_LIST.map(t => [t.id, t.interval]),
 )
-/** 治愈后每年复查费：相对治疗期（25~50 点）大减，但不是零 */
-const FOLLOWUP_FEE_PER_YEAR = 3
+/** 治愈后每年复查费：相对治疗期（12~25 点）大减，但不是零；47 年约兑 −1.6 MNY */
+const FOLLOWUP_FEE_PER_YEAR = 1
 /** 关系轨 = 目录里声明了 relation 的轨道；生活轨 / 外部轨不参与联系衰减 */
 const RELATION_TRACKS: readonly EventFlavorTrack[] = FLAVOR_TRACK_LIST
     .filter(t => t.relation !== undefined)
@@ -145,6 +145,8 @@ function flavorCandidates(
     const out: [Event['id'], number][] = []
     for (const [id, event] of events) {
         if (event.flavor !== track || event.NoRandom) continue
+        // 3.12 修仙隔离：命中原版修仙锚点后，世俗自创风味不再进池
+        if (isCultivationBlocked(id, state.events)) continue
         // 风味是一生的片段，不是年年重复的日常：触发过就永久退出本轨。
         if (state.events.has(id)) continue
         if (!checkEvent(id, state, profile)) continue

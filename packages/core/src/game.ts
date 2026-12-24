@@ -1,5 +1,5 @@
 import type { Achievement, Event, Talent } from '@remake/data'
-import { ages, events as eventMap, AchievementOpportunity as Ao } from '@remake/data'
+import { ages, events as eventMap, AchievementOpportunity as Ao, isCultivationBlocked } from '@remake/data'
 import type { GameState, ProfileState } from './state'
 import { createState, nextProfile, propsEffect } from './state'
 import { summary as stateSummary } from './state'
@@ -87,7 +87,8 @@ export function next(
         return !e?.flavor && !e?.milestone
     }
     for (const level of events) {
-        const filtered = level.filter(([e]) => inMainPool(e) && ec(e, tr.state, profile))
+        const filtered = level.filter(([e]) =>
+            inMainPool(e) && !isCultivationBlocked(e, tr.state.events) && ec(e, tr.state, profile))
         if (filtered.length < 1) continue
         // 时序闸门：delay 首年登记并挡下，cooldown 冷却中挡下。
         // 放在概率闸门之前——等待期的事件不掷概率骰、不记概率账。
