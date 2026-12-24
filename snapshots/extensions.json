@@ -5138,6 +5138,767 @@
           "F_HEALTH": 1
         }
       }
+    },
+    {
+      "id": 54000,
+      "event": "毕业那天，有人给你递来一个去处。",
+      "grade": 1,
+      "include": "AGE>=18&AGE<=24&F_CAREER=0",
+      "exclude": "EVT?[54000]",
+      "branch": [
+        {
+          "condition": "INT>=8",
+          "event": 54010
+        },
+        {
+          "condition": "CHR>=8",
+          "event": 54011
+        },
+        {
+          "condition": "STR>=8",
+          "event": 54012
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54013
+        }
+      ]
+    },
+    {
+      "id": 54010,
+      "event": "你被分去技术岗，说明书看得比谁都快。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54000]",
+      "exclude": "EVT?[54010]",
+      "effect": {
+        "INT": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54011,
+      "event": "你被带去见客户，第一次有人记住你的名字。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54000]",
+      "exclude": "EVT?[54011]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54012,
+      "event": "你扛着行李箱上了夜班，肩膀比从前宽。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54000]",
+      "exclude": "EVT?[54012]",
+      "effect": {
+        "STR": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54013,
+      "event": "你在人才市场排了很久，最后进了间小公司。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54000]",
+      "exclude": "EVT?[54013]",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54001,
+      "event": "年终述职那天，会议室的灯亮了很久。",
+      "grade": 1,
+      "include": "AGE>=24&AGE<=55&F_CAREER>=1&F_SENIORITY>=1",
+      "exclude": "EVT?[54001]",
+      "branch": [
+        {
+          "condition": "INT>=9",
+          "event": 54014
+        },
+        {
+          "condition": "CHR>=9",
+          "event": 54015
+        },
+        {
+          "condition": "STR>=9",
+          "event": 54016
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54017
+        }
+      ]
+    },
+    {
+      "id": 54014,
+      "event": "你把账目摊开，谁也没再打断。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54001]",
+      "exclude": "EVT?[54014]",
+      "effect": {
+        "INT": 1,
+        "flags": {
+          "F_SENIORITY": 2
+        }
+      }
+    },
+    {
+      "id": 54015,
+      "event": "散会时领导拍了拍你的肩，说下回带个项目。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54001]",
+      "exclude": "EVT?[54015]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54016,
+      "event": "你连着熬了三个通宵，交付没出一点岔子。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54001]",
+      "exclude": "EVT?[54016]",
+      "effect": {
+        "STR": 1,
+        "SPR": -1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54017,
+      "event": "该说的话都说完了，名单里没有你。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54001]",
+      "exclude": "EVT?[54017]",
+      "effect": {
+        "SPR": -2,
+        "flags": {
+          "F_SENIORITY": -1
+        }
+      }
+    },
+    {
+      "id": 54002,
+      "event": "有人给你留了个名额，说稳。",
+      "grade": 1,
+      "include": "AGE>=22&AGE<=60",
+      "exclude": "EVT?[54002]",
+      "branch": [
+        {
+          "condition": "INT>=10",
+          "event": 54018
+        },
+        {
+          "condition": "MNY>=10",
+          "event": 54019
+        },
+        {
+          "condition": "CHR>=9",
+          "event": 54020
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54021
+        }
+      ]
+    },
+    {
+      "id": 54018,
+      "event": "你翻完合同，把笔放下了。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54002]",
+      "exclude": "EVT?[54018]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 54019,
+      "event": "你投了一笔，不多，就当试水。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54002]",
+      "exclude": "EVT?[54019]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_CASH": -20
+        }
+      }
+    },
+    {
+      "id": 54020,
+      "event": "你信了朋友，把钱转了过去。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54002]",
+      "exclude": "EVT?[54020]",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -50
+        }
+      }
+    },
+    {
+      "id": 54021,
+      "event": "你没凑那个热闹，钱还在卡里。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54002]",
+      "exclude": "EVT?[54021]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54003,
+      "event": "饭桌上有人把话说到脸上。",
+      "grade": 0,
+      "include": "AGE>=16&AGE<=70",
+      "exclude": "EVT?[54003]",
+      "branch": [
+        {
+          "condition": "CHR>=9",
+          "event": 54022
+        },
+        {
+          "condition": "STR>=9",
+          "event": 54023
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54024
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54025
+        }
+      ]
+    },
+    {
+      "id": 54022,
+      "event": "你笑了一句，把话题轻轻带过去。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54003]",
+      "exclude": "EVT?[54022]",
+      "effect": {
+        "SPR": 1,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 54023,
+      "event": "桌子震了一下，之后再没人接话。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54003]",
+      "exclude": "EVT?[54023]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_HEALTH": 1
+        }
+      }
+    },
+    {
+      "id": 54024,
+      "event": "你慢慢把道理摆完，对方不吭声了。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54003]",
+      "exclude": "EVT?[54024]",
+      "effect": {
+        "SPR": 1,
+        "INT": 1
+      }
+    },
+    {
+      "id": 54025,
+      "event": "你低头扒完那碗饭，没再抬头。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54003]",
+      "exclude": "EVT?[54025]",
+      "effect": {
+        "SPR": -2
+      }
+    },
+    {
+      "id": 54004,
+      "event": "散场时，有人把名片塞进你手里。",
+      "grade": 1,
+      "include": "AGE>=20&AGE<=55",
+      "exclude": "EVT?[54004]",
+      "branch": [
+        {
+          "condition": "CHR>=9",
+          "event": 54026
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54027
+        },
+        {
+          "condition": "MNY>=8",
+          "event": 54028
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54029
+        }
+      ]
+    },
+    {
+      "id": 54026,
+      "event": "后来那通电话，真的打通了。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54004]",
+      "exclude": "EVT?[54026]",
+      "effect": {
+        "CHR": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54027,
+      "event": "你回了一条得体的短信，对方记了很久。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54004]",
+      "exclude": "EVT?[54027]",
+      "effect": {
+        "INT": 1,
+        "flags": {
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54028,
+      "event": "你请了一顿饭，席间话都说得体面。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54004]",
+      "exclude": "EVT?[54028]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_CASH": -20,
+          "F_SENIORITY": 1
+        }
+      }
+    },
+    {
+      "id": 54029,
+      "event": "名片夹在书里，再没翻出来过。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54004]",
+      "exclude": "EVT?[54029]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54005,
+      "event": "体检单上有一行字，你反复看了两遍。",
+      "grade": 1,
+      "include": "AGE>=30&AGE<=70",
+      "exclude": "EVT?[54005]",
+      "branch": [
+        {
+          "condition": "STR>=10",
+          "event": 54030
+        },
+        {
+          "condition": "MNY>=8",
+          "event": 54031
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54032
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54033
+        }
+      ]
+    },
+    {
+      "id": 54030,
+      "event": "医生说底子好，改两件小事就行。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54005]",
+      "exclude": "EVT?[54030]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 54031,
+      "event": "你当天就挂了专家号，钱花得干脆。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54005]",
+      "exclude": "EVT?[54031]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_CASH": -30,
+          "F_HEALTH": -1
+        }
+      }
+    },
+    {
+      "id": 54032,
+      "event": "你把报告查了个明白，按时复查。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54005]",
+      "exclude": "EVT?[54032]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_HEALTH": -1
+        }
+      }
+    },
+    {
+      "id": 54033,
+      "event": "你把单子折起来，塞进抽屉最底下。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54005]",
+      "exclude": "EVT?[54033]",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_HEALTH": 3
+        }
+      }
+    },
+    {
+      "id": 54006,
+      "event": "公告贴出来那天，你站在人群里看了很久。",
+      "grade": 0,
+      "include": "AGE>=12&AGE<=30",
+      "exclude": "EVT?[54006]",
+      "branch": [
+        {
+          "condition": "STR>=9",
+          "event": 54034
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54035
+        },
+        {
+          "condition": "CHR>=9",
+          "event": 54036
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54037
+        }
+      ]
+    },
+    {
+      "id": 54034,
+      "event": "你跑完全程，名字贴在第一行。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54006]",
+      "exclude": "EVT?[54034]",
+      "effect": {
+        "STR": 1,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 54035,
+      "event": "笔试最后一题，只有你写对了。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54006]",
+      "exclude": "EVT?[54035]",
+      "effect": {
+        "INT": 1,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 54036,
+      "event": "面试时你没背稿，考官却点了头。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54006]",
+      "exclude": "EVT?[54036]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 2
+      }
+    },
+    {
+      "id": 54037,
+      "event": "名单上没有你，你还是把标语收好了。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54006]",
+      "exclude": "EVT?[54037]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54007,
+      "event": "房东临时涨了租，钥匙还攥在他手里。",
+      "grade": 0,
+      "include": "AGE>=18&AGE<=45",
+      "exclude": "EVT?[54007]",
+      "branch": [
+        {
+          "condition": "MNY>=8",
+          "event": 54038
+        },
+        {
+          "condition": "CHR>=8",
+          "event": 54039
+        },
+        {
+          "condition": "STR>=8",
+          "event": 54040
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54041
+        }
+      ]
+    },
+    {
+      "id": 54038,
+      "event": "你当场付了半年，转身把门锁换掉。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54007]",
+      "exclude": "EVT?[54038]",
+      "effect": {
+        "SPR": 1,
+        "flags": {
+          "F_CASH": -40
+        }
+      }
+    },
+    {
+      "id": 54039,
+      "event": "你陪他聊了半晌，价格落回原处。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54007]",
+      "exclude": "EVT?[54039]",
+      "effect": {
+        "CHR": 1,
+        "SPR": 1
+      }
+    },
+    {
+      "id": 54040,
+      "event": "你扛着箱子搬去了更远的一间。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54007]",
+      "exclude": "EVT?[54040]",
+      "effect": {
+        "STR": 1,
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54041,
+      "event": "你在楼道里站了一会儿，给家里打了个电话。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54007]",
+      "exclude": "EVT?[54041]",
+      "effect": {
+        "SPR": -1,
+        "flags": {
+          "F_CASH": -15
+        }
+      }
+    },
+    {
+      "id": 54008,
+      "event": "那封信在你抽屉里放了一整个春天。",
+      "grade": 1,
+      "include": "AGE>=16&AGE<=40",
+      "exclude": "EVT?[54008]",
+      "branch": [
+        {
+          "condition": "CHR>=9",
+          "event": 54042
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54043
+        },
+        {
+          "condition": "SPR>=9",
+          "event": 54044
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54045
+        }
+      ]
+    },
+    {
+      "id": 54042,
+      "event": "你递出去的时候，手很稳。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54008]",
+      "exclude": "EVT?[54042]",
+      "effect": {
+        "SPR": 2,
+        "CHR": 1
+      }
+    },
+    {
+      "id": 54043,
+      "event": "你写了很长一段，末尾却只留了一句。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54008]",
+      "exclude": "EVT?[54043]",
+      "effect": {
+        "SPR": 1,
+        "INT": 1
+      }
+    },
+    {
+      "id": 54044,
+      "event": "你们没说破，只是后来总一起走那段路。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54008]",
+      "exclude": "EVT?[54044]",
+      "effect": {
+        "SPR": 2
+      }
+    },
+    {
+      "id": 54045,
+      "event": "春天过去，信纸泛黄，你没再打开。",
+      "grade": 0,
+      "NoRandom": true,
+      "include": "EVT?[54008]",
+      "exclude": "EVT?[54045]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54009,
+      "event": "傍晚的楼道里，有人问你这辈子值不值。",
+      "grade": 1,
+      "include": "AGE>=60",
+      "exclude": "EVT?[54009]",
+      "branch": [
+        {
+          "condition": "SPR>=9",
+          "event": 54046
+        },
+        {
+          "condition": "INT>=9",
+          "event": 54047
+        },
+        {
+          "condition": "MNY>=9",
+          "event": 54048
+        },
+        {
+          "condition": "AGE>=0",
+          "event": 54049
+        }
+      ]
+    },
+    {
+      "id": 54046,
+      "event": "你想了想，说，值。",
+      "grade": 2,
+      "NoRandom": true,
+      "include": "EVT?[54009]",
+      "exclude": "EVT?[54046]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 54047,
+      "event": "你摆摆手，说也说不清，反正都过来了。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54009]",
+      "exclude": "EVT?[54047]",
+      "effect": {
+        "SPR": 1
+      }
+    },
+    {
+      "id": 54048,
+      "event": "你把存折收好，没接这话。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54009]",
+      "exclude": "EVT?[54048]",
+      "effect": {
+        "SPR": -1
+      }
+    },
+    {
+      "id": 54049,
+      "event": "你没回答，只把窗子关上。",
+      "grade": 1,
+      "NoRandom": true,
+      "include": "EVT?[54009]",
+      "exclude": "EVT?[54049]",
+      "effect": {
+        "SPR": -1
+      }
     }
   ]
 }

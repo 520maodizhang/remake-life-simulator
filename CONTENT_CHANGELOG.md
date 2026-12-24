@@ -1,3 +1,163 @@
+## 2026-12-24 11:45 · 2.2 属性分叉扩量（目录化 10 组自动分叉，40 条结果 + 8 条成就）
+
+> 用户拍板「2.2 属性分叉扩量」。把 50020 高考组的「按属性自动分流」范式推广为目录化 10 组，覆盖升学起步、年终述职、投资名额、饭桌争执、贵人名片、体检单、选拔公告、涨租、情书、晚年回望。原版词条一字不动、不跨轨；玩家不做选择、不中断推进；入口不读个人属性、不填 chance，属性只决定「走哪条剧情」，不改「有多容易发生」。
+
+- 改了哪些文件：
+  - `packages/data/src/branch.ts`（新增）：`attributeForkCatalog` 唯一真相源，派生 `attributeForkEvents`（10 入口 + 40 条 NoRandom 结果）/ `attributeForkEventWeights` / `attributeForkAchievements` + `validateAttributeForks()`（撞号 / 与既有 ID 冲突 / 入口读属性 / 分支缺兜底 / 分支不读属性 / 账本越界 / 覆盖账本 / 成就照抄与重名）。
+  - `packages/data/src/extensions.ts` / `index.ts`：接入三条派生物并导出；新增分叉只改 `branch.ts` 目录一处，下游自动生效。
+  - `packages/data/src/branch.spec.ts`（新增 5 项）、`packages/core/src/branch.spec.ts`（新增 6 项）：目录自检、不同属性走不同分支、任意组合必有兜底且只命中一条、概率闸门零属性参与、子事件 NoRandom 不进池、账本与成就发放。
+
+- 横向接口与红线：只写既有账本 `F_SENIORITY` / `F_CASH` / `F_HEALTH`，由 3.6 兑现速率与 3.7 晋升阶梯自动接入原版量纲；不碰 `F_CAREER`（职业身份归 `career.ts` 目录），不新造账本或并行引擎。入口用低权重进主线池（不占风味轨），每组一生一次（`exclude: EVT?[自 id]`），子事件 NoRandom 不进池、不递归。
+
+- 新增 10 组属性分叉（**此前不存在，以下是新增原文**，入口条件 / 权重，分支条件 → 结果原文一字不改）:
+
+- 54000 毕业那天，有人给你递来一个去处。（`AGE>=18&AGE<=24&F_CAREER=0`，权重 70）
+  - 54010 `INT>=8` → 你被分去技术岗，说明书看得比谁都快。
+  - 54011 `CHR>=8` → 你被带去见客户，第一次有人记住你的名字。
+  - 54012 `STR>=8` → 你扛着行李箱上了夜班，肩膀比从前宽。
+  - 54013 `AGE>=0` → 你在人才市场排了很久，最后进了间小公司。
+- 54001 年终述职那天，会议室的灯亮了很久。（`AGE>=24&AGE<=55&F_CAREER>=1&F_SENIORITY>=1`，权重 70）
+  - 54014 `INT>=9` → 你把账目摊开，谁也没再打断。
+  - 54015 `CHR>=9` → 散会时领导拍了拍你的肩，说下回带个项目。
+  - 54016 `STR>=9` → 你连着熬了三个通宵，交付没出一点岔子。
+  - 54017 `AGE>=0` → 该说的话都说完了，名单里没有你。
+- 54002 有人给你留了个名额，说稳。（`AGE>=22&AGE<=60`，权重 70）
+  - 54018 `INT>=10` → 你翻完合同，把笔放下了。
+  - 54019 `MNY>=10` → 你投了一笔，不多，就当试水。
+  - 54020 `CHR>=9` → 你信了朋友，把钱转了过去。
+  - 54021 `AGE>=0` → 你没凑那个热闹，钱还在卡里。
+- 54003 饭桌上有人把话说到脸上。（`AGE>=16&AGE<=70`，权重 80）
+  - 54022 `CHR>=9` → 你笑了一句，把话题轻轻带过去。
+  - 54023 `STR>=9` → 桌子震了一下，之后再没人接话。
+  - 54024 `INT>=9` → 你慢慢把道理摆完，对方不吭声了。
+  - 54025 `AGE>=0` → 你低头扒完那碗饭，没再抬头。
+- 54004 散场时，有人把名片塞进你手里。（`AGE>=20&AGE<=55`，权重 70）
+  - 54026 `CHR>=9` → 后来那通电话，真的打通了。
+  - 54027 `INT>=9` → 你回了一条得体的短信，对方记了很久。
+  - 54028 `MNY>=8` → 你请了一顿饭，席间话都说得体面。
+  - 54029 `AGE>=0` → 名片夹在书里，再没翻出来过。
+- 54005 体检单上有一行字，你反复看了两遍。（`AGE>=30&AGE<=70`，权重 70）
+  - 54030 `STR>=10` → 医生说底子好，改两件小事就行。
+  - 54031 `MNY>=8` → 你当天就挂了专家号，钱花得干脆。
+  - 54032 `INT>=9` → 你把报告查了个明白，按时复查。
+  - 54033 `AGE>=0` → 你把单子折起来，塞进抽屉最底下。
+- 54006 公告贴出来那天，你站在人群里看了很久。（`AGE>=12&AGE<=30`，权重 80）
+  - 54034 `STR>=9` → 你跑完全程，名字贴在第一行。
+  - 54035 `INT>=9` → 笔试最后一题，只有你写对了。
+  - 54036 `CHR>=9` → 面试时你没背稿，考官却点了头。
+  - 54037 `AGE>=0` → 名单上没有你，你还是把标语收好了。
+- 54007 房东临时涨了租，钥匙还攥在他手里。（`AGE>=18&AGE<=45`，权重 70）
+  - 54038 `MNY>=8` → 你当场付了半年，转身把门锁换掉。
+  - 54039 `CHR>=8` → 你陪他聊了半晌，价格落回原处。
+  - 54040 `STR>=8` → 你扛着箱子搬去了更远的一间。
+  - 54041 `AGE>=0` → 你在楼道里站了一会儿，给家里打了个电话。
+- 54008 那封信在你抽屉里放了一整个春天。（`AGE>=16&AGE<=40`，权重 70）
+  - 54042 `CHR>=9` → 你递出去的时候，手很稳。
+  - 54043 `INT>=9` → 你写了很长一段，末尾却只留了一句。
+  - 54044 `SPR>=9` → 你们没说破，只是后来总一起走那段路。
+  - 54045 `AGE>=0` → 春天过去，信纸泛黄，你没再打开。
+- 54009 傍晚的楼道里，有人问你这辈子值不值。（`AGE>=60`，权重 60）
+  - 54046 `SPR>=9` → 你想了想，说，值。
+  - 54047 `INT>=9` → 你摆摆手，说也说不清，反正都过来了。
+  - 54048 `MNY>=9` → 你把存折收好，没接这话。
+  - 54049 `AGE>=0` → 你没回答，只把窗子关上。
+=== ACH ===
+- 1121 说明书 / 那几页纸，后来翻得比谁都熟（`EVT?[54010]`，g0）
+- 1122 述职 / 名单念到一半，你松了口气（`EVT?[54014]`，g1）
+- 1123 最后一页 / 小字看完，那笔钱留在了卡里（`EVT?[54018]`，g1）
+- 1124 一句带过 / 那顿饭，后来谁都没再提（`EVT?[54022]`，g0）
+- 1125 名片 / 书里夹着的那张纸，多年后还在（`EVT?[54026]`，g0）
+- 1126 复查 / 抽屉底下那张单子，终于被翻了出来（`EVT?[54032]`，g0）
+- 1127 第一行 / 名次贴出来时，你没敢凑太近（`EVT?[54034]`，g0）
+- 1128 一封 / 那年春天，信纸终究没寄出去（`EVT?[54045]`，g0）
+
+- 新增 8 条配套成就（**此前不存在，以下是新增原文**，条件 / 稀有度，按 3.11 合并层降档后展示）:
+  - 1121 说明书 / 那几页纸，后来翻得比谁都熟（`EVT?[54010]`，g0）
+  - 1122 述职 / 名单念到一半，你松了口气（`EVT?[54014]`，g1）
+  - 1123 最后一页 / 小字看完，那笔钱留在了卡里（`EVT?[54018]`，g1）
+  - 1124 一句带过 / 那顿饭，后来谁都没再提（`EVT?[54022]`，g0）
+  - 1125 名片 / 书里夹着的那张纸，多年后还在（`EVT?[54026]`，g0）
+  - 1126 复查 / 抽屉底下那张单子，终于被翻了出来（`EVT?[54032]`，g0）
+  - 1127 第一行 / 名次贴出来时，你没敢凑太近（`EVT?[54034]`，g0）
+  - 1128 一封 / 那年春天，信纸终究没寄出去（`EVT?[54045]`，g0）
+
+- 接线改动前后原文（`git diff` 原文，一字不改）：
+
+```diff
+diff --git a/packages/data/src/extensions.ts b/packages/data/src/extensions.ts
+index fe81238..419bd6e 100644
+--- a/packages/data/src/extensions.ts
++++ b/packages/data/src/extensions.ts
+@@ -23,6 +23,9 @@ import {
+ import {
+     riskEvents, riskEventWeights, riskAchievements,
+ } from './risk'
++import {
++    attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
++} from './branch'
+ 
+ /**
+  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
+@@ -2753,6 +2756,8 @@ const flavoredEvents: Event[] = [
+     ...externalEvents,
+     // 3.10 风险轨道：突发下行事件由 risk.ts 目录派生（含 branch group 结果子事件）。
+     ...riskEvents,
++    // 2.2 属性分叉：按属性自动分流的入口与 NoRandom 结果由 branch.ts 目录派生。
++    ...attributeForkEvents,
+ ]
+ 
+ /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
+@@ -3157,6 +3162,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
+     ...externalEventWeights,
+     // 3.10 风险轨道权重：由 risk.ts 目录派生。
+     ...riskEventWeights,
++    // 2.2 属性分叉入口权重：由 branch.ts 目录派生。
++    ...attributeForkEventWeights,
+ ])
+ 
+ /**
+@@ -3173,6 +3180,8 @@ export const extendedAchievements: Achievement[] = [
+     ...externalAchievements,
+     // 3.10 风险轨道成就：由 risk.ts 目录派生。
+     ...riskAchievements,
++    // 2.2 属性分叉成就：由 branch.ts 目录派生。
++    ...attributeForkAchievements,
+     { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+     { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
+     { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+diff --git a/packages/data/src/index.ts b/packages/data/src/index.ts
+index 791f54c..0a53046 100644
+--- a/packages/data/src/index.ts
++++ b/packages/data/src/index.ts
+@@ -41,6 +41,11 @@ import {
+     buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
+     validateRiskEvents,
+ } from './risk'
++import {
++    attributeForkCatalog, attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
++    buildAttributeForkEvents, buildAttributeForkEventWeights, buildAttributeForkAchievements,
++    validateAttributeForks,
++} from './branch'
+ 
+ for (const talent of extendedTalents) {
+     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
+@@ -126,4 +131,7 @@ export {
+     riskCatalog, riskEvents, riskEventWeights, riskAchievements,
+     buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
+     validateRiskEvents,
++    attributeForkCatalog, attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
++    buildAttributeForkEvents, buildAttributeForkEventWeights, buildAttributeForkAchievements,
++    validateAttributeForks,
+ }
+```
+
+- 为什么：原版 230 处分支散在 1734 个词条里，真正「因开局属性不同走向不同」的日常分叉点偏少。这组目录把 50020 的单点验证扩成可复制的骨架：新增一组只改 `branch.ts` 一处，漏写兜底、入口读属性、越界写账都会被自检拦下；成就只给 8 条耐人寻味的分支，沿用 3.11 稀有度对齐，避免稀释原版。
+
+- 兼容与实测（固定种子 + 四流 200 局基线）：
+  - 禁用 2.2 后精确回到 3.11 基线 `ef324349...` 逐字节一致；启用后 `d33e9d9e...`。
+  - 300 局：属性分叉入口 1.23 条/局（每组 4%~20%，晚年 4%）；事件原版 33.9 / 自创 18.3 条（原版占 65%），成就原版 3.8 / 自创 10.7 次，平均寿命 33.3；原版关键链稳定（晚期癌症 2% / 癌症感慨 8% / 打工 16% / 考公 20% / 电竞 0%）。
+  - 337 项测试全过（325 核心/数据 + 12 Web），typecheck / lint / build 全绿；`snapshots/event.json` 与 `snapshots/achievement.json` 零 diff。
+
 ## 2026-12-24 11:20 · 3.11 观望期实测整治（治疗链跨年推进 + 成就稀有度对齐与提示节流）
 
 > 用户点名两处体验问题：「我早想给你提出这两点了」——① 自创成就触发占 75%，原版成就稀有感被稀释；② 自创早发现癌症链 53846→53851 六条经 branch 同年一次倒出，把跨越数年的治疗压进一年。原版词条一字未动；不新增玩家决策，不改引擎结算结构、不新造并行引擎。

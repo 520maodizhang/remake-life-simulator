@@ -23,6 +23,9 @@ import {
 import {
     riskEvents, riskEventWeights, riskAchievements,
 } from './risk'
+import {
+    attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
+} from './branch'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -2753,6 +2756,8 @@ const flavoredEvents: Event[] = [
     ...externalEvents,
     // 3.10 风险轨道：突发下行事件由 risk.ts 目录派生（含 branch group 结果子事件）。
     ...riskEvents,
+    // 2.2 属性分叉：按属性自动分流的入口与 NoRandom 结果由 branch.ts 目录派生。
+    ...attributeForkEvents,
 ]
 
 /** 癌症已确诊的事件集合：得过癌的判定只看这些旗标，与原版数值无关。 */
@@ -3157,6 +3162,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     ...externalEventWeights,
     // 3.10 风险轨道权重：由 risk.ts 目录派生。
     ...riskEventWeights,
+    // 2.2 属性分叉入口权重：由 branch.ts 目录派生。
+    ...attributeForkEventWeights,
 ])
 
 /**
@@ -3173,6 +3180,8 @@ export const extendedAchievements: Achievement[] = [
     ...externalAchievements,
     // 3.10 风险轨道成就：由 risk.ts 目录派生。
     ...riskAchievements,
+    // 2.2 属性分叉成就：由 branch.ts 目录派生。
+    ...attributeForkAchievements,
     { id: 936, name: '铲屎官', description: '取名之后，每天多了一件事', grade: 0, condition: 'EVT?[52202]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 937, name: '送它走', description: '埋在楼下那棵树下', grade: 2, condition: 'EVT?[52204]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 938, name: '天才少年', description: '做了一份超纲的卷子', grade: 1, condition: 'EVT?[52301]', hide: false, opportunity: AchievementOpportunity.Trajectory },
