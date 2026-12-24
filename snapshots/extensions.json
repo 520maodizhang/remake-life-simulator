@@ -4204,20 +4204,13 @@
         "flags": {
           "F_CASH": -30
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=28",
-          "event": 53848
-        }
-      ]
+      }
     },
     {
       "id": 53848,
       "event": "你开始化疗。",
       "grade": 2,
       "include": "EVT?[53847]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "STR": -1,
@@ -4227,12 +4220,6 @@
           "F_HEALTH": 1
         }
       },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53849
-        }
-      ],
       "postEvent": "第一次做完，你在洗手间吐了很久。"
     },
     {
@@ -4240,7 +4227,6 @@
       "event": "化疗让头发一把把地掉。",
       "grade": 2,
       "include": "EVT?[53848]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "CHR": -2,
@@ -4249,20 +4235,13 @@
           "F_CASH": -30,
           "F_HEALTH": 1
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53850
-        }
-      ]
+      }
     },
     {
       "id": 53850,
       "event": "你的身体一天比一天虚弱。",
       "grade": 2,
       "include": "EVT?[53849]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "STR": -1,
@@ -4336,20 +4315,13 @@
         "flags": {
           "F_CASH": -20
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53854
-        }
-      ]
+      }
     },
     {
       "id": 53854,
       "event": "甲状腺手术做完了，接下来还要吃药和复查。",
       "grade": 2,
       "include": "EVT?[53853]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "STR": -1,
@@ -4358,13 +4330,7 @@
           "F_CASH": -40,
           "F_HEALTH": 1
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53869
-        }
-      ]
+      }
     },
     {
       "id": 53857,
@@ -4379,20 +4345,13 @@
         "flags": {
           "F_CASH": -25
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53858
-        }
-      ]
+      }
     },
     {
       "id": 53858,
       "event": "手术后你做完了疗程，头发掉了一片。",
       "grade": 2,
       "include": "EVT?[53857]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "CHR": -1,
@@ -4401,13 +4360,7 @@
           "F_CASH": -50,
           "F_HEALTH": 1
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53869
-        }
-      ]
+      }
     },
     {
       "id": 53861,
@@ -4422,20 +4375,13 @@
         "flags": {
           "F_CASH": -20
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53862
-        }
-      ]
+      }
     },
     {
       "id": 53862,
       "event": "治疗结束，你开始按时吃药，夜里起身的次数多了。",
       "grade": 2,
       "include": "EVT?[53861]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "STR": -1,
@@ -4444,13 +4390,7 @@
           "F_CASH": -35,
           "F_HEALTH": 1
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53869
-        }
-      ]
+      }
     },
     {
       "id": 53865,
@@ -4465,20 +4405,13 @@
         "flags": {
           "F_CASH": -15
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53866
-        }
-      ]
+      }
     },
     {
       "id": 53866,
       "event": "化疗做了几个疗程，你瘦了一圈，但医生说反应不错。",
       "grade": 2,
       "include": "EVT?[53865]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "STR": -1,
@@ -4487,20 +4420,13 @@
           "F_CASH": -25,
           "F_HEALTH": 1
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53869
-        }
-      ]
+      }
     },
     {
       "id": 53869,
       "event": "一个疗程下来，你在等复查结果。",
       "grade": 2,
       "include": "EVT?[53854,53858,53862,53866]",
-      "NoRandom": true,
       "flavor": "health",
       "branch": [
         {
@@ -4585,20 +4511,13 @@
           "F_HEALTH": 2,
           "F_CASH": -10
         }
-      },
-      "branch": [
-        {
-          "condition": "AGE>=0",
-          "event": 53873
-        }
-      ]
+      }
     },
     {
       "id": 53873,
       "event": "后来你把这个习惯戒掉了，说起那段日子只当是走错了一步。",
       "grade": 1,
       "include": "EVT?[53872]",
-      "NoRandom": true,
       "flavor": "health",
       "effect": {
         "SPR": 1,

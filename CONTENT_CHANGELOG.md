@@ -1,3 +1,198 @@
+## 2026-12-24 11:20 · 3.11 观望期实测整治（治疗链跨年推进 + 成就稀有度对齐与提示节流）
+
+> 用户点名两处体验问题：「我早想给你提出这两点了」——① 自创成就触发占 75%，原版成就稀有感被稀释；② 自创早发现癌症链 53846→53851 六条经 branch 同年一次倒出，把跨越数年的治疗压进一年。原版词条一字未动；不新增玩家决策，不改引擎结算结构、不新造并行引擎。
+
+- 改了哪些文件：
+  - `packages/data/src/extensions.ts`：治疗链 53847~53850 / 53853~53869 / 53872~53873 的下游步骤从 `NoRandom + branch` 级联改为 `flavor: 'health'` 逐年进池（权重 100），入口 53846 的 15% branch 与两组结果分流 `earlyOutcome` / `cancerOutcome` 保持原样。
+  - `packages/data/src/index.ts`：扩展成就合并层统一把自创成就（ID>=1000）稀有度降一档（g0 不变、最高 g2），一处收敛、新增自创成就自动生效。
+  - `apps/web/src/toast/Achv.tsx`（新增 `pickToastAchvs`）：成就提示原版优先、高 grade 优先、每批最多两条；只有自创成就时只露一次脸。日志成就行与图鉴照常记录全部成就，不丢证据。
+  - 测试：`packages/core/src/relations.spec.ts` 早发现线 4 项随新设计改写，`packages/core/src/career-achievement.spec.ts` 与 `packages/data/src/data.spec.ts` 补稀有度对齐断言，`apps/web/src/toast/Achv.spec.ts`（新增 3 项）。
+
+- 为什么：
+  - 治疗链：复用 3.5 风味轨（health 轨每年一抽、一生一次、不占主线位）与 3.6 账本兑现，让「查出→治疗→复查」一年一步自然展开；不碰原版「突然与戏剧性」，只让自创治疗有真实时间跨度。权重 100 远高于普通健康风味（默认 1），保证不中途断链、不被插队。
+  - 成就层：自创成就多为「走过一步」即得（实测 g2 1.82 次/局 vs 原版 g2 0.16），合并层降档让 g3 只归原版、toast 原版优先，稀有度语义与玩家视野同时回到原版主体；不删成就、不改条件、不碰结算。
+
+- 词条与合并层改动前后原文（一字不改，`git diff` 原文）：
+
+```diff
+diff --git a/packages/data/src/extensions.ts b/packages/data/src/extensions.ts
+index 756cef9..fe81238 100644
+--- a/packages/data/src/extensions.ts
++++ b/packages/data/src/extensions.ts
+@@ -2585,7 +2585,9 @@ const flavoredEvents: Event[] = [
+     // ===== 早发现线：体检是钥匙，早发现的癌症概率小、治愈率高 =====
+     // 与撤回主线的晚发现（10290 突然晚期、命中即死）构成两条对照线：
+     // 晚发现靠年龄权重突然砸下来；早发现靠花钱体检换一个温和的机会。
+-    // 全链用 branch 级联、NoRandom 不进抽取池，一生一次；概率均为固定百分比，
++    // 入口照出阴影当年确诊（53846→53847 的 15% branch 保留），
++    // 此后的治疗与复查改为一年一步走 health 轨逐年推进（高权重，不占主线位），
++    // 不再把体检→化疗→掉发→虚弱→复查压进同一年；概率均为固定百分比，
+     // 不读任何个人属性——守住"个人属性不得影响运气层"这条世界法则。
+     {
+         // 钥匙：花钱年年体检，养成习惯旗标。小概率照出早期阴影进化疗链。
+@@ -2603,32 +2605,26 @@ const flavoredEvents: Event[] = [
+         NoRandom: true,
+         flavor: 'health',
+         effect: { SPR: -2, flags: { F_CASH: -30 } },
+-        branch: [{ condition: 'AGE>=28', event: 53848 }],
+     },
+     {
+-        // 化疗第一步：开始治疗，钱与健康债一起上。
++        // 化疗第一步：开始治疗，钱与健康债一起上。次年由 health 轨推进。
+         id: 53848, event: '你开始化疗。', grade: 2,
+         include: 'EVT?[53847]',
+-        NoRandom: true,
+         flavor: 'health',
+         effect: { STR: -1, SPR: -2, flags: { F_CASH: -45, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53849 }],
+         postEvent: '第一次做完，你在洗手间吐了很久。',
+     },
+     {
+         // 化疗第二笔：改编吸毒链"日渐消瘦"的重复恶化笔法。
+         id: 53849, event: '化疗让头发一把把地掉。', grade: 2,
+         include: 'EVT?[53848]',
+-        NoRandom: true,
+         flavor: 'health',
+         effect: { CHR: -2, SPR: -2, flags: { F_CASH: -30, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53850 }],
+     },
+     {
+         // 化疗第三笔：身体逐渐虚弱。结尾用互斥分支分康复 / 晚期。
+         id: 53850, event: '你的身体一天比一天虚弱。', grade: 2,
+         include: 'EVT?[53849]',
+-        NoRandom: true,
+         flavor: 'health',
+         effect: { STR: -1, SPR: -2, flags: { F_HEALTH: 2 } },
+         branch: [
+@@ -2658,63 +2654,56 @@ const flavoredEvents: Event[] = [
+     // ===== 男女分流的多癌种线：原版出生旗标分流，全部自创，原版一字不动 =====
+     // 性别直接读原版 10001(男孩)/10002(女孩)，10110/10111 按原版恋爱线的写法并入双方。
+     // 入口概率很小（1~2%/年）、年龄窗口错开；治疗有真实支出；治愈后每年留一笔小复查费。
++    // 查出→治疗→复查改为一年一步走 health 轨逐年推进（高权重、不占主线位），
+     // 康复判定只读 F_CHECKUP（体检行为旗标），不读任何个人属性——守住世界法则。
+     {
+         id: 53853, event: '体检报告上写着一个你没见过的词：甲状腺结节。', grade: 2,
+         include: 'AGE>=28&AGE<=52&EVT?[10002,10110,10111]&EVT![53853]',
+         flavor: 'health', chance: 2, chanceLabel: '甲状腺问题被查出来',
+         effect: { SPR: -1, flags: { F_CASH: -20 } },
+-        branch: [{ condition: 'AGE>=0', event: 53854 }],
+     },
+     {
+         id: 53854, event: '甲状腺手术做完了，接下来还要吃药和复查。', grade: 2,
+-        include: 'EVT?[53853]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53853]', flavor: 'health',
+         effect: { STR: -1, SPR: -1, flags: { F_CASH: -40, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53869 }],
+     },
+     {
+         id: 53857, event: '乳腺彩超照出一小块阴影，医生说要再做一次。', grade: 2,
+         include: 'AGE>=38&AGE<=68&EVT?[10002,10110,10111]&EVT![53857]',
+         flavor: 'health', chance: 2, chanceLabel: '乳腺问题被查出来',
+         effect: { SPR: -1, flags: { F_CASH: -25 } },
+-        branch: [{ condition: 'AGE>=0', event: 53858 }],
+     },
+     {
+         id: 53858, event: '手术后你做完了疗程，头发掉了一片。', grade: 2,
+-        include: 'EVT?[53857]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53857]', flavor: 'health',
+         effect: { CHR: -1, SPR: -2, flags: { F_CASH: -50, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53869 }],
+     },
+     {
+         id: 53861, event: '体检的指标一路往上走，医生建议再查一次前列腺。', grade: 2,
+         include: 'AGE>=52&AGE<=82&EVT?[10001,10110,10111]&EVT![53861]',
+         flavor: 'health', chance: 2, chanceLabel: '前列腺问题被查出来',
+         effect: { SPR: -1, flags: { F_CASH: -20 } },
+-        branch: [{ condition: 'AGE>=0', event: 53862 }],
+     },
+     {
+         id: 53862, event: '治疗结束，你开始按时吃药，夜里起身的次数多了。', grade: 2,
+-        include: 'EVT?[53861]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53861]', flavor: 'health',
+         effect: { STR: -1, SPR: -1, flags: { F_CASH: -35, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53869 }],
+     },
+     {
+         id: 53865, event: '你摸到一处不对劲，去了医院，结果出来得很不妙。', grade: 2,
+         include: 'AGE>=18&AGE<=45&EVT?[10001,10110,10111]&EVT![53865]',
+         flavor: 'health', chance: 1, chanceLabel: '被查出问题',
+         effect: { SPR: -1, flags: { F_CASH: -15 } },
+-        branch: [{ condition: 'AGE>=0', event: 53866 }],
+     },
+     {
+         id: 53866, event: '化疗做了几个疗程，你瘦了一圈，但医生说反应不错。', grade: 2,
+-        include: 'EVT?[53865]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53865]', flavor: 'health',
+         effect: { STR: -1, CHR: -1, flags: { F_CASH: -25, F_HEALTH: 1 } },
+-        branch: [{ condition: 'AGE>=0', event: 53869 }],
+     },
+     {
+         // 结果分流：同一组里按 F_CHECKUP 分两套份额——体检的人康复率明显更高。
+         id: 53869, event: '一个疗程下来，你在等复查结果。', grade: 2,
+-        include: 'EVT?[53854,53858,53862,53866]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53854,53858,53862,53866]', flavor: 'health',
+         branch: [
+             { condition: 'F_CHECKUP>=1', event: 53870, chance: 95, group: 'cancerOutcome', chanceLabel: '年年体检，复查过关' },
+             { condition: 'F_CHECKUP>=1', event: 53871, chance: 5, group: 'cancerOutcome', chanceLabel: '还是复发了' },
+@@ -2741,11 +2730,10 @@ const flavoredEvents: Event[] = [
+         include: 'AGE>=15&AGE<=30&EVT![53872]',
+         flavor: 'health', chance: 1, chanceLabel: '好奇尝了一口',
+         effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -10 } },
+-        branch: [{ condition: 'AGE>=0', event: 53873 }],
+     },
+     {
+         id: 53873, event: '后来你把这个习惯戒掉了，说起那段日子只当是走错了一步。', grade: 1,
+-        include: 'EVT?[53872]', NoRandom: true, flavor: 'health',
++        include: 'EVT?[53872]', flavor: 'health',
+         effect: { SPR: 1, flags: { F_HEALTH: -1 } },
+     },
+ 
+@@ -3158,6 +3146,11 @@ export const extendedEventWeights: Map<number, number> = new Map([
+     // 3.7 分配器兜底入口：只在成年漏网者（F_CAREER=0）命中，权重适中；
+     // 三个结果事件 NoRandom，只由 branch 触发，不进池。
+     [53890, 300],
++    // 3.11 治疗链跨年推进：后续步骤进 health 轨逐年抽，权重远高于普通健康风味（默认 1），
++    // 保证「查出→治疗→复查」一年一步，不再同年一次倒完；入口与结果事件仍不进池。
++    [53848, 100], [53849, 100], [53850, 100],
++    [53854, 100], [53858, 100], [53862, 100], [53866, 100], [53869, 100],
++    [53873, 100],
+     // 3.7 第 4 层：下行入口权重同样从职业目录派生，新增跌落节点只改目录一处。
+     ...careerSetbackWeights,
+     // 3.9 外部事件轨道权重：由 external.ts 目录派生。
+diff --git a/packages/data/src/index.ts b/packages/data/src/index.ts
+index 8650983..791f54c 100644
+--- a/packages/data/src/index.ts
++++ b/packages/data/src/index.ts
+@@ -70,8 +70,19 @@ for (const [rawId, relocation] of Object.entries(flavorRelocations)) {
+ // 成就原本没有扩展通道。core/achievement.ts 在 import 时就按
+ // opportunity 分组建索引，所以合并必须发生在这里（模块顶层），
+ // 晚了就进不了 OpportunityMap，扩展成就永远不会触发。
++//
++// 3.11 稀有度对齐：自创成就（1000+）多为「走过一步」即得，
++// 若与原版 g2/g3 同级，会让原版稀有结局失去分量。此处统一降一档
++// （g0 不变、g3 最高 g2），新增自创成就自动生效，不必在每处目录手工同步；
++// 只动展示稀有度，不动触发条件、事件池与结算。
+ for (const achievement of extendedAchievements) {
+-    if (!achievementMap.has(achievement.id)) achievementMap.set(achievement.id, achievement)
++    if (achievementMap.has(achievement.id)) continue
++    achievementMap.set(
++        achievement.id,
++        achievement.id >= 1000 && achievement.grade > 0
++            ? { ...achievement, grade: achievement.grade - 1 }
++            : achievement,
++    )
+ }
+ 
+ // 将扩展事件以低权重加入各年龄的事件池，使其偶尔可见。
+```
+
+- 实测与硬证据（固定种子 + 四流 200 局基线）：
+  - 禁用 3.11 后精确回到风险轨基线 `68252edd...` 逐字节一致；启用后 `ef324349...`。
+  - 单独去掉成就降档后哈希仍是 `ef324349...`，证明稀有度校准零结算影响。
+  - 300 局：同年多条治疗链只剩设计内的「入口→确诊」「疗程结束→复查结果」（53869+53870 57 次 / 53846+53847 17 次 / 53850+53851 17 次 / 53869+53871 6 次），原 6 条同年连发消失；治疗链完整率 100%（确诊 6% → 化疗 6% → 掉发 6% → 虚弱 6% → 康复 6%）。
+  - 原版关键链不变：吸毒 5% / 晚期癌症 2% / 癌症被攻克 7% / 打工 16% / 考公 20%；事件自创占比 32% 不变，平均寿命 31.3→32.7。
+  - 326 项测试全过（314 核心/数据 + 12 Web），typecheck / lint / build 全绿；`snapshots/event.json` 与 `snapshots/achievement.json` 零 diff。
+
 ## 2026-12-23 10:50 · 3.10 风险轨道（突发下行，10 条自创事件 + 4 条互斥结果 + 10 条成就）
 
 > 用户确认按 `external.ts` / `tracks.ts` 目录范式开风险轨道。原版词条一字未动；全部自创，不搬运、不改写原版。新增 `risk` 轨（每 7 年抽一次，7 与 2/3/4/5 互质，不与任何稀有轨同年叠加），沿用现有风味轨抽取引擎，不新造并行引擎。概率只认 AGE / EVT / F_ / TRIES，不读个人属性；玩家不做选择；概率文本隐藏。
