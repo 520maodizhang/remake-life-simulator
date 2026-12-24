@@ -70,8 +70,19 @@ for (const [rawId, relocation] of Object.entries(flavorRelocations)) {
 // 成就原本没有扩展通道。core/achievement.ts 在 import 时就按
 // opportunity 分组建索引，所以合并必须发生在这里（模块顶层），
 // 晚了就进不了 OpportunityMap，扩展成就永远不会触发。
+//
+// 3.11 稀有度对齐：自创成就（1000+）多为「走过一步」即得，
+// 若与原版 g2/g3 同级，会让原版稀有结局失去分量。此处统一降一档
+// （g0 不变、g3 最高 g2），新增自创成就自动生效，不必在每处目录手工同步；
+// 只动展示稀有度，不动触发条件、事件池与结算。
 for (const achievement of extendedAchievements) {
-    if (!achievementMap.has(achievement.id)) achievementMap.set(achievement.id, achievement)
+    if (achievementMap.has(achievement.id)) continue
+    achievementMap.set(
+        achievement.id,
+        achievement.id >= 1000 && achievement.grade > 0
+            ? { ...achievement, grade: achievement.grade - 1 }
+            : achievement,
+    )
 }
 
 // 将扩展事件以低权重加入各年龄的事件池，使其偶尔可见。

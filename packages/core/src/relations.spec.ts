@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'bun:test'
-import { events, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, type Event } from '@remake/data'
+import { events, extendedEventWeights, FLAVOR_TRACK_IDS, externalCatalog, riskCatalog, type Event } from '@remake/data'
 import { seedRandom } from '@remake/vitex'
 import { createState } from './state'
 import { trigger } from './event'
@@ -238,13 +238,23 @@ describe('3.5 社会关系：三代风味轨道', () => {
     })
 })
 
-describe('早发现线：体检钥匙 → 化疗链 → 康复/晚期', () => {
-    test('化疗链各步 NoRandom，不进任何风味抽取池', () => {
-        for (const id of [53847, 53848, 53849, 53850, 53851, 53852]) {
+describe('早发现线：体检钥匙 → 跨年化疗链 → 康复/晚期', () => {
+    test('治疗步骤一年一步走 health 轨，不占主线位也不再同年级联', () => {
+        // 入口与结果事件仍是一生一次的 NoRandom；中间治疗步骤改为逐年进池
+        for (const id of [53847, 53851, 53852]) {
             expect(events.get(id)?.NoRandom).toBe(true)
         }
-        // 钥匙 53846 正常进池
-        expect(events.get(53846)?.NoRandom).not.toBe(true)
+        for (const id of [53848, 53849, 53850]) {
+            expect(events.get(id)?.NoRandom).not.toBe(true)
+            expect(events.get(id)?.flavor).toBe('health')
+            expect(extendedEventWeights.get(id)!).toBeGreaterThan(10)
+        }
+        for (const id of [53853, 53857, 53861, 53865, 53869]) {
+            expect(events.get(id)?.flavor).toBe('health')
+            expect(events.get(id)?.NoRandom).not.toBe(true)
+        }
+        // 确诊只由 53846 的 15% branch 触发，不再同年级联化疗
+        expect(events.get(53847)?.branch).toBeUndefined()
     })
 
     test('体检埋 F_CHECKUP 旗标并扣 F_CASH 支出', () => {
@@ -253,26 +263,33 @@ describe('早发现线：体检钥匙 → 化疗链 → 康复/晚期', () => {
         const r = trigger(53846, s, profile, seedRandom('checkup-only'))
         expect(r.triggers[0]).toBe(53846)
         expect(r.state.flags.get('F_CHECKUP')).toBe(1)
-        // 体检本身扣 18；若恰好级联进化疗链会追加扣款，故只断言不超过 -18。
         expect(r.state.flags.get('F_CASH')!).toBeLessThanOrEqual(-18)
+        // 确诊当年不再连出化疗
+        expect(r.triggers).not.toContain(53848)
     })
 
-    test('化疗链走到底：康复与晚期互斥，晚期接原版死亡事件', () => {
-        // 从确诊 53847 手动触发，沿 branch 一路级联到结局。
-        // 概率用独立 chance 流掷，跑多次看两条结局都出现且互斥。
-        const outcomes = new Set<number>()
+    test('化疗链走到底：逐年推进，康复与晚期互斥，晚期接原版死亡事件', () => {
+        // 每年只推进一格，最后在 53850 的互斥组里分康复 / 晚期。
+        const outcomes = new Set<string>()
         for (let i = 0; i < 200; i++) {
-            let s = stateAt(30, [53846])
-            s = produce(s, draft => { draft.flags.set('F_CHECKUP', 1) })
-            const r = trigger(53847, s, profile, seedRandom(`cancer-${i}`))
-            const late = r.triggers.includes(53852)
-            const cured = r.triggers.includes(53851)
-            // 两条结局互斥，不会同局出现
+            let s = produce(stateAt(30 + i * 10, [53846]), draft => {
+                draft.flags.set('F_CHECKUP', 1)
+            })
+            const step = (id: number) => {
+                const r = trigger(id, s, profile, seedRandom(`cancer-${i}-${id}`))
+                s = r.state
+                return r.triggers
+            }
+            expect(step(53847)).toEqual([53847])
+            expect(step(53848)).toEqual([53848])
+            expect(step(53849)).toEqual([53849])
+            const last = step(53850)
+            const late = last.includes(53852)
+            const cured = last.includes(53851)
             expect(late && cured).toBe(false)
             if (late) {
                 outcomes.add('late')
-                // 晚期必接原版 10000（你死了）
-                expect(r.triggers).toContain(10000)
+                expect(last).toContain(10000)
             }
             if (cured) outcomes.add('cured')
         }
@@ -290,7 +307,7 @@ describe('早发现线：体检钥匙 → 化疗链 → 康复/晚期', () => {
                     draft.events.add(53846)
                     draft.flags.set('F_CHECKUP', 1)
                 })
-                const r = trigger(53847, s, profile, seedRandom(`attr-${strength}-${i}`))
+                const r = trigger(53850, s, profile, seedRandom(`attr-${strength}-${i}`))
                 if (r.triggers.includes(53851)) cured++
             }
             return cured / 300

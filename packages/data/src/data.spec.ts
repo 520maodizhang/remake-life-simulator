@@ -5,7 +5,7 @@ import ages from '../dist/age'
 import characters from '../dist/character'
 import events from '../dist/event'
 import talents from '../dist/talent'
-import { extendedTalents, extendedEvents } from './extensions'
+import { extendedTalents, extendedEvents, extendedAchievements } from './extensions'
 
 // 与 packages/core/src/state.ts 的 FlatState 键保持一致
 const SUPPORTED_KEYS = new Set([
@@ -197,5 +197,16 @@ describe('data 完整性', () => {
         expect(eventIds.size).toBe(extendedEvents.length)
         if (issues.length) console.warn(issues.slice(0, 20).join('\n'))
         expect(issues.length).toBe(0)
+    })
+
+    test('3.11 自创成就稀有度对齐原版：g3 只归原版，原版成就一字不动', () => {
+        const grades = [...achievements].map(([id, a]) => ({ id, grade: a.grade }))
+        expect(grades.filter(a => a.id >= 1000 && a.grade >= 3).length).toBe(0)
+        expect(grades.filter(a => a.id < 1000 && a.grade === 3).length).toBeGreaterThan(0)
+        // 合并层统一降一档自动覆盖所有目录派生的自创成就
+        for (const a of extendedAchievements) {
+            if (a.id < 1000) continue
+            expect(achievements.get(a.id)!.grade).toBe(a.grade > 0 ? a.grade - 1 : 0)
+        }
     })
 })

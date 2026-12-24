@@ -27,8 +27,9 @@ function runEvent(eventId: number, state = createState(lowAbility)) {
 
 describe('3.7 第 5 层 成就 / 图鉴收口', () => {
     test('图鉴已合并全部职业成就与复用成就', () => {
+        // 3.11 合并层统一把自创成就稀有度降一档（g0 不变），让原版 g2/g3 独占最高两档
         for (const a of careerAchievements) {
-            expect(achievements.get(a.id)).toEqual(a)
+            expect(achievements.get(a.id)).toEqual(a.grade > 0 ? { ...a, grade: a.grade - 1 } : a)
         }
         for (const r of buildCareerAchievementReuses(careerKinds)) {
             expect(achievements.has(r.reuse)).toBe(true)
