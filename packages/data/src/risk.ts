@@ -21,6 +21,7 @@
 import { AchievementOpportunity, type Achievement, type AchievementGrade } from './achievement.types'
 import type { Event, EventGrade } from './event.types'
 import { hasPersonalAttribute } from '../../condition/index'
+import { MAX_EXTENSION_CASH_LOSS } from './economy'
 
 /** 互斥结果分支（branch.group）：份额合计 <= 100，不足 100 的部分是「虚惊一场」 */
 export type RiskOutcomeDef = {
@@ -76,7 +77,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         cash: 0,
         health: 0,
         outcomes: [
-            { id: 53930, text: '你照着对方给的账号转了钱，之后再没人接。', grade: 1, chance: 35, cash: -60, health: 0 },
+            { id: 53930, text: '你照着对方给的账号转了钱，之后再没人接。', grade: 1, chance: 35, cash: -30, health: 0 },
             { id: 53931, text: '你去银行柜台问了一句，把电话挂了。', grade: 0, chance: 65, cash: 0, health: 0 },
         ],
         achievement: { id: 1111, name: '来电', description: '那之后，陌生号码你都要多听两句', grade: 0 },
@@ -88,7 +89,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=25&AGE<=65',
         chance: 12,
         weight: 100,
-        cash: -30,
+        cash: -18,
         health: 2,
         achievement: { id: 1112, name: '传票', description: '翻完那几页纸，你第一次认真找了律师', grade: 1 },
     },
@@ -102,8 +103,8 @@ export const riskCatalog: readonly RiskEventDef[] = [
         cash: 0,
         health: 0,
         outcomes: [
-            { id: 53932, text: '平台关了，账户里的数字再也点不开。', grade: 2, chance: 45, cash: -80, health: 2 },
-            { id: 53933, text: '你提早撤了出来，只当交了一笔学费。', grade: 0, chance: 55, cash: -15, health: 0 },
+            { id: 53932, text: '平台关了，账户里的数字再也点不开。', grade: 2, chance: 45, cash: -30, health: 2 },
+            { id: 53933, text: '你提早撤了出来，只当交了一笔学费。', grade: 0, chance: 55, cash: -10, health: 0 },
         ],
         achievement: { id: 1113, name: '项目', description: '后来再提起这事，你只说看过一眼', grade: 0 },
     },
@@ -114,7 +115,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=16&AGE<=75',
         chance: 12,
         weight: 100,
-        cash: -20,
+        cash: -12,
         health: 5,
         achievement: { id: 1114, name: '斑马线', description: '躺了半个月，走路时总先看两边', grade: 1 },
     },
@@ -125,7 +126,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=24&AGE<=58',
         chance: 12,
         weight: 100,
-        cash: -50,
+        cash: -25,
         health: 0,
         achievement: { id: 1115, name: '手印', description: '从那以后，别人的事你不再轻易落笔', grade: 1 },
     },
@@ -136,7 +137,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=22&AGE<=55',
         chance: 13,
         weight: 100,
-        cash: -35,
+        cash: -18,
         health: 2,
         achievement: { id: 1116, name: '小字', description: '吃过亏之后，你学会把每一页都翻完', grade: 0 },
     },
@@ -147,7 +148,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=20&AGE<=65',
         chance: 12,
         weight: 100,
-        cash: -18,
+        cash: -12,
         health: 0,
         achievement: { id: 1117, name: '来回', description: '跑了几趟，最后还是自己认了', grade: 0 },
     },
@@ -158,7 +159,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=18&AGE<=80',
         chance: 12,
         weight: 100,
-        cash: -25,
+        cash: -15,
         health: 1,
         achievement: { id: 1118, name: '换锁', description: '出门前，你总要再拉一把门', grade: 0 },
     },
@@ -180,7 +181,7 @@ export const riskCatalog: readonly RiskEventDef[] = [
         include: 'AGE>=20&AGE<=60',
         chance: 13,
         weight: 100,
-        cash: -40,
+        cash: -20,
         health: 1,
         achievement: { id: 1120, name: '欠条', description: '那张纸折了又折，一直夹在证件里', grade: 0 },
     },
@@ -299,6 +300,8 @@ export function validateRiskEvents(
             if (!Number.isInteger(value) || Math.abs(value) > 100)
                 issues.push(`风险事件 ${d.id} ${key} 越界：${value}`)
         }
+        if (d.cash < MAX_EXTENSION_CASH_LOSS)
+            issues.push(`风险事件 ${d.id} 单次支出过猛：${d.cash}`)
         if (!d.achievement.name.trim() || !d.achievement.description.trim())
             issues.push(`风险成就 ${d.achievement.id} 文案为空`)
         if (d.achievement.description.includes(d.text))
@@ -319,6 +322,8 @@ export function validateRiskEvents(
                 if (!Number.isInteger(value) || Math.abs(value) > 100)
                     issues.push(`风险结果 ${o.id} ${key} 越界：${value}`)
             }
+            if (o.cash < MAX_EXTENSION_CASH_LOSS)
+                issues.push(`风险结果 ${o.id} 单次支出过猛：${o.cash}`)
             if (!o.text.trim()) issues.push(`风险结果 ${o.id} 文案为空`)
         }
         if (d.outcomes && share > 100)

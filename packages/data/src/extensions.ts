@@ -101,16 +101,17 @@ export const extendedEvents: Event[] = [
     { id: 50002, event: '你在深夜刷到人生重开模拟器，陷入沉思。', grade: 0, include: 'AGE>=12&AGE<45', exclude: 'EVT?[50002]', effect: { SPR: -1, INT: 1 } },
     { id: 50003, event: '你决定不再内卷，选择躺平。', grade: 0, include: 'AGE>=18&AGE<45', exclude: 'EVT?[50003]', effect: { SPR: 3, MNY: -1 } },
     { id: 50004, event: '你坚持每天写日记，记录了这一生。', grade: 0, include: 'AGE>=10&AGE<75', exclude: 'EVT?[50004]', effect: { INT: 1, SPR: 1 } },
-    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -3, SPR: -2 } },
+    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -2, SPR: -2 } },
     { id: 50006, event: '你收养了一只流浪猫，生活多了几分温暖。', grade: 1, include: 'AGE>=18&AGE<75', exclude: 'EVT?[50006]', effect: { SPR: 3 } },
     { id: 50007, event: '你学会了做饭，从此告别外卖。', grade: 0, include: 'AGE>=14&AGE<65', exclude: 'EVT?[50007]', effect: { STR: 1, SPR: 1, MNY: 1 } },
     { id: 50008, event: '你参加马拉松并跑完了全程。', grade: 1, include: 'AGE>=16&AGE<60', exclude: 'EVT?[50008]', effect: { STR: 3, SPR: 2 } },
     { id: 50009, event: '你的代码被开源社区 star 了。', grade: 1, include: 'AGE>=16&AGE<50', exclude: 'EVT?[50009]', effect: { INT: 2, SPR: 2 } },
     { id: 50010, event: '你在雨天忘了带伞，淋成了落汤鸡。', grade: 0, include: 'AGE>=6&AGE<70', exclude: 'EVT?[50010]', effect: { STR: -1, SPR: -1 } },
     { id: 50011, event: '你遇到了一位改变你人生轨迹的导师。', grade: 2, include: 'AGE>=12&AGE<40', exclude: 'EVT?[50011]', effect: { INT: 4, SPR: 3 } },
-    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -5, SPR: 5 } },
-    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -2 } },
-    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95', exclude: 'EVT?[50014]', effect: { MNY: -8, SPR: 6 } },
+    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -2, SPR: 5 } },
+    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -1 } },
+    // 捐出「毕生积蓄」先得有积蓄；跌幅对齐原版赌博倾家荡产链（10218+10223 = -4）
+    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95&MNY>=6', exclude: 'EVT?[50014]', effect: { MNY: -4, SPR: 6 } },
 
     /* -------------------------------------------------------------- *
      * 属性判定分叉事件（最小验证组，对应 DEVELOPMENT_PLAN.md 2.2）
@@ -139,7 +140,7 @@ export const extendedEvents: Event[] = [
         ],
     },
     { id: 50021, event: '你考进了心仪的大学，书桌前第一次觉得未来是自己的。', grade: 1, NoRandom: true, effect: { INT: 2, SPR: 2 } },
-    { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -2, INT: 1, CHR: 1 } },
+    { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -1, INT: 1, CHR: 1 } },
     { id: 50023, event: '你被体育特招录取，从此跑道成了你的青春。', grade: 1, NoRandom: true, effect: { STR: 2, SPR: 2 } },
     { id: 50024, event: '你进了一所普通学校，日子平淡，倒也安稳。', grade: 0, NoRandom: true, effect: { SPR: 1 } },
 
@@ -721,7 +722,7 @@ export const extendedEvents: Event[] = [
         event: '家里出钱，你去了国外读书。',
         grade: 2,
         NoRandom: true,
-        effect: { INT: 2, MNY: -2 },
+        effect: { INT: 2, MNY: -1 },
     },
     {
         id: 53023,
@@ -769,7 +770,7 @@ export const extendedEvents: Event[] = [
         event: '家里凑了首付，你在北京买了房。',
         grade: 2,
         NoRandom: true,
-        effect: { MNY: -3, SPR: 3 },
+        effect: { MNY: -1, SPR: 3 },
         postEvent: '从此你不用再解释户口的事。',
     },
     {
@@ -1102,7 +1103,7 @@ export const extendedEvents: Event[] = [
         event: '在一场关于中国最高权力的斗争中，你作为省长/省党委书记被现任主席以贪污罪拿下。',
         grade: 2,
         NoRandom: true,
-        effect: { MNY: -5, CHR: -3, SPR: -5 },
+        effect: { MNY: -2, CHR: -3, SPR: -5 },
     },
     {
         id: 53323,
@@ -1110,7 +1111,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[53322]&AGE>=34&AGE<90',
         exclude: 'EVT?[53323]',
-        effect: { SPR: -2, MNY: -2 },
+        effect: { SPR: -2, MNY: -1 },
     },
     // 被拿下之后：私人监狱、被看管、无聊的下半辈子。
     // 这一段接在 53322 之后，和仕途上升链彻底分开，进不了人大。
@@ -1120,7 +1121,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[53323]&AGE>=36&AGE<90',
         exclude: 'EVT?[53324]',
-        effect: { MNY: -3, CHR: -2, SPR: -3 },
+        effect: { MNY: -2, CHR: -2, SPR: -3 },
     },
     {
         id: 53325,
@@ -1446,7 +1447,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[53501]&MNY>=7',
         exclude: 'EVT?[53513]',
-        effect: { MNY: -2, SPR: -1 },
+        effect: { MNY: -1, SPR: -1 },
     },
     {
         id: 53514,
@@ -1550,7 +1551,7 @@ export const extendedEvents: Event[] = [
         grade: 2,
         include: 'EVT?[53510]',
         exclude: 'EVT?[53511]',
-        effect: { SPR: -3, MNY: -2, CHR: -2 },
+        effect: { SPR: -3, MNY: -1, CHR: -2 },
         branch: [{ condition: 'EVT?[53511]', event: 53512 }],
     },
     {
@@ -1558,7 +1559,7 @@ export const extendedEvents: Event[] = [
         event: '你被判了两年。',
         grade: 1,
         NoRandom: true,
-        effect: { SPR: -2, MNY: -2 },
+        effect: { SPR: -2, MNY: -1 },
         branch: [{ condition: 'EVT?[53512]', event: 53524 }],
     },
     {
@@ -2242,7 +2243,7 @@ export const extendedEvents: Event[] = [
     { id: 53711, event: '比特币涨疯了，你抛掉一半，换了套小房子。', grade: 3, NoRandom: true, effect: { MNY: 10, SPR: 2 }, postEvent: '你请当年那个劝你别买的人吃了顿饭。' },
     { id: 53712, event: '比特币稳稳涨了一截。', grade: 2, NoRandom: true, effect: { MNY: 4 }, postEvent: '你把本金拿出来，剩下的让它继续跑。' },
     { id: 53713, event: '比特币跌了一阵，又慢慢爬回来。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '你删掉了那个天天看盘的软件。' },
-    { id: 53714, event: '比特币崩了，账户里几乎什么都不剩。', grade: 2, NoRandom: true, effect: { MNY: -5, SPR: -2 }, postEvent: '你想起来，这笔钱本来也不是你的。' },
+    { id: 53714, event: '比特币崩了，账户里几乎什么都不剩。', grade: 2, NoRandom: true, effect: { MNY: -2, SPR: -2 }, postEvent: '你想起来，这笔钱本来也不是你的。' },
 
     // 二、普通投资入口：人人可遇，不挂钥匙；原版 10431 股灾是其世界观锚点，
     // 股灾之后更有味道，但不锁定——没有股灾记忆也能自己拿钱去投。
@@ -2262,7 +2263,7 @@ export const extendedEvents: Event[] = [
     { id: 53721, event: '你押中的那只票翻了倍。', grade: 3, NoRandom: true, effect: { MNY: 6, SPR: 2 }, postEvent: '你把盈利落袋，留了一点继续玩。' },
     { id: 53722, event: '这笔投资小赚了一笔。', grade: 1, NoRandom: true, effect: { MNY: 2 }, postEvent: '够添一台新冰箱。' },
     { id: 53723, event: '行情来回震荡，最后勉强保本。', grade: 0, NoRandom: true, effect: { SPR: -1 }, postEvent: '你算了下，至少没赔。' },
-    { id: 53724, event: '你投的钱打了水漂。', grade: 1, NoRandom: true, effect: { MNY: -3, SPR: -2 }, postEvent: '你没告诉家里人。' },
+    { id: 53724, event: '你投的钱打了水漂。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -2 }, postEvent: '你没告诉家里人。' },
 
     // 三、彩票续篇（原版 10159 只增不改）：中奖之后，这笔钱怎么花又是一次分流。
     // 入口读 EVT?[10159]，原版「中了个大奖」的文本和 MNY+2 SPR+2 原样保留。
@@ -2279,10 +2280,10 @@ export const extendedEvents: Event[] = [
             { condition: 'AGE>-999', event: 53734, chance: 20, group: 'lotteryAfter', chanceLabel: '又买了' },
         ],
     },
-    { id: 53731, event: '你把奖金花了个干净。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: 2 }, postEvent: '那阵子你过得很痛快。' },
+    { id: 53731, event: '你把奖金花了个干净。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: 2 }, postEvent: '那阵子你过得很痛快。' },
     { id: 53732, event: '你把奖金存进了银行。', grade: 1, NoRandom: true, effect: { MNY: 1, SPR: 1 }, postEvent: '存折上的数字让你踏实。' },
     { id: 53733, event: '你分了一半给家里。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: 3 }, postEvent: '母亲说不用，你还是留下了。' },
-    { id: 53734, event: '你又拿奖金买了彩票。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '这次没有中奖。' },
+    { id: 53734, event: '你又拿奖金买了彩票。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '这次没有中奖。' },
 
     // 四、理财续篇（原版 10756 只增不改）：收益不错之后，下一年行情如何。
     // 入口读 EVT?[10756]，原版「理财收益不错」的文本和 MNY+1 原样保留。
@@ -2302,7 +2303,7 @@ export const extendedEvents: Event[] = [
     { id: 53741, event: '这一年行情好得不像话。', grade: 2, NoRandom: true, effect: { MNY: 5, SPR: 2 }, postEvent: '你开始觉得自己很懂理财。' },
     { id: 53742, event: '收益还算稳定。', grade: 1, NoRandom: true, effect: { MNY: 2 }, postEvent: '你把利息又投了回去。' },
     { id: 53743, event: '这一年不赚不亏。', grade: 0, NoRandom: true, effect: {}, postEvent: '你决定先观望。' },
-    { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
+    { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
 ]
 
 // ——— 3.5 社会关系：三代风味轨道（53801~53830）———
@@ -2359,7 +2360,7 @@ const flavoredEvents: Event[] = [
         // 父母已走就停止上轨日常；遗产另由 53808 接，不会串戏。
         include: `AGE>=35&AGE<70&MNY>=5&EVT![${PARENT_GONE}]`,
         flavor: 'parent', flavorContact: true,
-        effect: { MNY: -3, SPR: 2, flags: { F_REL_PARENT: 2 } },
+        effect: { MNY: -2, SPR: 2, flags: { F_REL_PARENT: 2 } },
         postEvent: '父亲嘴上说乱花钱，钥匙却收得很快。',
     },
     {
@@ -2405,7 +2406,7 @@ const flavoredEvents: Event[] = [
         id: 53814, event: '你拿出积蓄，帮孩子付了首付。', grade: 2,
         include: `AGE>=45&AGE<75&EVT?[${CHILD_BORN}]&EVT![11311]&MNY>=3`,
         flavor: 'child', flavorContact: true,
-        effect: { MNY: -2, SPR: 2, flags: { F_REL_CHILD: 2 } },
+        effect: { MNY: -1, SPR: 2, flags: { F_REL_CHILD: 2 } },
         postEvent: '他拿到钥匙，第一时间拍了张照发给你。',
     },
     {
@@ -2512,7 +2513,7 @@ const flavoredEvents: Event[] = [
         id: 53835, event: '这个月的房贷又扣走了。', grade: 1,
         include: 'AGE>=25&AGE<60&EVT?[10012,10101]&MNY>=1',
         flavor: 'cash',
-        effect: { SPR: -1, flags: { F_CASH: -18 } },
+        effect: { SPR: -1, flags: { F_CASH: -12 } },
         postEvent: '你把还款日设成了日历里唯一的提醒。',
     },
     {
@@ -2520,7 +2521,7 @@ const flavoredEvents: Event[] = [
         id: 53836, event: '孩子的奶粉钱、学费，一样样都涨了。', grade: 1,
         include: 'AGE>=22&AGE<55&EVT?[10268,10269,10272,11240,10621]',
         flavor: 'cash',
-        effect: { SPR: -1, flags: { F_CASH: -15 } },
+        effect: { SPR: -1, flags: { F_CASH: -10 } },
         postEvent: '你开始认真研究哪张优惠券更划算。',
     },
     {
@@ -2528,7 +2529,7 @@ const flavoredEvents: Event[] = [
         id: 53837, event: '一场病下来，积蓄去了大半。', grade: 2,
         include: 'AGE>=40&EVT?[10290,10153,10003,10844]',
         flavor: 'cash',
-        effect: { MNY: -1, SPR: -2, flags: { F_CASH: -30 } },
+        effect: { MNY: -1, SPR: -2, flags: { F_CASH: -18 } },
         postEvent: '你在缴费单上坐了很久。',
     },
     {
@@ -2597,7 +2598,7 @@ const flavoredEvents: Event[] = [
         id: 53846, event: '你开始每年体检，报告都收在抽屉最底下。', grade: 1,
         include: 'AGE>=28&MNY>=2&EVT![53846]',
         flavor: 'health',
-        effect: { SPR: -1, flags: { F_CASH: -18 }, setFlags: { F_CHECKUP: 1 } },
+        effect: { SPR: -1, flags: { F_CASH: -12 }, setFlags: { F_CHECKUP: 1 } },
         branch: [{ condition: 'AGE>=28', event: 53847, chance: 15, chanceLabel: '体检照出早期阴影' }],
         postEvent: '医生说指标都还行，你没多想。',
     },
@@ -2607,14 +2608,14 @@ const flavoredEvents: Event[] = [
         include: 'AGE>=28&EVT?[53846]&F_CHECKUP>=1',
         NoRandom: true,
         flavor: 'health',
-        effect: { SPR: -2, flags: { F_CASH: -30 } },
+        effect: { SPR: -2, flags: { F_CASH: -18 } },
     },
     {
         // 化疗第一步：开始治疗，钱与健康债一起上。次年由 health 轨推进。
         id: 53848, event: '你开始化疗。', grade: 2,
         include: 'EVT?[53847]',
         flavor: 'health',
-        effect: { STR: -1, SPR: -2, flags: { F_CASH: -45, F_HEALTH: 1 } },
+        effect: { STR: -1, SPR: -2, flags: { F_CASH: -25, F_HEALTH: 1 } },
         postEvent: '第一次做完，你在洗手间吐了很久。',
     },
     {
@@ -2622,7 +2623,7 @@ const flavoredEvents: Event[] = [
         id: 53849, event: '化疗让头发一把把地掉。', grade: 2,
         include: 'EVT?[53848]',
         flavor: 'health',
-        effect: { CHR: -2, SPR: -2, flags: { F_CASH: -30, F_HEALTH: 1 } },
+        effect: { CHR: -2, SPR: -2, flags: { F_CASH: -18, F_HEALTH: 1 } },
     },
     {
         // 化疗第三笔：身体逐渐虚弱。结尾用互斥分支分康复 / 晚期。
@@ -2663,45 +2664,45 @@ const flavoredEvents: Event[] = [
         id: 53853, event: '体检报告上写着一个你没见过的词：甲状腺结节。', grade: 2,
         include: 'AGE>=28&AGE<=52&EVT?[10002,10110,10111]&EVT![53853]',
         flavor: 'health', chance: 2, chanceLabel: '甲状腺问题被查出来',
-        effect: { SPR: -1, flags: { F_CASH: -20 } },
+        effect: { SPR: -1, flags: { F_CASH: -12 } },
     },
     {
         id: 53854, event: '甲状腺手术做完了，接下来还要吃药和复查。', grade: 2,
         include: 'EVT?[53853]', flavor: 'health',
-        effect: { STR: -1, SPR: -1, flags: { F_CASH: -40, F_HEALTH: 1 } },
+        effect: { STR: -1, SPR: -1, flags: { F_CASH: -22, F_HEALTH: 1 } },
     },
     {
         id: 53857, event: '乳腺彩超照出一小块阴影，医生说要再做一次。', grade: 2,
         include: 'AGE>=38&AGE<=68&EVT?[10002,10110,10111]&EVT![53857]',
         flavor: 'health', chance: 2, chanceLabel: '乳腺问题被查出来',
-        effect: { SPR: -1, flags: { F_CASH: -25 } },
+        effect: { SPR: -1, flags: { F_CASH: -10 } },
     },
     {
         id: 53858, event: '手术后你做完了疗程，头发掉了一片。', grade: 2,
         include: 'EVT?[53857]', flavor: 'health',
-        effect: { CHR: -1, SPR: -2, flags: { F_CASH: -50, F_HEALTH: 1 } },
+        effect: { CHR: -1, SPR: -2, flags: { F_CASH: -25, F_HEALTH: 1 } },
     },
     {
         id: 53861, event: '体检的指标一路往上走，医生建议再查一次前列腺。', grade: 2,
         include: 'AGE>=52&AGE<=82&EVT?[10001,10110,10111]&EVT![53861]',
         flavor: 'health', chance: 2, chanceLabel: '前列腺问题被查出来',
-        effect: { SPR: -1, flags: { F_CASH: -20 } },
+        effect: { SPR: -1, flags: { F_CASH: -12 } },
     },
     {
         id: 53862, event: '治疗结束，你开始按时吃药，夜里起身的次数多了。', grade: 2,
         include: 'EVT?[53861]', flavor: 'health',
-        effect: { STR: -1, SPR: -1, flags: { F_CASH: -35, F_HEALTH: 1 } },
+        effect: { STR: -1, SPR: -1, flags: { F_CASH: -20, F_HEALTH: 1 } },
     },
     {
         id: 53865, event: '你摸到一处不对劲，去了医院，结果出来得很不妙。', grade: 2,
         include: 'AGE>=18&AGE<=45&EVT?[10001,10110,10111]&EVT![53865]',
         flavor: 'health', chance: 1, chanceLabel: '被查出问题',
-        effect: { SPR: -1, flags: { F_CASH: -15 } },
+        effect: { SPR: -1, flags: { F_CASH: -10 } },
     },
     {
         id: 53866, event: '化疗做了几个疗程，你瘦了一圈，但医生说反应不错。', grade: 2,
         include: 'EVT?[53865]', flavor: 'health',
-        effect: { STR: -1, CHR: -1, flags: { F_CASH: -25, F_HEALTH: 1 } },
+        effect: { STR: -1, CHR: -1, flags: { F_CASH: -15, F_HEALTH: 1 } },
     },
     {
         // 结果分流：同一组里按 F_CHECKUP 分两套份额——体检的人康复率明显更高。
@@ -2732,7 +2733,7 @@ const flavoredEvents: Event[] = [
         id: 53872, event: '那段时间你常跟人混到深夜，有人递来一支烟，说吸了就不烦。', grade: 2,
         include: 'AGE>=15&AGE<=30&EVT![53872]',
         flavor: 'health', chance: 1, chanceLabel: '好奇尝了一口',
-        effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -10 } },
+        effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -6 } },
     },
     {
         id: 53873, event: '后来你把这个习惯戒掉了，说起那段日子只当是走错了一步。', grade: 1,

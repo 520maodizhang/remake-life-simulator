@@ -19,6 +19,7 @@
 import { AchievementOpportunity, type Achievement, type AchievementGrade } from './achievement.types'
 import type { Event, EventGrade } from './event.types'
 import { hasPersonalAttribute } from '../../condition/index'
+import { MAX_EXTENSION_CASH_LOSS } from './economy'
 
 export type ExternalEventDef = {
     /** 事件 ID（53910+ 独立段） */
@@ -65,7 +66,7 @@ export const externalCatalog: readonly ExternalEventDef[] = [
         include: 'AGE>=18&AGE<=45',
         chance: 16,
         weight: 100,
-        cash: -25,
+        cash: -15,
         health: 0,
         achievement: { id: 1102, name: '涨价', description: '同样的钱，买到的少了一点', grade: 0 },
     },
@@ -87,7 +88,7 @@ export const externalCatalog: readonly ExternalEventDef[] = [
         include: 'AGE>=26&AGE<=48',
         chance: 14,
         weight: 100,
-        cash: -35,
+        cash: -20,
         health: 4,
         achievement: { id: 1104, name: '空了一半', description: '工位还在，人少了', grade: 0 },
     },
@@ -106,12 +107,12 @@ export const externalCatalog: readonly ExternalEventDef[] = [
         id: 53915,
         text: '房价翻了一倍，看房的人却更多了。',
         grade: 1,
-        include: 'AGE>=25&AGE<=45',
+        include: 'AGE>=25&AGE<=45&EVT?[50012,53032,53711]',
         chance: 14,
         weight: 100,
-        cash: -50,
+        cash: -25,
         health: 0,
-        achievement: { id: 1106, name: '看房', description: '转了一圈，还是先租着', grade: 0 },
+        achievement: { id: 1106, name: '看房', description: '标价一年一个样，攒钱总慢半拍', grade: 0 },
     },
     {
         id: 53916,
@@ -142,7 +143,7 @@ export const externalCatalog: readonly ExternalEventDef[] = [
         include: 'AGE>=20&AGE<=55',
         chance: 13,
         weight: 100,
-        cash: -30,
+        cash: -18,
         health: 0,
         achievement: { id: 1109, name: '停工', description: '日子照过，进项断了一截', grade: 0 },
     },
@@ -238,6 +239,8 @@ export function validateExternalEvents(
             if (!Number.isInteger(value) || Math.abs(value) > 100)
                 issues.push(`外部事件 ${d.id} ${key} 越界：${value}`)
         }
+        if (d.cash < MAX_EXTENSION_CASH_LOSS)
+            issues.push(`外部事件 ${d.id} 单次支出过猛：${d.cash}`)
         if (!d.achievement.name.trim() || !d.achievement.description.trim())
             issues.push(`外部成就 ${d.achievement.id} 文案为空`)
         if (d.achievement.description.includes(d.text))

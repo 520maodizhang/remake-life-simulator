@@ -441,7 +441,7 @@
       "include": "AGE>=22&AGE<70",
       "exclude": "EVT?[50005]",
       "effect": {
-        "MNY": -3,
+        "MNY": -2,
         "SPR": -2
       }
     },
@@ -518,7 +518,7 @@
       "include": "AGE>=25&AGE<65",
       "exclude": "EVT?[50012]",
       "effect": {
-        "MNY": -5,
+        "MNY": -2,
         "SPR": 5
       }
     },
@@ -530,17 +530,17 @@
       "exclude": "EVT?[50013]",
       "effect": {
         "SPR": 4,
-        "MNY": -2
+        "MNY": -1
       }
     },
     {
       "id": 50014,
       "event": "你把毕生积蓄捐给了希望工程。",
       "grade": 2,
-      "include": "AGE>=45&AGE<95",
+      "include": "AGE>=45&AGE<95&MNY>=6",
       "exclude": "EVT?[50014]",
       "effect": {
-        "MNY": -8,
+        "MNY": -4,
         "SPR": 6
       }
     },
@@ -585,7 +585,7 @@
       "grade": 1,
       "NoRandom": true,
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "INT": 1,
         "CHR": 1
       }
@@ -1421,7 +1421,7 @@
       "NoRandom": true,
       "effect": {
         "INT": 2,
-        "MNY": -2
+        "MNY": -1
       }
     },
     {
@@ -1496,7 +1496,7 @@
       "grade": 2,
       "NoRandom": true,
       "effect": {
-        "MNY": -3,
+        "MNY": -1,
         "SPR": 3
       },
       "postEvent": "从此你不用再解释户口的事。"
@@ -1895,7 +1895,7 @@
       "grade": 2,
       "NoRandom": true,
       "effect": {
-        "MNY": -5,
+        "MNY": -2,
         "CHR": -3,
         "SPR": -5
       }
@@ -1908,7 +1908,7 @@
       "exclude": "EVT?[53323]",
       "effect": {
         "SPR": -2,
-        "MNY": -2
+        "MNY": -1
       }
     },
     {
@@ -1918,7 +1918,7 @@
       "include": "EVT?[53323]&AGE>=36&AGE<90",
       "exclude": "EVT?[53324]",
       "effect": {
-        "MNY": -3,
+        "MNY": -2,
         "CHR": -2,
         "SPR": -3
       }
@@ -2336,7 +2336,7 @@
       "include": "EVT?[53501]&MNY>=7",
       "exclude": "EVT?[53513]",
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "SPR": -1
       }
     },
@@ -2473,7 +2473,7 @@
       "exclude": "EVT?[53511]",
       "effect": {
         "SPR": -3,
-        "MNY": -2,
+        "MNY": -1,
         "CHR": -2
       },
       "branch": [
@@ -2490,7 +2490,7 @@
       "NoRandom": true,
       "effect": {
         "SPR": -2,
-        "MNY": -2
+        "MNY": -1
       },
       "branch": [
         {
@@ -3410,7 +3410,7 @@
       "grade": 2,
       "NoRandom": true,
       "effect": {
-        "MNY": -5,
+        "MNY": -2,
         "SPR": -2
       },
       "postEvent": "你想起来，这笔钱本来也不是你的。"
@@ -3489,7 +3489,7 @@
       "grade": 1,
       "NoRandom": true,
       "effect": {
-        "MNY": -3,
+        "MNY": -1,
         "SPR": -2
       },
       "postEvent": "你没告诉家里人。"
@@ -3537,7 +3537,7 @@
       "grade": 1,
       "NoRandom": true,
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "SPR": 2
       },
       "postEvent": "那阵子你过得很痛快。"
@@ -3570,7 +3570,7 @@
       "grade": 1,
       "NoRandom": true,
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "SPR": -1
       },
       "postEvent": "这次没有中奖。"
@@ -3647,7 +3647,7 @@
       "grade": 1,
       "NoRandom": true,
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "SPR": -1
       },
       "postEvent": "你想起那句话：投资有风险。"
@@ -3747,7 +3747,7 @@
       "flavor": "parent",
       "flavorContact": true,
       "effect": {
-        "MNY": -3,
+        "MNY": -2,
         "SPR": 2,
         "flags": {
           "F_REL_PARENT": 2
@@ -3838,7 +3838,7 @@
       "flavor": "child",
       "flavorContact": true,
       "effect": {
-        "MNY": -2,
+        "MNY": -1,
         "SPR": 2,
         "flags": {
           "F_REL_CHILD": 2
@@ -4045,7 +4045,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -18
+          "F_CASH": -12
         }
       },
       "postEvent": "你把还款日设成了日历里唯一的提醒。"
@@ -4059,7 +4059,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -15
+          "F_CASH": -10
         }
       },
       "postEvent": "你开始认真研究哪张优惠券更划算。"
@@ -4074,7 +4074,7 @@
         "MNY": -1,
         "SPR": -2,
         "flags": {
-          "F_CASH": -30
+          "F_CASH": -18
         }
       },
       "postEvent": "你在缴费单上坐了很久。"
@@ -4176,7 +4176,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -18
+          "F_CASH": -12
         },
         "setFlags": {
           "F_CHECKUP": 1
@@ -4202,7 +4202,7 @@
       "effect": {
         "SPR": -2,
         "flags": {
-          "F_CASH": -30
+          "F_CASH": -18
         }
       }
     },
@@ -4216,7 +4216,7 @@
         "STR": -1,
         "SPR": -2,
         "flags": {
-          "F_CASH": -45,
+          "F_CASH": -25,
           "F_HEALTH": 1
         }
       },
@@ -4232,7 +4232,7 @@
         "CHR": -2,
         "SPR": -2,
         "flags": {
-          "F_CASH": -30,
+          "F_CASH": -18,
           "F_HEALTH": 1
         }
       }
@@ -4313,7 +4313,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -20
+          "F_CASH": -12
         }
       }
     },
@@ -4327,7 +4327,7 @@
         "STR": -1,
         "SPR": -1,
         "flags": {
-          "F_CASH": -40,
+          "F_CASH": -22,
           "F_HEALTH": 1
         }
       }
@@ -4343,7 +4343,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -25
+          "F_CASH": -10
         }
       }
     },
@@ -4357,7 +4357,7 @@
         "CHR": -1,
         "SPR": -2,
         "flags": {
-          "F_CASH": -50,
+          "F_CASH": -25,
           "F_HEALTH": 1
         }
       }
@@ -4373,7 +4373,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -20
+          "F_CASH": -12
         }
       }
     },
@@ -4387,7 +4387,7 @@
         "STR": -1,
         "SPR": -1,
         "flags": {
-          "F_CASH": -35,
+          "F_CASH": -20,
           "F_HEALTH": 1
         }
       }
@@ -4403,7 +4403,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -15
+          "F_CASH": -10
         }
       }
     },
@@ -4417,7 +4417,7 @@
         "STR": -1,
         "CHR": -1,
         "flags": {
-          "F_CASH": -25,
+          "F_CASH": -15,
           "F_HEALTH": 1
         }
       }
@@ -4509,7 +4509,7 @@
         "SPR": -1,
         "flags": {
           "F_HEALTH": 2,
-          "F_CASH": -10
+          "F_CASH": -6
         }
       }
     },
@@ -4801,7 +4801,7 @@
       "chance": 16,
       "effect": {
         "flags": {
-          "F_CASH": -25
+          "F_CASH": -15
         }
       }
     },
@@ -4830,7 +4830,7 @@
       "chance": 14,
       "effect": {
         "flags": {
-          "F_CASH": -35,
+          "F_CASH": -20,
           "F_HEALTH": 4
         }
       }
@@ -4854,12 +4854,12 @@
       "event": "房价翻了一倍，看房的人却更多了。",
       "grade": 1,
       "flavor": "era",
-      "include": "AGE>=25&AGE<=45",
+      "include": "AGE>=25&AGE<=45&EVT?[50012,53032,53711]",
       "exclude": "EVT?[53915]",
       "chance": 14,
       "effect": {
         "flags": {
-          "F_CASH": -50
+          "F_CASH": -25
         }
       }
     },
@@ -4901,7 +4901,7 @@
       "chance": 13,
       "effect": {
         "flags": {
-          "F_CASH": -30
+          "F_CASH": -18
         }
       }
     },
@@ -4955,7 +4955,7 @@
       "exclude": "EVT?[53930]",
       "effect": {
         "flags": {
-          "F_CASH": -60
+          "F_CASH": -30
         }
       }
     },
@@ -4978,7 +4978,7 @@
       "chance": 12,
       "effect": {
         "flags": {
-          "F_CASH": -30,
+          "F_CASH": -18,
           "F_HEALTH": 2
         }
       }
@@ -5018,7 +5018,7 @@
       "exclude": "EVT?[53932]",
       "effect": {
         "flags": {
-          "F_CASH": -80,
+          "F_CASH": -30,
           "F_HEALTH": 2
         }
       }
@@ -5033,7 +5033,7 @@
       "exclude": "EVT?[53933]",
       "effect": {
         "flags": {
-          "F_CASH": -15
+          "F_CASH": -10
         }
       }
     },
@@ -5047,7 +5047,7 @@
       "chance": 12,
       "effect": {
         "flags": {
-          "F_CASH": -20,
+          "F_CASH": -12,
           "F_HEALTH": 5
         }
       }
@@ -5062,7 +5062,7 @@
       "chance": 12,
       "effect": {
         "flags": {
-          "F_CASH": -50
+          "F_CASH": -25
         }
       }
     },
@@ -5076,7 +5076,7 @@
       "chance": 13,
       "effect": {
         "flags": {
-          "F_CASH": -35,
+          "F_CASH": -18,
           "F_HEALTH": 2
         }
       }
@@ -5091,7 +5091,7 @@
       "chance": 12,
       "effect": {
         "flags": {
-          "F_CASH": -18
+          "F_CASH": -12
         }
       }
     },
@@ -5105,7 +5105,7 @@
       "chance": 12,
       "effect": {
         "flags": {
-          "F_CASH": -25,
+          "F_CASH": -15,
           "F_HEALTH": 1
         }
       }
@@ -5134,7 +5134,7 @@
       "chance": 13,
       "effect": {
         "flags": {
-          "F_CASH": -40,
+          "F_CASH": -20,
           "F_HEALTH": 1
         }
       }
@@ -5320,7 +5320,7 @@
           "event": 54019
         },
         {
-          "condition": "CHR>=9",
+          "condition": "MNY>=6&CHR>=9",
           "event": 54020
         },
         {
@@ -5364,7 +5364,7 @@
       "effect": {
         "SPR": -1,
         "flags": {
-          "F_CASH": -50
+          "F_CASH": -30
         }
       }
     },
@@ -5718,7 +5718,7 @@
       "effect": {
         "SPR": 1,
         "flags": {
-          "F_CASH": -40
+          "F_CASH": -25
         }
       }
     },

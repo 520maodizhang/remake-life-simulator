@@ -117,7 +117,7 @@ describe('属性判定分支（社区扩展 50020）', () => {
     test('低智力 / 高家境 -> 留学线 50022', () => {
         const result = trigger(50020, stateWith(0, 10, 0), profile)
         expect(result.triggers).toEqual([50020, 50022])
-        expect(result.state.props.current.money).toBe(8)
+        expect(result.state.props.current.money).toBe(9)
     })
 
     test('低智力 / 低家境 / 高体质 -> 体育线 50023', () => {
@@ -613,10 +613,10 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(safe.triggers).toEqual([53320, 53321])
         const caught = trigger(53320, stateWith([53305], { age: 32, talents: [9332], intelligence: 7, charm: 8 }), profile)
         expect(caught.triggers).toEqual([53320, 53322])
-        // 被拿下重扣：家境-5、颜值-3、快乐-5（原来只扣 3/2/3）。
-        // 9332 自动补的天龙人 1010 自带家境+2、颜值+1，测试起始颜值 8，故净值为 6/-3/0。
+        // 被拿下重扣：家境-3、颜值-3、快乐-5（原来只扣 3/2/3）。
+        // 9332 自动补的天龙人 1010 自带家境+2、颜值+1，测试起始颜值 8，故净值为 6/0/0。
         expect(caught.state.props.current.spirit).toBe(0)
-        expect(caught.state.props.current.money).toBe(-3)
+        expect(caught.state.props.current.money).toBe(0)
         expect(caught.state.props.current.charm).toBe(6)
     })
 
@@ -639,7 +639,7 @@ describe('红的传承绑定、王炸线与官员线（9332 / 53301~53538）', (
         expect(check(53326, stateWith([53324], { age: 52, talents: [9332] }), profile)).toBe(false)
         const prison = trigger(53324, stateWith([53323], { age: 36, talents: [9332], spirit: 5, money: 5, charm: 5 }), profile)
         expect(prison.state.props.current.spirit).toBe(2)
-        expect(prison.state.props.current.money).toBe(2)
+        expect(prison.state.props.current.money).toBe(3)
         expect(prison.state.props.current.charm).toBe(3)
     })
 

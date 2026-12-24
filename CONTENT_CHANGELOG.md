@@ -1,3 +1,153 @@
+## 2026-12-24 13:30 · 家境量纲整治 + 修仙隔离护栏（3.12 / 3.13）
+
+> 用户反馈：①「家境数值太崩了，很多时候家境到死都是负7负8，太吓人」，随后拍板「比如房价得买房，给捐款的那几个特殊的设置门槛，其他调整数值，当然没说不可以是负债，毕竟现实负债就有很多，但是别负的太离谱，除了赌博事件，我们有赌博事件吗，没有的话参照吸毒」（核实：原版已有赌博链 10218「学会赌博」-2 + 10223「四处借贷，倾家荡产」-2 = -4，吸毒链 10217/10220 各 -1，自创层即以原版赌博 -4 为单次直接 MNY 跌幅基线）；②「修仙线怎么混进来这些东西，大检查」，拍板「目录化统一护栏」。
+
+- 排查实证（300 局固定种子 20261203 起，四流）：
+  - 整治前：终局 MNY<0 占 116/300（38.7%），≤-5 有 42 局，最低 -17；50014「你把毕生积蓄捐给了希望工程」`MNY:-8` 无门槛，命中 7/160 局全部终局 ≤-5（100%）；自创 F_CASH 正向 23 条 +538 vs 负向 36 条 -1114；复查费每年 -3 F_CASH 平均持续 47 年 ≈ -4.7 MNY。
+  - 整治后：终局 MNY<0 占 41/300（13.7%），≤-5 仅 1 局（最低 -5，由原版 10125 父亲意外去世等叠加，非自创砸出）；修仙局世俗自创事件 0 条。
+  - 修仙混入清单（357 岁主池/风味轨实测）：52901 诺奖直播、54009 楼道问答、53846 年度体检、53919 时代翻页；原版词条在百岁后已因 AGE 上限全部退场，混入全来自自创层缺统一护栏。
+
+- 改了哪些文件：
+  - `packages/data/src/cultivation.ts`（新增）：`cultivationAnchors` / `cultivationCompatibleEvents` / `inCultivation` / `isCultivationBlocked` / `validateCultivationGuard`，修仙锚点与白名单唯一真相源；命中原版修仙锚点后统一屏蔽世俗自创词条，白名单只放行 52723/52724 诺贝尔修仙彩蛋，原版词条永不被屏蔽。
+  - `packages/data/src/economy.ts`（新增）：`MAX_EXTENSION_MNY_LOSS=-4` / `MAX_EXTENSION_MNY_UNGATED=-2` / `MAX_EXTENSION_CASH_LOSS=-30` / `validateEconomyScale`，家境量纲唯一真相源；新增词条越界或无门槛重扣直接报错。
+  - `packages/core/src/game.ts` / `relations.ts`：主池与风味轨两处均调用 `isCultivationBlocked`；复查年费 `FOLLOWUP_FEE_PER_YEAR` 3 → 1。
+  - `packages/data/src/index.ts` / `data.spec.ts` / `cultivation.spec.ts`（新增）/ 各目录与测试断言：目录接入、自检与端到端验证。
+- 横向接口与红线：原版词条一字不动（snapshots/event.json、achievement.json 零 diff）；护栏只读 EVT 与既有 F_CASH 账本，不新造账本、不改结算规则、不新增玩家决策点；新增世俗机制自动继承修仙隔离与家境量纲护栏，不必逐条补 exclude。
+
+- 改动前后原文（一字不改，按文件列出）:
+  ### packages/data/src/extensions.ts
+  -    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -3, SPR: -2 } },
+  +    { id: 50005, event: '你把攒下的钱投进了股市，血本无归。', grade: 0, include: 'AGE>=22&AGE<70', exclude: 'EVT?[50005]', effect: { MNY: -2, SPR: -2 } },
+  -    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -5, SPR: 5 } },
+  -    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -2 } },
+  -    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95', exclude: 'EVT?[50014]', effect: { MNY: -8, SPR: 6 } },
+  +    { id: 50012, event: '你终于买下了梦寐以求的房子。', grade: 2, include: 'AGE>=25&AGE<65', exclude: 'EVT?[50012]', effect: { MNY: -2, SPR: 5 } },
+  +    { id: 50013, event: '你参加了一场说走就走的旅行。', grade: 1, include: 'AGE>=16&AGE<70', exclude: 'EVT?[50013]', effect: { SPR: 4, MNY: -1 } },
+  +    // 捐出「毕生积蓄」先得有积蓄；跌幅对齐原版赌博倾家荡产链（10218+10223 = -4）
+  +    { id: 50014, event: '你把毕生积蓄捐给了希望工程。', grade: 2, include: 'AGE>=45&AGE<95&MNY>=6', exclude: 'EVT?[50014]', effect: { MNY: -4, SPR: 6 } },
+  -    { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -2, INT: 1, CHR: 1 } },
+  +    { id: 50022, event: '家里凑钱送你出国读书，异国的课堂让你大开眼界。', grade: 1, NoRandom: true, effect: { MNY: -1, INT: 1, CHR: 1 } },
+  -        effect: { INT: 2, MNY: -2 },
+  +        effect: { INT: 2, MNY: -1 },
+  -        effect: { MNY: -3, SPR: 3 },
+  +        effect: { MNY: -1, SPR: 3 },
+  -        effect: { MNY: -5, CHR: -3, SPR: -5 },
+  +        effect: { MNY: -2, CHR: -3, SPR: -5 },
+  -        effect: { SPR: -2, MNY: -2 },
+  +        effect: { SPR: -2, MNY: -1 },
+  -        effect: { MNY: -3, CHR: -2, SPR: -3 },
+  +        effect: { MNY: -2, CHR: -2, SPR: -3 },
+  -        effect: { MNY: -2, SPR: -1 },
+  +        effect: { MNY: -1, SPR: -1 },
+  -        effect: { SPR: -3, MNY: -2, CHR: -2 },
+  +        effect: { SPR: -3, MNY: -1, CHR: -2 },
+  -        effect: { SPR: -2, MNY: -2 },
+  +        effect: { SPR: -2, MNY: -1 },
+  -    { id: 53714, event: '比特币崩了，账户里几乎什么都不剩。', grade: 2, NoRandom: true, effect: { MNY: -5, SPR: -2 }, postEvent: '你想起来，这笔钱本来也不是你的。' },
+  +    { id: 53714, event: '比特币崩了，账户里几乎什么都不剩。', grade: 2, NoRandom: true, effect: { MNY: -2, SPR: -2 }, postEvent: '你想起来，这笔钱本来也不是你的。' },
+  -    { id: 53724, event: '你投的钱打了水漂。', grade: 1, NoRandom: true, effect: { MNY: -3, SPR: -2 }, postEvent: '你没告诉家里人。' },
+  +    { id: 53724, event: '你投的钱打了水漂。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -2 }, postEvent: '你没告诉家里人。' },
+  -    { id: 53731, event: '你把奖金花了个干净。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: 2 }, postEvent: '那阵子你过得很痛快。' },
+  +    { id: 53731, event: '你把奖金花了个干净。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: 2 }, postEvent: '那阵子你过得很痛快。' },
+  -    { id: 53734, event: '你又拿奖金买了彩票。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '这次没有中奖。' },
+  +    { id: 53734, event: '你又拿奖金买了彩票。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '这次没有中奖。' },
+  -    { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -2, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
+  +    { id: 53744, event: '这一年的收益全吐了回去。', grade: 1, NoRandom: true, effect: { MNY: -1, SPR: -1 }, postEvent: '你想起那句话：投资有风险。' },
+  -        effect: { MNY: -3, SPR: 2, flags: { F_REL_PARENT: 2 } },
+  +        effect: { MNY: -2, SPR: 2, flags: { F_REL_PARENT: 2 } },
+  -        effect: { MNY: -2, SPR: 2, flags: { F_REL_CHILD: 2 } },
+  +        effect: { MNY: -1, SPR: 2, flags: { F_REL_CHILD: 2 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -18 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -12 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -15 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -10 } },
+  -        effect: { MNY: -1, SPR: -2, flags: { F_CASH: -30 } },
+  +        effect: { MNY: -1, SPR: -2, flags: { F_CASH: -18 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -18 }, setFlags: { F_CHECKUP: 1 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -12 }, setFlags: { F_CHECKUP: 1 } },
+  -        effect: { SPR: -2, flags: { F_CASH: -30 } },
+  +        effect: { SPR: -2, flags: { F_CASH: -18 } },
+  -        effect: { STR: -1, SPR: -2, flags: { F_CASH: -45, F_HEALTH: 1 } },
+  +        effect: { STR: -1, SPR: -2, flags: { F_CASH: -25, F_HEALTH: 1 } },
+  -        effect: { CHR: -2, SPR: -2, flags: { F_CASH: -30, F_HEALTH: 1 } },
+  +        effect: { CHR: -2, SPR: -2, flags: { F_CASH: -18, F_HEALTH: 1 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -20 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -12 } },
+  -        effect: { STR: -1, SPR: -1, flags: { F_CASH: -40, F_HEALTH: 1 } },
+  +        effect: { STR: -1, SPR: -1, flags: { F_CASH: -22, F_HEALTH: 1 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -25 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -10 } },
+  -        effect: { CHR: -1, SPR: -2, flags: { F_CASH: -50, F_HEALTH: 1 } },
+  +        effect: { CHR: -1, SPR: -2, flags: { F_CASH: -25, F_HEALTH: 1 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -20 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -12 } },
+  -        effect: { STR: -1, SPR: -1, flags: { F_CASH: -35, F_HEALTH: 1 } },
+  +        effect: { STR: -1, SPR: -1, flags: { F_CASH: -20, F_HEALTH: 1 } },
+  -        effect: { SPR: -1, flags: { F_CASH: -15 } },
+  +        effect: { SPR: -1, flags: { F_CASH: -10 } },
+  -        effect: { STR: -1, CHR: -1, flags: { F_CASH: -25, F_HEALTH: 1 } },
+  +        effect: { STR: -1, CHR: -1, flags: { F_CASH: -15, F_HEALTH: 1 } },
+  -        effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -10 } },
+  +        effect: { SPR: -1, flags: { F_HEALTH: 2, F_CASH: -6 } },
+  ### packages/data/src/external.ts
+  +import { MAX_EXTENSION_CASH_LOSS } from './economy'
+  -        cash: -25,
+  +        cash: -15,
+  -        cash: -35,
+  +        cash: -20,
+  -        include: 'AGE>=25&AGE<=45',
+  +        include: 'AGE>=25&AGE<=45&EVT?[50012,53032,53711]',
+  -        cash: -50,
+  +        cash: -25,
+  -        achievement: { id: 1106, name: '看房', description: '转了一圈，还是先租着', grade: 0 },
+  +        achievement: { id: 1106, name: '看房', description: '标价一年一个样，攒钱总慢半拍', grade: 0 },
+  -        cash: -30,
+  +        cash: -18,
+  +        if (d.cash < MAX_EXTENSION_CASH_LOSS)
+  +            issues.push(`外部事件 ${d.id} 单次支出过猛：${d.cash}`)
+  ### packages/data/src/risk.ts
+  +import { MAX_EXTENSION_CASH_LOSS } from './economy'
+  -            { id: 53930, text: '你照着对方给的账号转了钱，之后再没人接。', grade: 1, chance: 35, cash: -60, health: 0 },
+  +            { id: 53930, text: '你照着对方给的账号转了钱，之后再没人接。', grade: 1, chance: 35, cash: -30, health: 0 },
+  -        cash: -30,
+  +        cash: -18,
+  -            { id: 53932, text: '平台关了，账户里的数字再也点不开。', grade: 2, chance: 45, cash: -80, health: 2 },
+  -            { id: 53933, text: '你提早撤了出来，只当交了一笔学费。', grade: 0, chance: 55, cash: -15, health: 0 },
+  +            { id: 53932, text: '平台关了，账户里的数字再也点不开。', grade: 2, chance: 45, cash: -30, health: 2 },
+  +            { id: 53933, text: '你提早撤了出来，只当交了一笔学费。', grade: 0, chance: 55, cash: -10, health: 0 },
+  -        cash: -20,
+  +        cash: -12,
+  -        cash: -50,
+  +        cash: -25,
+  -        cash: -35,
+  +        cash: -18,
+  -        cash: -18,
+  +        cash: -12,
+  -        cash: -25,
+  +        cash: -15,
+  -        cash: -40,
+  +        cash: -20,
+  +        if (d.cash < MAX_EXTENSION_CASH_LOSS)
+  +            issues.push(`风险事件 ${d.id} 单次支出过猛：${d.cash}`)
+  +            if (o.cash < MAX_EXTENSION_CASH_LOSS)
+  +                issues.push(`风险结果 ${o.id} 单次支出过猛：${o.cash}`)
+  ### packages/data/src/branch.ts
+  -            { id: 54020, condition: 'CHR>=9', text: '你信了朋友，把钱转了过去。', grade: 1, effect: { SPR: -1, flags: { F_CASH: -50 } } },
+  +            { id: 54020, condition: 'MNY>=6&CHR>=9', text: '你信了朋友，把钱转了过去。', grade: 1, effect: { SPR: -1, flags: { F_CASH: -30 } } },
+  -            { id: 54038, condition: 'MNY>=8', text: '你当场付了半年，转身把门锁换掉。', grade: 0, effect: { SPR: 1, flags: { F_CASH: -40 } } },
+  +            { id: 54038, condition: 'MNY>=8', text: '你当场付了半年，转身把门锁换掉。', grade: 0, effect: { SPR: 1, flags: { F_CASH: -25 } } },
+  ### packages/core/src/relations.ts
+  -import { events, extendedEventWeights, FLAVOR_TRACK_LIST } from '@remake/data'
+  +import { events, extendedEventWeights, FLAVOR_TRACK_LIST, isCultivationBlocked } from '@remake/data'
+  -/** 治愈后每年复查费：相对治疗期（25~50 点）大减，但不是零 */
+  -const FOLLOWUP_FEE_PER_YEAR = 3
+  +/** 治愈后每年复查费：相对治疗期（12~25 点）大减，但不是零；47 年约兑 −1.6 MNY */
+  +const FOLLOWUP_FEE_PER_YEAR = 1
+  +        // 3.12 修仙隔离：命中原版修仙锚点后，世俗自创风味不再进池
+  +        if (isCultivationBlocked(id, state.events)) continue
+
+- 兼容与实测：200 局固定种子四流基线为 `76766aee...`（改造前 HEAD）→ `42329290...`（整治后）；原版 6 张快照零 diff；329 项核心/数据测试 + 12 项 Web 测试全过，typecheck / lint / build:web / build:single 全绿。
+
 ## 2026-12-24 11:45 · 2.2 属性分叉扩量（目录化 10 组自动分叉，40 条结果 + 8 条成就）
 
 > 用户拍板「2.2 属性分叉扩量」。把 50020 高考组的「按属性自动分流」范式推广为目录化 10 组，覆盖升学起步、年终述职、投资名额、饭桌争执、贵人名片、体检单、选拔公告、涨租、情书、晚年回望。原版词条一字不动、不跨轨；玩家不做选择、不中断推进；入口不读个人属性、不填 chance，属性只决定「走哪条剧情」，不改「有多容易发生」。

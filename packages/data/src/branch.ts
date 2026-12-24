@@ -105,7 +105,7 @@ export const attributeForkCatalog: readonly AttributeForkDef[] = [
                 achievement: { id: 1123, name: '最后一页', description: '小字看完，那笔钱留在了卡里', grade: 1 },
             },
             { id: 54019, condition: 'MNY>=10', text: '你投了一笔，不多，就当试水。', grade: 1, effect: { SPR: 1, flags: { F_CASH: -20 } } },
-            { id: 54020, condition: 'CHR>=9', text: '你信了朋友，把钱转了过去。', grade: 1, effect: { SPR: -1, flags: { F_CASH: -50 } } },
+            { id: 54020, condition: 'MNY>=6&CHR>=9', text: '你信了朋友，把钱转了过去。', grade: 1, effect: { SPR: -1, flags: { F_CASH: -30 } } },
             { id: 54021, condition: 'AGE>=0', text: '你没凑那个热闹，钱还在卡里。', grade: 0, effect: { SPR: -1 } },
         ],
     },
@@ -184,7 +184,7 @@ export const attributeForkCatalog: readonly AttributeForkDef[] = [
         include: 'AGE>=18&AGE<=45',
         weight: 70,
         branches: [
-            { id: 54038, condition: 'MNY>=8', text: '你当场付了半年，转身把门锁换掉。', grade: 0, effect: { SPR: 1, flags: { F_CASH: -40 } } },
+            { id: 54038, condition: 'MNY>=8', text: '你当场付了半年，转身把门锁换掉。', grade: 0, effect: { SPR: 1, flags: { F_CASH: -25 } } },
             { id: 54039, condition: 'CHR>=8', text: '你陪他聊了半晌，价格落回原处。', grade: 0, effect: { CHR: 1, SPR: 1 } },
             { id: 54040, condition: 'STR>=8', text: '你扛着箱子搬去了更远的一间。', grade: 0, effect: { STR: 1, SPR: -1 } },
             { id: 54041, condition: 'AGE>=0', text: '你在楼道里站了一会儿，给家里打了个电话。', grade: 0, effect: { SPR: -1, flags: { F_CASH: -15 } } },
