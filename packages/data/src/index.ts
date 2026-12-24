@@ -41,6 +41,11 @@ import {
     buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
     validateRiskEvents,
 } from './risk'
+import {
+    attributeForkCatalog, attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
+    buildAttributeForkEvents, buildAttributeForkEventWeights, buildAttributeForkAchievements,
+    validateAttributeForks,
+} from './branch'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -126,4 +131,7 @@ export {
     riskCatalog, riskEvents, riskEventWeights, riskAchievements,
     buildRiskEvents, buildRiskEventWeights, buildRiskAchievements,
     validateRiskEvents,
+    attributeForkCatalog, attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
+    buildAttributeForkEvents, buildAttributeForkEventWeights, buildAttributeForkAchievements,
+    validateAttributeForks,
 }
