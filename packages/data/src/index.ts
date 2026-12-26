@@ -61,9 +61,11 @@ import {
 } from './income'
 import {
     HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
+    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
+    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
     honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
     type HoneyGender,
 } from './honeymoon'
@@ -139,9 +141,11 @@ export const talents = talentMap
 export {
     suppressedEvents, extendedEventWeights, eventAddenda,
     HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
+    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
+    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
     honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
     type HoneyGender,
     careerLedger, careerKinds, careerName,
