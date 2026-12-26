@@ -86,7 +86,7 @@ describe('合欢传承端到端（天赋门 / 采补账本 / 挡劫目录）', (
             if (r.events.includes(HONEY_18_MALE) || r.events.includes(HONEY_18_FEMALE)) entered = true
             if (entered) {
                 const alien = r.events.filter(e =>
-                    !(e >= 54055 && e <= 54100) && e !== 10000 && e !== 10346 && !(e >= 10391 && e <= 10409),
+                    !(e >= 54055 && e <= 54102) && e !== 10000 && e !== 10346 && !(e >= 10391 && e <= 10409),
                 )
                 expect(alien).toEqual([])
             }

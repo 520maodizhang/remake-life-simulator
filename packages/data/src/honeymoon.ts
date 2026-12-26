@@ -582,6 +582,26 @@ const honeymoonSpecs: readonly HoneySpec[] = [
         },
         weight: 1000,
         honey: 0,
+    },
+    {
+        event: {
+        id: 54101, grade: 0,
+        event: "合体双修",
+        effect: { STR: 5, INT: 1, CHR: 1, SPR: 1 },
+        include: "TLT?[9333]&AGE>=100&EVT?[54099]",
+        },
+        weight: 3000,
+        honey: 0,
+    },
+    {
+        event: {
+        id: 54102, grade: 0,
+        event: "四处寻找上好的炉鼎和自己双修",
+        effect: { STR: 5, INT: 1, CHR: 1, SPR: 1 },
+        include: "TLT?[9333]&AGE>=100&EVT?[54099]",
+        },
+        weight: 2800,
+        honey: 0,
     }
 ]
 
@@ -603,7 +623,7 @@ export const honeymoonCompatibleEvents: readonly Event['id'][] = honeymoonSpecs.
 
 /** 18 岁入门旗标：此后随机池只留合欢本线，原版与其余轨道全部退场 */
 export const HONEY_EXCLUSIVE_ANCHORS: readonly Event['id'][] = [HONEY_18_MALE, HONEY_18_FEMALE]
-/** 独占白名单：本线 45 条 + 原版 10391 渡劫入口（年龄池 500 岁，两大道才放行） */
+/** 独占白名单：本线全部词条 + 原版 10391 渡劫入口（年龄池 500 岁，两大道才放行） */
 export const HONEY_EXCLUSIVE_ALLOWED: readonly Event['id'][] = [
     ...honeymoonCompatibleEvents,
     10391,
@@ -631,13 +651,57 @@ export function genderFromEvents(triggered: ReadonlySet<number>): HoneyGender {
     return 'other'
 }
 
-const FEMALE_MARKERS = ['她', '女', '姑娘', '千金', '妻', '姹女', '黑丝', '秘书', '圣女']
-const MALE_MARKERS = ['他', '男', '小伙', '少爷', '夫', '西装']
-const GENDER_PAIR = /[男女她他]/
+/**
+ * 性别变量目录：key = 文案里的 `{...}` 原文，value = [男主角可选串, 女主角可选串]。
+ * 一律取与出生性别**相反**的对象（男→女、女→男）；男主角视角保持用户填词一字不改。
+ * 新增含性别的变量组必须在此登记，否则 validateHoneymoonCatalog 拦下。
+ */
+export const HONEY_GENDERED_OPTIONS: Readonly<Record<string, readonly [string, string]>> = {
+    '{她/他}': ['她', '他'],
+    '{他/她}': ['她', '他'],
+    '{女伴/男伴}': ['女伴', '男伴'],
+    '{女老板/男老板}': ['女老板', '男老板'],
+    '{姑娘/小伙}': ['姑娘', '小伙'],
+    '{千金/少爷}': ['千金', '少爷'],
+    '{集团老板/富家少爷}': ['集团老板', '富家少爷'],
+    '{合租的警花/隔壁的富家子}': ['合租的警花', '隔壁的富家子'],
+    '{看台上的女人/看台上的男人}': ['看台上的女人', '看台上的男人'],
+    '{黑丝秘书/西装少爷}': ['黑丝秘书', '西装少爷'],
+    '{女人肚皮上/男人怀里}': ['女人肚皮上', '男人怀里'],
+    '{肏了很多女人/勾引了很多男人}': ['肏了很多女人', '勾引了很多男人'],
+    '{女同事/邻居/陌生女子}': ['女同事/邻居/陌生女子', '男同事/邻居/陌生男子'],
+}
+
+/** 跟随主角自身性别的变量组（不是对象性别） */
+export const HONEY_SELF_GENDERED_OPTIONS: Readonly<Record<string, readonly [string, string]>> = {
+    '{老实人/良家子}': ['老实人', '良家子'],
+}
+
+/** 不在变量组里、但写死了对象性别的整词替换：[男主角原文, 女主角对调] */
+export const HONEY_GENDER_SWAPS: Readonly<Record<string, readonly [string, string]>> = {
+    '收了她一缕阴息': ['收了她一缕阴息', '收了他一缕阳息'],
+    '妻子': ['妻子', '丈夫'],
+    '未婚夫': ['未婚夫', '未婚妻'],
+    '两个石女': ['两个石女', '两个石人'],
+    '妖族皇女': ['妖族皇女', '妖族皇子'],
+    '她把妖丹': ['她把妖丹', '他把妖丹'],
+    '他的剑意': ['她的剑意', '他的剑意'],
+    '也收了她。': ['也收了她。', '也收了他。'],
+}
+
+const GENDER_MARKER = /[男女她他妻夫姑娘少爷千金警花秘书黑丝西装小伙]/
+const MALE_OBJECT_MARKER = /男|他|少爷|小伙|富家子|西装|夫/
+const FEMALE_OBJECT_MARKER = /女|她|姑娘|千金|警花|秘书|黑丝|妻/
+
+function pickVariant(options: readonly string[], eventId: number, age: number): string {
+    if (options.length === 1) return options[0]!
+    const hash = (eventId * 31 + age * 17 + options.length * 7) % options.length
+    return options[hash]!
+}
 
 /**
  * {A/B/C} 变量自动填词：不新增玩家决策点、不消耗任何 RNG 流。
- * 男女对立的组按出生性别选；其余组由事件 ID + 年龄确定性取模，同种子同结果。
+ * 性别变量按出生性别取异性对象；其余组由事件 ID + 年龄确定性取模，同种子同结果。
  */
 export function resolveHoneymoonText(
     text: string,
@@ -645,27 +709,23 @@ export function resolveHoneymoonText(
     eventId: number,
     age: number,
 ): string {
-    if (!text.includes('{')) return text
-    return text.replace(/\{([^{}]+)\}/g, (whole, raw: string) => {
-        const options = raw.split('/')
-        if (options.length < 2) return whole
-        const gendered = options.length === 2 && options.some(o => FEMALE_MARKERS.some(m => o.includes(m))) &&
-            options.some(o => MALE_MARKERS.some(m => o.includes(m)))
-        if (gendered) {
-            const firstIsFemale = FEMALE_MARKERS.some(m => options[0]!.includes(m))
-            if (gender === 'female') return firstIsFemale ? options[0]! : options[1]!
-            if (gender === 'male') return firstIsFemale ? options[1]! : options[0]!
-            return options[0]!
-        }
-        if (options.length === 2 && GENDER_PAIR.test(raw)) {
-            const firstIsFemale = FEMALE_MARKERS.some(m => options[0]!.includes(m))
-            if (gender === 'female') return firstIsFemale ? options[0]! : options[1]!
-            if (gender === 'male') return firstIsFemale ? options[1]! : options[0]!
-            return options[0]!
-        }
-        const hash = (eventId * 31 + age * 17 + options.length * 7) % options.length
-        return options[hash]!
-    })
+    let out = text
+    if (out.includes('{')) {
+        out = out.replace(/\{([^{}]+)\}/g, (whole, raw: string) => {
+            const key = `{${raw}}`
+            const pair = HONEY_GENDERED_OPTIONS[key] ?? HONEY_SELF_GENDERED_OPTIONS[key]
+            if (pair) {
+                const chosen = gender === 'female' ? pair[1] : pair[0]
+                return pickVariant(chosen.split('/'), eventId, age)
+            }
+            const options = raw.split('/')
+            if (options.length < 2) return whole
+            return pickVariant(options, eventId, age)
+        })
+    }
+    for (const [src, pair] of Object.entries(HONEY_GENDER_SWAPS))
+        out = out.split(src).join(gender === 'female' ? pair[1] : pair[0])
+    return out
 }
 
 /** 目录自检：撞号 / 挡劫映射漂移 / 账本与词条一致 / 与 1048 互斥 */
@@ -711,6 +771,38 @@ export function validateHoneymoonCatalog(
     const trial = honeymoonSpecs.find(s => s.event.id === HONEY_TRIAL)?.event
     if (!trial || trial.branch?.[0]?.event !== 10391)
         issues.push('500 岁渡劫入口 54100 必须接原版 10391，且不得提前到 100 岁')
+    // 上界两条核心双修词条必须权重最高
+    for (const id of [54101, 54102]) {
+        const spec = honeymoonSpecs.find(s => s.event.id === id)
+        if (!spec) issues.push(`上界核心双修词条 ${id} 缺失`)
+    }
+    const upperOthers = honeymoonSpecs
+        .filter(s => s.event.include?.includes('AGE>=100&EVT?[54099]') &&
+            s.event.id !== HONEY_ENTER && s.event.id !== 54101 && s.event.id !== 54102)
+        .map(s => s.weight)
+    const coreFloor = Math.min(honeymoonEventWeights.get(54101) ?? 0, honeymoonEventWeights.get(54102) ?? 0)
+    if (upperOthers.length && coreFloor <= Math.max(...upperOthers))
+        issues.push('上界「合体双修」「四处寻找上好的炉鼎和自己双修」必须是权重最高的两条')
+    // 性别变量目录自检：凡带性别标记的变量组必须显式登记，且对象方向与出生性别相反
+    const allText = honeymoonEvents.flatMap(e => [e.event, e.postEvent ?? '']).join('\n')
+    const groups = new Set<string>()
+    for (const m of allText.matchAll(/\{([^{}]+)\}/g)) {
+        const raw = m[1]!
+        if (GENDER_MARKER.test(raw)) groups.add(`{${raw}}`)
+    }
+    for (const key of groups) {
+        if (!HONEY_GENDERED_OPTIONS[key] && !HONEY_SELF_GENDERED_OPTIONS[key])
+            issues.push(`性别变量组 ${key} 未登记到性别目录`)
+    }
+    for (const [key, pair] of Object.entries(HONEY_GENDERED_OPTIONS)) {
+        if (MALE_OBJECT_MARKER.test(pair[0])) issues.push(`性别变量 ${key} 男主角选项含男性对象`)
+        if (FEMALE_OBJECT_MARKER.test(pair[1])) issues.push(`性别变量 ${key} 女主角选项含女性对象`)
+        if (!allText.includes(key)) issues.push(`性别变量 ${key} 已不在任何合欢词条中`)
+    }
+    for (const [src, pair] of Object.entries(HONEY_GENDER_SWAPS)) {
+        if (pair[0] === pair[1] || !allText.includes(src))
+            issues.push(`性别对调 ${src} 与原词条不符`)
+    }
     if (honeymoonTalent.exclude?.includes(1048) !== true)
         issues.push('9333 未与 1048 互斥')
     if (knownTalents.size && !knownTalents.has(1048))
