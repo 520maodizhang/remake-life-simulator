@@ -2,6 +2,7 @@ import type { Event, EventFlavorTrack, RelationMemory } from '@remake/data'
 import {
     events, extendedEventWeights, FLAVOR_TRACK_LIST,
     isCultivationBlocked, inCultivation, annualIncome,
+    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
 } from '@remake/data'
 import type { TriggerResult } from './game'
 import { check as checkEvent } from './event'
@@ -150,6 +151,8 @@ function flavorCandidates(
         if (event.flavor !== track || event.NoRandom) continue
         // 3.12 修仙隔离：命中原版修仙锚点后，世俗自创风味不再进池
         if (isCultivationBlocked(id, state.events)) continue
+        // 合欢 18 岁入门后独占：所有风味/外部/风险轨一并退场
+        if (isHoneymoonExclusiveBlocked(id, state.events)) continue
         // 风味是一生的片段，不是年年重复的日常：触发过就永久退出本轨。
         if (state.events.has(id)) continue
         if (!checkEvent(id, state, profile)) continue
@@ -206,7 +209,8 @@ export function advanceRelations(
     // 3.14 身份薪俸：命中原版/既有身份锚点的人，在职年龄内每年往 F_CASH 计入年薪。
     // 复用 3.6 的 30 点兑 1 MNY 定标与同一本账，修仙后不发世俗薪俸；
     // 无锚点老局零移动，不掷骰、不读个人属性、不新增玩家决策点。
-    const salary = annualIncome(next.events, age, inCultivation(next.events))
+    const secular = inCultivation(next.events) || inHoneymoonExclusive(next.events)
+    const salary = annualIncome(next.events, age, secular)
     if (salary > 0) {
         next = produce(next, draft => {
             draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + salary)
@@ -320,6 +324,7 @@ export function scanMilestone(
     const flat = createFlatState(state, profile)
     for (const [id, event] of events) {
         if (!event.milestone || state.events.has(id)) continue
+        if (isHoneymoonExclusiveBlocked(id, state.events)) continue
         if (!checkEvent(id, state, profile)) continue
         if (event.include && !checkCondition(flat, event.include)) continue
         // grade 越大优先级越高；同级取先遇到的（插入顺序稳定）

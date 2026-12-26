@@ -6,9 +6,11 @@ import { extendedEvents, extendedEventWeights, extendedTalents, extendedAchievem
 import { cultivationCompatibleEvents } from './cultivation'
 import {
     HONEY_TALENT_ID, HONEY_18_MALE, HONEY_18_FEMALE,
-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
+    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
+    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
     honeymoonEvents, honeymoonEventWeights, honeymoonLedger, honeymoonCompatibleEvents,
     honeymoonTalent, honeymoonAchievements, honeymoonBypass,
+    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
 } from './honeymoon'
 
@@ -21,8 +23,8 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
         )).toEqual([])
     })
 
-    test('45 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
-        expect(honeymoonEvents.length).toBe(45)
+    test('46 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
+        expect(honeymoonEvents.length).toBe(46)
         for (const e of honeymoonEvents) {
             expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
             expect(extendedEventWeights.get(e.id)).toBe(honeymoonEventWeights.get(e.id))
@@ -79,16 +81,37 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
         }
     })
 
-    test('两条大道与 100 岁上界入口：悟道条件与挡劫门一致', () => {
+    test('两条大道 / 100 岁上界入口 / 500 岁原版雷劫：条件与挡劫门一致', () => {
         const charm = honeymoonEvents.find(e => e.id === HONEY_DAO_CHARM)!
         const union = honeymoonEvents.find(e => e.id === HONEY_DAO_UNION)!
         const enter = honeymoonEvents.find(e => e.id === HONEY_ENTER)!
+        const trial = honeymoonEvents.find(e => e.id === HONEY_TRIAL)!
         expect(charm.include).toContain('F_HONEY>=60')
         expect(union.include).toContain('F_HONEY>=100')
         expect(union.include).toContain(`EVT?[${HONEY_DAO_CHARM}]`)
         expect(enter.milestone).toBe(true)
-        expect(enter.branch?.[0]?.event).toBe(10391)
+        expect(enter.branch).toBeUndefined()
+        expect(enter.include).toContain('AGE>=100&AGE<101')
+        expect(trial.milestone).toBe(true)
+        expect(trial.include).toContain('AGE>=500&AGE<501')
+        expect(trial.branch?.[0]?.event).toBe(10391)
         expect(HONEY_BYPASS_CONDITION).toBe('TLT?[9333]&EVT?[54097,54098]')
+    })
+
+    test('18 岁入门后独占白名单 + 死亡封死：只放行本线与两大道后的原版 10391', () => {
+        for (const e of honeymoonEvents) expect(e.include).toContain(HONEY_DEATH_GUARD)
+        expect(HONEY_EXCLUSIVE_ALLOWED.length).toBe(honeymoonEvents.length + 1)
+        expect(HONEY_EXCLUSIVE_ALLOWED).toContain(10391)
+        const entered = new Set([HONEY_18_MALE])
+        expect(inHoneymoonExclusive(entered)).toBe(true)
+        expect(inHoneymoonExclusive(new Set())).toBe(false)
+        expect(isHoneymoonExclusiveBlocked(11123, entered)).toBe(true) // 原版打工
+        expect(isHoneymoonExclusiveBlocked(53831, entered)).toBe(true) // 收支风味
+        expect(isHoneymoonExclusiveBlocked(54057, entered)).toBe(false) // 本线
+        expect(isHoneymoonExclusiveBlocked(10391, entered)).toBe(true) // 未悟两大道不放渡劫
+        const bothDao = new Set([HONEY_18_MALE, HONEY_DAO_CHARM, HONEY_DAO_UNION])
+        expect(isHoneymoonExclusiveBlocked(10391, bothDao)).toBe(false) // 悟得后放行
+        expect(isHoneymoonExclusiveBlocked(11123, bothDao)).toBe(true)
     })
 
     test('挡劫目录覆盖 10391~10408 共 18 个原版劫节点，且与原版 branch 成功分支完全一致', () => {

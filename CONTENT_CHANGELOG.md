@@ -1,3 +1,374 @@
+## 2026-12-27 07:20 · 合欢传承整治：18 岁后独占、雷劫回原版 500 岁、死后封死上界
+
+> 用户反馈：「18岁获得合欢传承之后只用那几个事件就行，以前的任何轨道和原版事件都禁用，还有你怎么100岁就有雷劫了，还有你死了之后怎么还能找到上界」。
+>
+> 三条归因（固定种子 `hdiag-0..29` 实测，非印象）：
+> 1. 18 岁入门后 30 局共 16145 条事件，仍有 2004 条原版事件 + 825 条其他自创/风味事件——缺独占护栏。
+> 2. `54099` 写了 `branch: AGE>=100 -> 10391`，把原版 500 岁的九重雷劫硬拉到 100 岁，30/30 局全在 100 岁渡劫。
+> 3. 原版 `10294`/`20002` → `10000`「你死了」只扣 1 点 LIF，9333 与 18 岁入门累计加过 LIF 故人未真死，随后仍触发上界入口（实测 g0：94/98/99 岁三次「你死了」，100 岁「向上界进发」）。
+
+- 整治（目录化，原版词条一字不动）：
+  - `packages/data/src/honeymoon.ts` 新增 `HONEY_EXCLUSIVE_ANCHORS` / `HONEY_EXCLUSIVE_ALLOWED` / `inHoneymoonExclusive` / `isHoneymoonExclusiveBlocked`；18 岁入门旗标 `54055/54056` 一旦触发，主池、全部风味/外部/风险轨、大事扫描与世俗年薪一律只放行本线 46 条 + 两大道悟得后的原版 10391。
+  - 派生层统一给全部合欢词条追加 `HONEY_DEATH_GUARD = 'EVT![10000]'`（新增词条自动继承，自检盯派生产物），一旦日志出现「你死了」，本线任何词条不再进池。
+  - 删除 `54099` 的 `branch -> 10391`；新增 500 岁 `HONEY_TRIAL = 54100` 渡劫入口（`milestone`，接原版 `10391`），雷劫按原版年龄 500 岁到来，两大道挡劫目录仍一路过 10392~10408 到原版 10409 飞升。
+  - 自检补：死亡封死全覆盖、54099 不得连 10391、54100 必须连 10391、独占白名单只放行 10391 一处原版节点。
+- 实测证据（30 局固定种子 `hdiag-0..29`，锁定 9333）：18 岁入门后非合欢事件只剩寿终兜底 `10346/10000` 与 500 岁飞升链 `10391~10409`，原版世俗与其余轨道 **0 条**；雷劫年龄 **500 岁 28/28**；100 岁出现 10391 **0 次**；悟两大道后原版 10409 飞升 **28/30**（百人斩 29/30）。
+- 兼容底线（硬证据）：固定种子 20261203 起四流 200 局 SHA256，禁用合欢目录精确回到改造前 HEAD `fa53a7c28e7b53fdfbad07d72c5f3a0cd483ea7305d69b766322a0909f7cfaed`，启用后 `6ce2ab7a651f83cb18835dabbdad38fa42d803981fc23aa8f684ee9b28dca31b` 与 PR #26 逐字节一致（非 9333 局零感知）；原版 6 张快照零 diff；351 项核心/数据测试 + 12 项 Web 测试全过，typecheck / lint / build:web / build:single 全绿。
+- 交付同步：单文件 `人生重开模拟器.html` 重建；`人生模拟器词条总表.xlsx` 同步到 473 事件 / 35 天赋 / 187 成就 / 300 权重。
+
+- 改动前后原文（一字不改，按文件列出）:
+### packages/data/src/honeymoon.ts
+diff --git a/packages/data/src/honeymoon.ts b/packages/data/src/honeymoon.ts
+index 78a01fc..1be86b8 100644
+--- a/packages/data/src/honeymoon.ts
++++ b/packages/data/src/honeymoon.ts
+@@ -21,6 +21,7 @@ export const HONEY_18_FEMALE = 54056
+ export const HONEY_DAO_CHARM = 54097
+ export const HONEY_DAO_UNION = 54098
+ export const HONEY_ENTER = 54099
++export const HONEY_TRIAL = 54100
+ 
+ /** 挡劫额外通过路径的启用条件：两大道都悟得 */
+ export const HONEY_BYPASS_CONDITION =
+@@ -566,14 +567,30 @@ const honeymoonSpecs: readonly HoneySpec[] = [
+         effect: { STR: 10, INT: 10, CHR: 5, SPR: 5, LIF: 10 },
+         include: "TLT?[9333]&AGE>=100&AGE<101&EVT![54099]",
+         milestone: true,
+-        branch: [{ condition: 'AGE>=100', event: 10391 }],
++        },
++        weight: 1000,
++        honey: 0,
++    },
++    {
++        event: {
++        id: HONEY_TRIAL, grade: 3,
++        event: "五百岁上，上界的九重雷劫终于寻到了你。你拢了拢衣襟，帐前诸天皆静。",
++        postEvent: "魅惑与合欢两道齐鸣，雷火自两侧分开。",
++        include: "TLT?[9333]&AGE>=500&AGE<501&EVT?[54099,54097,54098]",
++        milestone: true,
++        branch: [{ condition: 'TLT?[9333]&EVT?[54097,54098]', event: 10391 }],
+         },
+         weight: 1000,
+         honey: 0,
+     }
+ ]
+ 
+-export const honeymoonEvents: Event[] = honeymoonSpecs.map(s => s.event)
++/** 死亡封死：一旦日志里出现过「你死了」(10000)，本线任何词条都不再进池 */
++export const HONEY_DEATH_GUARD = 'EVT![10000]'
++export const honeymoonEvents: Event[] = honeymoonSpecs.map(s => ({
++    ...s.event,
++    include: s.event.include ? `${s.event.include}&${HONEY_DEATH_GUARD}` : HONEY_DEATH_GUARD,
++}))
+ export const honeymoonEventWeights: Map<number, number> = new Map(
+     honeymoonSpecs.map(s => [s.event.id, s.weight]),
+ )
+@@ -584,6 +601,28 @@ export const honeymoonLedger: Readonly<Record<number, number>> = Object.fromEntr
+ /** 合欢词条全部进修仙隔离白名单，避免命中修仙锚点后自创词条被误屏蔽 */
+ export const honeymoonCompatibleEvents: readonly Event['id'][] = honeymoonSpecs.map(s => s.event.id)
+ 
++/** 18 岁入门旗标：此后随机池只留合欢本线，原版与其余轨道全部退场 */
++export const HONEY_EXCLUSIVE_ANCHORS: readonly Event['id'][] = [HONEY_18_MALE, HONEY_18_FEMALE]
++/** 独占白名单：本线 45 条 + 原版 10391 渡劫入口（年龄池 500 岁，两大道才放行） */
++export const HONEY_EXCLUSIVE_ALLOWED: readonly Event['id'][] = [
++    ...honeymoonCompatibleEvents,
++    10391,
++]
++export function inHoneymoonExclusive(triggeredEvents: ReadonlySet<Event['id']>): boolean {
++    return HONEY_EXCLUSIVE_ANCHORS.some(id => triggeredEvents.has(id))
++}
++/** 主池 / 风味轨 / 大事扫描共用：18 岁入门后只放行本线词条与两大道后的 10391 */
++export function isHoneymoonExclusiveBlocked(
++    id: Event['id'],
++    triggeredEvents: ReadonlySet<Event['id']>,
++): boolean {
++    if (!inHoneymoonExclusive(triggeredEvents)) return false
++    if (id === 10391) {
++        return !(triggeredEvents.has(HONEY_DAO_CHARM) && triggeredEvents.has(HONEY_DAO_UNION))
++    }
++    return !HONEY_EXCLUSIVE_ALLOWED.includes(id)
++}
++
+ /** 出生性别旗标 → 变量填词用（照原版 10001/10002/10110/10111） */
+ export type HoneyGender = 'male' | 'female' | 'other'
+ export function genderFromEvents(triggered: ReadonlySet<number>): HoneyGender {
+@@ -656,9 +695,22 @@ export function validateHoneymoonCatalog(
+         if (knownEvents.size && knownEvents.has(e.id) && !ids.has(e.id))
+             issues.push(`合欢事件 ${e.id} 与原版/扩展撞号`)
+     }
+-    for (const id of [HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER]) {
++    // 死亡封死由派生层统一追加，自检盯派生产物，保证新增词条自动继承
++    for (const e of honeymoonEvents) {
++        if (!e.include?.includes(HONEY_DEATH_GUARD))
++            issues.push(`合欢事件 ${e.id} 未挂死亡封死 ${HONEY_DEATH_GUARD}`)
++    }
++    const enter = honeymoonSpecs.find(s => s.event.id === HONEY_ENTER)?.event
++    if (!enter || enter.branch?.some(b => b.event === 10391))
++        issues.push('100 岁上界入口 54099 不得直连 10391 雷劫（雷劫回原版 500 岁）')
++    if (HONEY_EXCLUSIVE_ALLOWED.filter(id => id === 10391).length !== 1)
++        issues.push('独占白名单必须且只放行原版 10391 一处渡劫入口')
++    for (const id of [HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL]) {
+         if (!ids.has(id)) issues.push(`合欢锚点事件 ${id} 缺失`)
+     }
++    const trial = honeymoonSpecs.find(s => s.event.id === HONEY_TRIAL)?.event
++    if (!trial || trial.branch?.[0]?.event !== 10391)
++        issues.push('500 岁渡劫入口 54100 必须接原版 10391，且不得提前到 100 岁')
+     if (honeymoonTalent.exclude?.includes(1048) !== true)
+         issues.push('9333 未与 1048 互斥')
+     if (knownTalents.size && !knownTalents.has(1048))
+### packages/data/src/index.ts
+diff --git a/packages/data/src/index.ts b/packages/data/src/index.ts
+index fe23aac..b7682bf 100644
+--- a/packages/data/src/index.ts
++++ b/packages/data/src/index.ts
+@@ -61,9 +61,11 @@ import {
+ } from './income'
+ import {
+     HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
+-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
++    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
++    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
+     honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
+     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
++    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
+     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+     type HoneyGender,
+ } from './honeymoon'
+@@ -139,9 +141,11 @@ export const talents = talentMap
+ export {
+     suppressedEvents, extendedEventWeights, eventAddenda,
+     HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
+-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
++    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
++    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
+     honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
+     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
++    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
+     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+     type HoneyGender,
+     careerLedger, careerKinds, careerName,
+### packages/data/src/honeymoon.spec.ts
+diff --git a/packages/data/src/honeymoon.spec.ts b/packages/data/src/honeymoon.spec.ts
+index 8cd9d29..aa97298 100644
+--- a/packages/data/src/honeymoon.spec.ts
++++ b/packages/data/src/honeymoon.spec.ts
+@@ -6,9 +6,11 @@ import { extendedEvents, extendedEventWeights, extendedTalents, extendedAchievem
+ import { cultivationCompatibleEvents } from './cultivation'
+ import {
+     HONEY_TALENT_ID, HONEY_18_MALE, HONEY_18_FEMALE,
+-    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
++    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL, HONEY_BYPASS_CONDITION,
++    HONEY_DEATH_GUARD, HONEY_EXCLUSIVE_ANCHORS, HONEY_EXCLUSIVE_ALLOWED,
+     honeymoonEvents, honeymoonEventWeights, honeymoonLedger, honeymoonCompatibleEvents,
+     honeymoonTalent, honeymoonAchievements, honeymoonBypass,
++    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
+     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+ } from './honeymoon'
+ 
+@@ -21,8 +23,8 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
+         )).toEqual([])
+     })
+ 
+-    test('45 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
+-        expect(honeymoonEvents.length).toBe(45)
++    test('46 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
++        expect(honeymoonEvents.length).toBe(46)
+         for (const e of honeymoonEvents) {
+             expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
+             expect(extendedEventWeights.get(e.id)).toBe(honeymoonEventWeights.get(e.id))
+@@ -79,18 +81,39 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
+         }
+     })
+ 
+-    test('两条大道与 100 岁上界入口：悟道条件与挡劫门一致', () => {
++    test('两条大道 / 100 岁上界入口 / 500 岁原版雷劫：条件与挡劫门一致', () => {
+         const charm = honeymoonEvents.find(e => e.id === HONEY_DAO_CHARM)!
+         const union = honeymoonEvents.find(e => e.id === HONEY_DAO_UNION)!
+         const enter = honeymoonEvents.find(e => e.id === HONEY_ENTER)!
++        const trial = honeymoonEvents.find(e => e.id === HONEY_TRIAL)!
+         expect(charm.include).toContain('F_HONEY>=60')
+         expect(union.include).toContain('F_HONEY>=100')
+         expect(union.include).toContain(`EVT?[${HONEY_DAO_CHARM}]`)
+         expect(enter.milestone).toBe(true)
+-        expect(enter.branch?.[0]?.event).toBe(10391)
++        expect(enter.branch).toBeUndefined()
++        expect(enter.include).toContain('AGE>=100&AGE<101')
++        expect(trial.milestone).toBe(true)
++        expect(trial.include).toContain('AGE>=500&AGE<501')
++        expect(trial.branch?.[0]?.event).toBe(10391)
+         expect(HONEY_BYPASS_CONDITION).toBe('TLT?[9333]&EVT?[54097,54098]')
+     })
+ 
++    test('18 岁入门后独占白名单 + 死亡封死：只放行本线与两大道后的原版 10391', () => {
++        for (const e of honeymoonEvents) expect(e.include).toContain(HONEY_DEATH_GUARD)
++        expect(HONEY_EXCLUSIVE_ALLOWED.length).toBe(honeymoonEvents.length + 1)
++        expect(HONEY_EXCLUSIVE_ALLOWED).toContain(10391)
++        const entered = new Set([HONEY_18_MALE])
++        expect(inHoneymoonExclusive(entered)).toBe(true)
++        expect(inHoneymoonExclusive(new Set())).toBe(false)
++        expect(isHoneymoonExclusiveBlocked(11123, entered)).toBe(true) // 原版打工
++        expect(isHoneymoonExclusiveBlocked(53831, entered)).toBe(true) // 收支风味
++        expect(isHoneymoonExclusiveBlocked(54057, entered)).toBe(false) // 本线
++        expect(isHoneymoonExclusiveBlocked(10391, entered)).toBe(true) // 未悟两大道不放渡劫
++        const bothDao = new Set([HONEY_18_MALE, HONEY_DAO_CHARM, HONEY_DAO_UNION])
++        expect(isHoneymoonExclusiveBlocked(10391, bothDao)).toBe(false) // 悟得后放行
++        expect(isHoneymoonExclusiveBlocked(11123, bothDao)).toBe(true)
++    })
++
+     test('挡劫目录覆盖 10391~10408 共 18 个原版劫节点，且与原版 branch 成功分支完全一致', () => {
+         expect(Object.keys(honeymoonBypass).length).toBe(18)
+         for (const [src, dst] of Object.entries(honeymoonBypass)) {
+### packages/core/src/game.ts
+diff --git a/packages/core/src/game.ts b/packages/core/src/game.ts
+index 0828f91..ba6b3d1 100644
+--- a/packages/core/src/game.ts
++++ b/packages/core/src/game.ts
+@@ -1,5 +1,8 @@
+ import type { Achievement, Event, Talent } from '@remake/data'
+-import { ages, events as eventMap, AchievementOpportunity as Ao, isCultivationBlocked } from '@remake/data'
++import {
++    ages, events as eventMap, AchievementOpportunity as Ao,
++    isCultivationBlocked, isHoneymoonExclusiveBlocked,
++} from '@remake/data'
+ import type { GameState, ProfileState } from './state'
+ import { createState, nextProfile, propsEffect } from './state'
+ import { summary as stateSummary } from './state'
+@@ -88,7 +91,8 @@ export function next(
+     }
+     for (const level of events) {
+         const filtered = level.filter(([e]) =>
+-            inMainPool(e) && !isCultivationBlocked(e, tr.state.events) && ec(e, tr.state, profile))
++            inMainPool(e) && !isCultivationBlocked(e, tr.state.events)
++            && !isHoneymoonExclusiveBlocked(e, tr.state.events) && ec(e, tr.state, profile))
+         if (filtered.length < 1) continue
+         // 时序闸门：delay 首年登记并挡下，cooldown 冷却中挡下。
+         // 放在概率闸门之前——等待期的事件不掷概率骰、不记概率账。
+### packages/core/src/relations.ts
+diff --git a/packages/core/src/relations.ts b/packages/core/src/relations.ts
+index f96597f..20891b4 100644
+--- a/packages/core/src/relations.ts
++++ b/packages/core/src/relations.ts
+@@ -2,6 +2,7 @@ import type { Event, EventFlavorTrack, RelationMemory } from '@remake/data'
+ import {
+     events, extendedEventWeights, FLAVOR_TRACK_LIST,
+     isCultivationBlocked, inCultivation, annualIncome,
++    inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
+ } from '@remake/data'
+ import type { TriggerResult } from './game'
+ import { check as checkEvent } from './event'
+@@ -150,6 +151,8 @@ function flavorCandidates(
+         if (event.flavor !== track || event.NoRandom) continue
+         // 3.12 修仙隔离：命中原版修仙锚点后，世俗自创风味不再进池
+         if (isCultivationBlocked(id, state.events)) continue
++        // 合欢 18 岁入门后独占：所有风味/外部/风险轨一并退场
++        if (isHoneymoonExclusiveBlocked(id, state.events)) continue
+         // 风味是一生的片段，不是年年重复的日常：触发过就永久退出本轨。
+         if (state.events.has(id)) continue
+         if (!checkEvent(id, state, profile)) continue
+@@ -206,7 +209,8 @@ export function advanceRelations(
+     // 3.14 身份薪俸：命中原版/既有身份锚点的人，在职年龄内每年往 F_CASH 计入年薪。
+     // 复用 3.6 的 30 点兑 1 MNY 定标与同一本账，修仙后不发世俗薪俸；
+     // 无锚点老局零移动，不掷骰、不读个人属性、不新增玩家决策点。
+-    const salary = annualIncome(next.events, age, inCultivation(next.events))
++    const secular = inCultivation(next.events) || inHoneymoonExclusive(next.events)
++    const salary = annualIncome(next.events, age, secular)
+     if (salary > 0) {
+         next = produce(next, draft => {
+             draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + salary)
+@@ -320,6 +324,7 @@ export function scanMilestone(
+     const flat = createFlatState(state, profile)
+     for (const [id, event] of events) {
+         if (!event.milestone || state.events.has(id)) continue
++        if (isHoneymoonExclusiveBlocked(id, state.events)) continue
+         if (!checkEvent(id, state, profile)) continue
+         if (event.include && !checkCondition(flat, event.include)) continue
+         // grade 越大优先级越高；同级取先遇到的（插入顺序稳定）
+### packages/core/src/honeymoon.spec.ts
+diff --git a/packages/core/src/honeymoon.spec.ts b/packages/core/src/honeymoon.spec.ts
+index 75a5ca0..2b00eeb 100644
+--- a/packages/core/src/honeymoon.spec.ts
++++ b/packages/core/src/honeymoon.spec.ts
+@@ -2,12 +2,13 @@ import { expect, test, describe } from 'bun:test'
+ import { enableMapSet, produce } from 'immer'
+ import {
+     F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION,
+-    HONEY_ENTER, AchievementOpportunity as Ao,
++    HONEY_ENTER, HONEY_TRIAL, HONEY_DEATH_GUARD, AchievementOpportunity as Ao,
+ } from '@remake/data'
+-import { exclude } from './game'
++import { exclude, next } from './game'
+ import { createState } from './state'
+ import { trigger as etr } from './event'
+ import { trigger as atr } from './achievement'
++import { seedRandom } from '@remake/vitex'
+ enableMapSet()
+ 
+ const profile = {
+@@ -71,4 +72,63 @@ describe('合欢传承端到端（天赋门 / 采补账本 / 挡劫目录）', (
+         expect(r.triggers).toContain(10000)
+         expect(r.state.flags.size).toBe(0)
+     })
++
++    test('18 岁入门后独占：主池 / 风味轨 / 大事扫描只剩合欢本线与 500 岁渡劫链', () => {
++        const rng = seedRandom('honey-exclusive')
++        const chanceRng = seedRandom('honey-exclusive:chance')
++        const timingRng = seedRandom('honey-exclusive:timing')
++        const flavorRng = seedRandom('honey-exclusive:flavor')
++        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set(), achievements: new Set() }
++        let s = createState(allocation, [9333])
++        let entered = false
++        for (let guard = 0; guard < 600; guard++) {
++            const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
++            if (r.events.includes(HONEY_18_MALE) || r.events.includes(HONEY_18_FEMALE)) entered = true
++            if (entered) {
++                const alien = r.events.filter(e =>
++                    !(e >= 54055 && e <= 54100) && e !== 10000 && e !== 10346 && !(e >= 10391 && e <= 10409),
++                )
++                expect(alien).toEqual([])
++            }
++            s = r.state
++            if (r.end) break
++        }
++        expect(entered).toBe(true)
++        expect(s.events.has(HONEY_TRIAL)).toBe(true)
++        expect(s.events.has(10409)).toBe(true)
++    })
++
++    test('雷劫回原版 500 岁：100 岁只到上界入口；500 岁才走 54100 -> 10391 -> 10409', () => {
++        const rng = seedRandom('honey-age')
++        const chanceRng = seedRandom('honey-age:chance')
++        const timingRng = seedRandom('honey-age:timing')
++        const flavorRng = seedRandom('honey-age:flavor')
++        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set(), achievements: new Set() }
++        let s = createState(allocation, [9333])
++        let thunderAge = -1
++        for (let guard = 0; guard < 600; guard++) {
++            const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
++            if (r.events.includes(10391)) thunderAge = r.age
++            if (r.age === 100) expect(r.events).not.toContain(10391)
++            s = r.state
++            if (r.end) break
++        }
++        expect(thunderAge).toBe(500)
++        expect(s.events.has(10409)).toBe(true)
++    })
++
++    test('死亡封死：出现过「你死了」(10000) 后，合欢词条不再进池', () => {
++        const s = produce(createState(allocation, [9333]), draft => {
++            draft.events.add(10000)
++            draft.events.add(HONEY_18_MALE)
++        })
++        const rng = seedRandom('honey-death')
++        const chanceRng = seedRandom('honey-death:chance')
++        const timingRng = seedRandom('honey-death:timing')
++        const flavorRng = seedRandom('honey-death:flavor')
++        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set([10000]), achievements: new Set() }
++        const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
++        expect(r.events.every(e => !(e >= 54055 && e <= 54100))).toBe(true)
++        expect(HONEY_DEATH_GUARD).toBe('EVT![10000]')
++    })
+ })
+
 ## 2026-12-26 10:45 · 合欢传承：橙色天赋 9333 + 人间/上界平行支线 + 两大道挡劫
 
 > 用户拍板：「b吧，那个空的是故意空的，写的太烂了，不要，然后可以写数值了，你表里的数值几十几十的加，而且人间和上界加的都一样，不合理，我说了，你人间模仿炼气，锻体，上界模仿排除杂质的数值」「开始做吧」。

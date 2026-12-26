@@ -21,6 +21,7 @@ export const HONEY_18_FEMALE = 54056
 export const HONEY_DAO_CHARM = 54097
 export const HONEY_DAO_UNION = 54098
 export const HONEY_ENTER = 54099
+export const HONEY_TRIAL = 54100
 
 /** 挡劫额外通过路径的启用条件：两大道都悟得 */
 export const HONEY_BYPASS_CONDITION =
@@ -566,14 +567,30 @@ const honeymoonSpecs: readonly HoneySpec[] = [
         effect: { STR: 10, INT: 10, CHR: 5, SPR: 5, LIF: 10 },
         include: "TLT?[9333]&AGE>=100&AGE<101&EVT![54099]",
         milestone: true,
-        branch: [{ condition: 'AGE>=100', event: 10391 }],
+        },
+        weight: 1000,
+        honey: 0,
+    },
+    {
+        event: {
+        id: HONEY_TRIAL, grade: 3,
+        event: "五百岁上，上界的九重雷劫终于寻到了你。你拢了拢衣襟，帐前诸天皆静。",
+        postEvent: "魅惑与合欢两道齐鸣，雷火自两侧分开。",
+        include: "TLT?[9333]&AGE>=500&AGE<501&EVT?[54099,54097,54098]",
+        milestone: true,
+        branch: [{ condition: 'TLT?[9333]&EVT?[54097,54098]', event: 10391 }],
         },
         weight: 1000,
         honey: 0,
     }
 ]
 
-export const honeymoonEvents: Event[] = honeymoonSpecs.map(s => s.event)
+/** 死亡封死：一旦日志里出现过「你死了」(10000)，本线任何词条都不再进池 */
+export const HONEY_DEATH_GUARD = 'EVT![10000]'
+export const honeymoonEvents: Event[] = honeymoonSpecs.map(s => ({
+    ...s.event,
+    include: s.event.include ? `${s.event.include}&${HONEY_DEATH_GUARD}` : HONEY_DEATH_GUARD,
+}))
 export const honeymoonEventWeights: Map<number, number> = new Map(
     honeymoonSpecs.map(s => [s.event.id, s.weight]),
 )
@@ -583,6 +600,28 @@ export const honeymoonLedger: Readonly<Record<number, number>> = Object.fromEntr
 )
 /** 合欢词条全部进修仙隔离白名单，避免命中修仙锚点后自创词条被误屏蔽 */
 export const honeymoonCompatibleEvents: readonly Event['id'][] = honeymoonSpecs.map(s => s.event.id)
+
+/** 18 岁入门旗标：此后随机池只留合欢本线，原版与其余轨道全部退场 */
+export const HONEY_EXCLUSIVE_ANCHORS: readonly Event['id'][] = [HONEY_18_MALE, HONEY_18_FEMALE]
+/** 独占白名单：本线 45 条 + 原版 10391 渡劫入口（年龄池 500 岁，两大道才放行） */
+export const HONEY_EXCLUSIVE_ALLOWED: readonly Event['id'][] = [
+    ...honeymoonCompatibleEvents,
+    10391,
+]
+export function inHoneymoonExclusive(triggeredEvents: ReadonlySet<Event['id']>): boolean {
+    return HONEY_EXCLUSIVE_ANCHORS.some(id => triggeredEvents.has(id))
+}
+/** 主池 / 风味轨 / 大事扫描共用：18 岁入门后只放行本线词条与两大道后的 10391 */
+export function isHoneymoonExclusiveBlocked(
+    id: Event['id'],
+    triggeredEvents: ReadonlySet<Event['id']>,
+): boolean {
+    if (!inHoneymoonExclusive(triggeredEvents)) return false
+    if (id === 10391) {
+        return !(triggeredEvents.has(HONEY_DAO_CHARM) && triggeredEvents.has(HONEY_DAO_UNION))
+    }
+    return !HONEY_EXCLUSIVE_ALLOWED.includes(id)
+}
 
 /** 出生性别旗标 → 变量填词用（照原版 10001/10002/10110/10111） */
 export type HoneyGender = 'male' | 'female' | 'other'
@@ -656,9 +695,22 @@ export function validateHoneymoonCatalog(
         if (knownEvents.size && knownEvents.has(e.id) && !ids.has(e.id))
             issues.push(`合欢事件 ${e.id} 与原版/扩展撞号`)
     }
-    for (const id of [HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER]) {
+    // 死亡封死由派生层统一追加，自检盯派生产物，保证新增词条自动继承
+    for (const e of honeymoonEvents) {
+        if (!e.include?.includes(HONEY_DEATH_GUARD))
+            issues.push(`合欢事件 ${e.id} 未挂死亡封死 ${HONEY_DEATH_GUARD}`)
+    }
+    const enter = honeymoonSpecs.find(s => s.event.id === HONEY_ENTER)?.event
+    if (!enter || enter.branch?.some(b => b.event === 10391))
+        issues.push('100 岁上界入口 54099 不得直连 10391 雷劫（雷劫回原版 500 岁）')
+    if (HONEY_EXCLUSIVE_ALLOWED.filter(id => id === 10391).length !== 1)
+        issues.push('独占白名单必须且只放行原版 10391 一处渡劫入口')
+    for (const id of [HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_TRIAL]) {
         if (!ids.has(id)) issues.push(`合欢锚点事件 ${id} 缺失`)
     }
+    const trial = honeymoonSpecs.find(s => s.event.id === HONEY_TRIAL)?.event
+    if (!trial || trial.branch?.[0]?.event !== 10391)
+        issues.push('500 岁渡劫入口 54100 必须接原版 10391，且不得提前到 100 岁')
     if (honeymoonTalent.exclude?.includes(1048) !== true)
         issues.push('9333 未与 1048 互斥')
     if (knownTalents.size && !knownTalents.has(1048))

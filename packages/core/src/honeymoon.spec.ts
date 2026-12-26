@@ -2,12 +2,13 @@ import { expect, test, describe } from 'bun:test'
 import { enableMapSet, produce } from 'immer'
 import {
     F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE, HONEY_DAO_CHARM, HONEY_DAO_UNION,
-    HONEY_ENTER, AchievementOpportunity as Ao,
+    HONEY_ENTER, HONEY_TRIAL, HONEY_DEATH_GUARD, AchievementOpportunity as Ao,
 } from '@remake/data'
-import { exclude } from './game'
+import { exclude, next } from './game'
 import { createState } from './state'
 import { trigger as etr } from './event'
 import { trigger as atr } from './achievement'
+import { seedRandom } from '@remake/vitex'
 enableMapSet()
 
 const profile = {
@@ -70,5 +71,64 @@ describe('合欢传承端到端（天赋门 / 采补账本 / 挡劫目录）', (
         const r = etr(10392, s, profile)
         expect(r.triggers).toContain(10000)
         expect(r.state.flags.size).toBe(0)
+    })
+
+    test('18 岁入门后独占：主池 / 风味轨 / 大事扫描只剩合欢本线与 500 岁渡劫链', () => {
+        const rng = seedRandom('honey-exclusive')
+        const chanceRng = seedRandom('honey-exclusive:chance')
+        const timingRng = seedRandom('honey-exclusive:timing')
+        const flavorRng = seedRandom('honey-exclusive:flavor')
+        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set(), achievements: new Set() }
+        let s = createState(allocation, [9333])
+        let entered = false
+        for (let guard = 0; guard < 600; guard++) {
+            const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
+            if (r.events.includes(HONEY_18_MALE) || r.events.includes(HONEY_18_FEMALE)) entered = true
+            if (entered) {
+                const alien = r.events.filter(e =>
+                    !(e >= 54055 && e <= 54100) && e !== 10000 && e !== 10346 && !(e >= 10391 && e <= 10409),
+                )
+                expect(alien).toEqual([])
+            }
+            s = r.state
+            if (r.end) break
+        }
+        expect(entered).toBe(true)
+        expect(s.events.has(HONEY_TRIAL)).toBe(true)
+        expect(s.events.has(10409)).toBe(true)
+    })
+
+    test('雷劫回原版 500 岁：100 岁只到上界入口；500 岁才走 54100 -> 10391 -> 10409', () => {
+        const rng = seedRandom('honey-age')
+        const chanceRng = seedRandom('honey-age:chance')
+        const timingRng = seedRandom('honey-age:timing')
+        const flavorRng = seedRandom('honey-age:flavor')
+        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set(), achievements: new Set() }
+        let s = createState(allocation, [9333])
+        let thunderAge = -1
+        for (let guard = 0; guard < 600; guard++) {
+            const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
+            if (r.events.includes(10391)) thunderAge = r.age
+            if (r.age === 100) expect(r.events).not.toContain(10391)
+            s = r.state
+            if (r.end) break
+        }
+        expect(thunderAge).toBe(500)
+        expect(s.events.has(10409)).toBe(true)
+    })
+
+    test('死亡封死：出现过「你死了」(10000) 后，合欢词条不再进池', () => {
+        const s = produce(createState(allocation, [9333]), draft => {
+            draft.events.add(10000)
+            draft.events.add(HONEY_18_MALE)
+        })
+        const rng = seedRandom('honey-death')
+        const chanceRng = seedRandom('honey-death:chance')
+        const timingRng = seedRandom('honey-death:timing')
+        const flavorRng = seedRandom('honey-death:flavor')
+        const prof: typeof profile = { times: 0, talents: new Set(), events: new Set([10000]), achievements: new Set() }
+        const r = next(s, prof, rng, chanceRng, timingRng, flavorRng)
+        expect(r.events.every(e => !(e >= 54055 && e <= 54100))).toBe(true)
+        expect(HONEY_DEATH_GUARD).toBe('EVT![10000]')
     })
 })

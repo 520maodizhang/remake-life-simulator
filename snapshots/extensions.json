@@ -3691,7 +3691,7 @@
         "SPR": 2,
         "LIF": 3
       },
-      "include": "TLT?[9333]&AGE>=18&AGE<19&EVT?[10001,10111]&EVT![54055,54056]",
+      "include": "TLT?[9333]&AGE>=18&AGE<19&EVT?[10001,10111]&EVT![54055,54056]&EVT![10000]",
       "milestone": true
     },
     {
@@ -3706,7 +3706,7 @@
         "SPR": 2,
         "LIF": 3
       },
-      "include": "TLT?[9333]&AGE>=18&AGE<19&EVT?[10002,10110,10111]&EVT![54055,54056]",
+      "include": "TLT?[9333]&AGE>=18&AGE<19&EVT?[10002,10110,10111]&EVT![54055,54056]&EVT![10000]",
       "milestone": true
     },
     {
@@ -3719,7 +3719,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54058,
@@ -3730,7 +3730,7 @@
         "STR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54059,
@@ -3742,7 +3742,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54060,
@@ -3753,7 +3753,7 @@
         "STR": 1,
         "CHR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54061,
@@ -3764,7 +3764,7 @@
         "STR": 2,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54062,
@@ -3777,7 +3777,7 @@
         "SPR": 1,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54063,
@@ -3788,7 +3788,7 @@
         "STR": 2,
         "INT": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54064,
@@ -3799,7 +3799,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54065,
@@ -3810,7 +3810,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54066,
@@ -3821,7 +3821,7 @@
         "CHR": 2,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54067,
@@ -3832,7 +3832,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54068,
@@ -3844,7 +3844,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54069,
@@ -3855,7 +3855,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54070,
@@ -3865,7 +3865,7 @@
         "STR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]"
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]"
     },
     {
       "id": 54071,
@@ -3878,7 +3878,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 18
     },
     {
@@ -3892,7 +3892,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 25
     },
     {
@@ -3905,7 +3905,7 @@
         "CHR": 1,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 22
     },
     {
@@ -3920,7 +3920,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 20
     },
     {
@@ -3934,7 +3934,7 @@
         "SPR": 2,
         "MNY": 2
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 24
     },
     {
@@ -3946,7 +3946,7 @@
         "CHR": 1,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 28
     },
     {
@@ -3961,7 +3961,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 30
     },
     {
@@ -3974,7 +3974,7 @@
         "CHR": 1,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 20
     },
     {
@@ -3987,7 +3987,7 @@
         "INT": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]",
+      "include": "TLT?[9333]&AGE>=19&AGE<100&EVT?[54055,54056]&EVT![10000]",
       "cooldown": 15
     },
     {
@@ -4001,7 +4001,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54081,
@@ -4014,7 +4014,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54082,
@@ -4027,7 +4027,7 @@
         "CHR": 2,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54083,
@@ -4041,7 +4041,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54084,
@@ -4054,7 +4054,7 @@
         "CHR": 1,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54085,
@@ -4067,7 +4067,7 @@
         "CHR": 1,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54086,
@@ -4079,7 +4079,7 @@
         "INT": 2,
         "SPR": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54087,
@@ -4092,7 +4092,7 @@
         "CHR": 1,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]"
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]"
     },
     {
       "id": 54088,
@@ -4106,7 +4106,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 25
     },
     {
@@ -4121,7 +4121,7 @@
         "SPR": 2,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 20
     },
     {
@@ -4136,7 +4136,7 @@
         "SPR": 3,
         "MNY": 1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 30
     },
     {
@@ -4150,7 +4150,7 @@
         "CHR": 3,
         "SPR": 2
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 28
     },
     {
@@ -4164,7 +4164,7 @@
         "CHR": 3,
         "SPR": 3
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 25
     },
     {
@@ -4179,7 +4179,7 @@
         "SPR": 2,
         "MNY": -1
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 22
     },
     {
@@ -4193,7 +4193,7 @@
         "CHR": 2,
         "SPR": 3
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 35
     },
     {
@@ -4208,7 +4208,7 @@
         "SPR": 3,
         "MNY": 2
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 30
     },
     {
@@ -4222,7 +4222,7 @@
         "CHR": 1,
         "SPR": 3
       },
-      "include": "TLT?[9333]&AGE>=100&EVT?[54099]",
+      "include": "TLT?[9333]&AGE>=100&EVT?[54099]&EVT![10000]",
       "cooldown": 40
     },
     {
@@ -4237,7 +4237,7 @@
         "SPR": 5,
         "LIF": 5
       },
-      "include": "TLT?[9333]&AGE>=40&AGE<100&F_HONEY>=60",
+      "include": "TLT?[9333]&AGE>=40&AGE<100&F_HONEY>=60&EVT![10000]",
       "exclude": "EVT?[54097]"
     },
     {
@@ -4252,7 +4252,7 @@
         "SPR": 10,
         "LIF": 10
       },
-      "include": "TLT?[9333]&AGE>=50&AGE<100&F_HONEY>=100&EVT?[54097]",
+      "include": "TLT?[9333]&AGE>=50&AGE<100&F_HONEY>=100&EVT?[54097]&EVT![10000]",
       "exclude": "EVT?[54098]"
     },
     {
@@ -4267,11 +4267,19 @@
         "SPR": 5,
         "LIF": 10
       },
-      "include": "TLT?[9333]&AGE>=100&AGE<101&EVT![54099]",
+      "include": "TLT?[9333]&AGE>=100&AGE<101&EVT![54099]&EVT![10000]",
+      "milestone": true
+    },
+    {
+      "id": 54100,
+      "grade": 3,
+      "event": "五百岁上，上界的九重雷劫终于寻到了你。你拢了拢衣襟，帐前诸天皆静。",
+      "postEvent": "魅惑与合欢两道齐鸣，雷火自两侧分开。",
+      "include": "TLT?[9333]&AGE>=500&AGE<501&EVT?[54099,54097,54098]&EVT![10000]",
       "milestone": true,
       "branch": [
         {
-          "condition": "AGE>=100",
+          "condition": "TLT?[9333]&EVT?[54097,54098]",
           "event": 10391
         }
       ]
