@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useMemo } from 'react'
 import { useLayoutEffect, useEffect } from 'react'
 import { useNext, useGotoSummary, type Log } from '@remake/hooks'
 import { useJudge } from '@/hooks/judge'
-import { achievements, events, talents } from '@remake/data'
+import { achievements, events, talents, resolveHoneymoonText } from '@remake/data'
 import { properties } from '@remake/data/etc/display'
 import { AutoInterval, RevealInterval } from '@/config'
 import { advanceReveal, hasPendingLines } from '@/hooks/reveal'
@@ -43,6 +43,9 @@ export function buildLines(log: Log, index: number): LogLine[] {
             event = format(event, g)
             if (i === last && postEvent) postEvent = format(postEvent, g)
         }
+        const gender = log.gender ?? 'other'
+        event = resolveHoneymoonText(event, gender, id, log.age)
+        if (i === last && postEvent) postEvent = resolveHoneymoonText(postEvent, gender, id, log.age)
         lines.push({ grade, text: event })
         if (i === last && postEvent) lines.push({ grade, text: postEvent })
     })

@@ -1,6 +1,7 @@
 import {
     type Event, events, suppressedEvents, eventAddenda,
     careerLedger, careerPromotionLedger, careerSetbackLedger,
+    honeymoonLedger, honeymoonBypass, HONEY_BYPASS_CONDITION, F_HONEY,
 } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
@@ -94,6 +95,9 @@ function triggerCore(
             draft.flags.set('F_CASH', (draft.flags.get('F_CASH') ?? 0) + setback.cash)
             draft.flags.set('F_HEALTH', (draft.flags.get('F_HEALTH') ?? 0) + setback.health)
         }
+        // 合欢传承采补计数账本：按事件 ID 查唯一目录，挂在结算层（与职业账本同构）。
+        const honey = honeymoonLedger[eventId]
+        if (honey) draft.flags.set(F_HONEY, (draft.flags.get(F_HONEY) ?? 0) + honey)
         if (!effect) return
         // 通用状态账本：先覆盖再增减，与属性 set / effect 的语义一致。
         // 只写 F_ 前缀的键，其他键由数据校验层拦下。
@@ -129,6 +133,18 @@ function triggerCore(
     })
     const flatState = createFlatState(newState, profile)
     const notes: string[] = []
+
+    // 合欢传承挡劫目录：悟得魅惑大道+合欢大道时，给原版劫节点加一条额外通过路径。
+    // 原版 branch 一个字不改；普通局不持有 9333，零影响。
+    const bypass = honeymoonBypass[eventId]
+    if (bypass !== undefined && checkCondition(flatState, HONEY_BYPASS_CONDITION)) {
+        const result = trigger(bypass, newState, profile, chanceRng)
+        return {
+            state: result.state,
+            triggers: [eventId, ...result.triggers],
+            notes: result.notes,
+        }
+    }
 
     // 结果互斥组：同 group 的分支共掷一次骰，chance 当组内份额，只走命中的那一条。
     // 与事件层 chanceGroup 对称——一个管「一个事件的结果之间」，一个管「事件之间」。

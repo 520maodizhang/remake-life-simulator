@@ -27,6 +27,9 @@ import { incomeBonusEvents, incomeBonusWeights } from './income'
 import {
     attributeForkEvents, attributeForkEventWeights, attributeForkAchievements,
 } from './branch'
+import {
+    honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+} from './honeymoon'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -94,6 +97,7 @@ export const extendedTalents: Talent[] = [
     // replacement 是现成的盲盒机制，抽到 9332 时自动补一张 1010，
     // 原版词条零改动。天龙人本身仍可单独出现，不影响原有北京户口线。
     { id: 9332, name: '红的传承', description: '快乐+5。家里有些事，不必说得太明白', grade: 3, max: 1, effect: { SPR: 5 }, replacement: { talent: [[1010, 1]] }, exclude: [1012, 1013, 1014] },
+    honeymoonTalent, // 合欢传承：唯一目录派生，与 1048 双向互斥
 ]
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
@@ -2803,7 +2807,7 @@ const addendumEvents: Event[] = [
         NoRandom: true,
     },
 ]
-extendedEvents.push(...addendumEvents)
+extendedEvents.push(...addendumEvents, ...honeymoonEvents)
 
 export const eventAddenda: Partial<Record<Event['id'], readonly EventAddendum[]>> = {
     // 已得癌的人抽到「癌症被攻克」：追加劫后余生。
@@ -3170,6 +3174,8 @@ export const extendedEventWeights: Map<number, number> = new Map([
     ...attributeForkEventWeights,
     // 3.14 身份津贴权重：由 income.ts 目录派生。
     ...incomeBonusWeights,
+    // 合欢传承：由 honeymoon.ts 唯一目录派生。
+    ...honeymoonEventWeights,
 ])
 
 /**
@@ -3332,6 +3338,8 @@ export const extendedAchievements: Achievement[] = [
     { id: 1074, name: '慢慢好了', description: '康复后年年复查', grade: 2, condition: 'EVT?[53870]', hide: false, opportunity: AchievementOpportunity.Trajectory },
     { id: 1075, name: '没留住', description: '还是到了晚期', grade: 3, condition: 'EVT?[53871]', hide: true, opportunity: AchievementOpportunity.Trajectory },
     { id: 1076, name: '那段时间', description: '碰过不该碰的，后来戒了', grade: 2, condition: 'EVT?[53872]', hide: false, opportunity: AchievementOpportunity.Trajectory },
+    // 合欢传承：仅百人斩、合欢飞升两条，由唯一目录派生。
+    ...honeymoonAchievements,
 ]
 
 /* ------------------------------------------------------------------ *
@@ -3348,3 +3356,4 @@ export const extendedAchievements: Achievement[] = [
  * F_CASH 会双重加薪，故第一层不碰收支/健康两本账，避免破坏数值平衡。
  * ------------------------------------------------------------------ */
 export { careerLedger } from './career'
+export { honeymoonLedger, honeymoonBypass, HONEY_BYPASS_CONDITION, F_HONEY } from './honeymoon'

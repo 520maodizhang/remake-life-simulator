@@ -14,6 +14,7 @@
  * 不改结算规则；普通局（未命中锚点）零影响，同种子哈希不变。
  */
 import type { Event } from './event.types'
+import { honeymoonCompatibleEvents } from './honeymoon'
 
 /** 原版修仙主线锚点：只借 EVT 当开关，原版词条本身零改动 */
 export const cultivationAnchors: readonly Event['id'][] = [
@@ -34,6 +35,7 @@ export const cultivationAnchors: readonly Event['id'][] = [
 export const cultivationCompatibleEvents: readonly Event['id'][] = [
     52723, // 诺贝尔炸药修行（EVT?[52721] & EVT?[10345,10361,40010,40028]）
     52724, // 炸药炸死筑基修士（EVT?[52723]）
+    ...honeymoonCompatibleEvents, // 合欢传承自创支线（派生自唯一目录）
 ]
 
 /** 自创词条起始 ID：原版词条永不被屏蔽 */
