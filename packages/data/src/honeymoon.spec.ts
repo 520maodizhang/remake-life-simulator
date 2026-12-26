@@ -23,8 +23,8 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
         )).toEqual([])
     })
 
-    test('46 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
-        expect(honeymoonEvents.length).toBe(46)
+    test('48 条事件、权重、账本、修仙白名单全部从 specs 派生且并入事件库', () => {
+        expect(honeymoonEvents.length).toBe(48)
         for (const e of honeymoonEvents) {
             expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
             expect(extendedEventWeights.get(e.id)).toBe(honeymoonEventWeights.get(e.id))
@@ -123,14 +123,35 @@ describe('合欢传承目录（唯一真相源，漏改报错）', () => {
         expect(honeymoonBypass[10408]).toBe(10409)
     })
 
-    test('{A/B/C} 变量按出生性别自动填词，其余组确定性不掷骰', () => {
+    test('上界两条核心双修词条存在且权重最高', () => {
+        const union = honeymoonEvents.find(e => e.event === '合体双修' && e.id === 54101)!
+        const hunt = honeymoonEvents.find(e => e.event === '四处寻找上好的炉鼎和自己双修')!
+        expect(union).toBeDefined()
+        expect(hunt).toBeDefined()
+        expect(honeymoonEventWeights.get(54101)).toBe(3000)
+        expect(honeymoonEventWeights.get(54102)).toBe(2800)
+        for (const e of honeymoonEvents) {
+            if (e.id === 54101 || e.id === 54102 || e.id === HONEY_ENTER) continue
+            if (e.include?.includes('AGE>=100&EVT?[54099]'))
+                expect(honeymoonEventWeights.get(e.id)!).toBeLessThan(2800)
+        }
+    })
+
+    test('{A/B/C} 变量按出生性别取异性对象，其余组确定性不掷骰', () => {
         expect(genderFromEvents(new Set([10001]))).toBe('male')
         expect(genderFromEvents(new Set([10002]))).toBe('female')
         expect(genderFromEvents(new Set())).toBe('other')
-        expect(resolveHoneymoonText('{她/他}', 'female', 54061, 30)).toBe('她')
-        expect(resolveHoneymoonText('{她/他}', 'male', 54061, 30)).toBe('他')
-        expect(resolveHoneymoonText('{女总裁/男老板}把一条{皮带/领带}丢在桌上', 'male', 54073, 30))
-            .toContain('男老板')
+        expect(resolveHoneymoonText('{她/他}', 'female', 54061, 30)).toBe('他')
+        expect(resolveHoneymoonText('{她/他}', 'male', 54061, 30)).toBe('她')
+        expect(resolveHoneymoonText('{女人肚皮上/男人怀里}', 'male', 54065, 30)).toBe('女人肚皮上')
+        expect(resolveHoneymoonText('{女人肚皮上/男人怀里}', 'female', 54065, 30)).toBe('男人怀里')
+        expect(resolveHoneymoonText('{肏了很多女人/勾引了很多男人}', 'male', 54067, 30)).toBe('肏了很多女人')
+        expect(resolveHoneymoonText('{肏了很多女人/勾引了很多男人}', 'female', 54067, 30)).toBe('勾引了很多男人')
+        expect(resolveHoneymoonText('{集团老板/富家少爷}', 'female', 54075, 30)).toBe('富家少爷')
+        expect(resolveHoneymoonText('{女老板/男老板}把一条{皮带/领带}丢在桌上', 'male', 54073, 30))
+            .toContain('女老板')
+        expect(resolveHoneymoonText('你第一次和自己的妻子双修,感觉自己并不是很喜欢妻子', 'female', 54070, 30))
+            .toContain('丈夫')
         const a = resolveHoneymoonText('{尚可/非凡/国色天香}', 'female', 54071, 42)
         const b = resolveHoneymoonText('{尚可/非凡/国色天香}', 'female', 54071, 42)
         expect(a).toBe(b)
