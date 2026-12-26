@@ -69,7 +69,9 @@
     .talent-description {
         position: relative;
         z-index: 1;
-        color: var(--base-text-muted);
+        /* 描述与名称共用 --color：选中态自动从稀有度色切到白/深灰，
+           不会再出现灰字压彩底看不清的情况（浅色主题原有回归）。 */
+        color: var(--color);
         font-size: calc(0.85rem * var(--ratio-font));
         user-select: none;
         text-align: right;
@@ -91,8 +93,6 @@ html[data-theme='dark'] {
             background: oklch(from var(--grade-color) calc(l - 0.08) c h);
             transition: none;
         }
-        .talent-description { color: var(--base-text-muted); }
-        &.selected .talent-description { color: #101114; }
     }
 }
 
