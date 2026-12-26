@@ -59,6 +59,14 @@ import {
     incomeBonusEvents, incomeBonusWeights,
     buildIncomeBonusEvents, buildIncomeBonusWeights, validateIncomeTiers,
 } from './income'
+import {
+    HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
+    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
+    honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
+    honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+    validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+    type HoneyGender,
+} from './honeymoon'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -130,6 +138,12 @@ export const specialThanks = specialThanksMap
 export const talents = talentMap
 export {
     suppressedEvents, extendedEventWeights, eventAddenda,
+    HONEY_TALENT_ID, F_HONEY, HONEY_18_MALE, HONEY_18_FEMALE,
+    HONEY_DAO_CHARM, HONEY_DAO_UNION, HONEY_ENTER, HONEY_BYPASS_CONDITION,
+    honeymoonBypass, honeymoonLedger, honeymoonCompatibleEvents,
+    honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+    validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+    type HoneyGender,
     careerLedger, careerKinds, careerName,
     careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents,
     careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,

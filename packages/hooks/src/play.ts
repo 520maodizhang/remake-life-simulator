@@ -5,7 +5,7 @@ import { useTalentReset, useAllocReset } from '.'
 import { useRng, useChanceRng, useTimingRng, useFlavorRng, useResetRng } from './seed'
 import { start, next, summary, end } from '@remake/core'
 import type { GameState, Properties, NextResult } from '@remake/core'
-import type { Talent } from '@remake/data'
+import { genderFromEvents, type HoneyGender, type Talent } from '@remake/data'
 
 export enum Step {
     Idle = 'idle',
@@ -28,6 +28,8 @@ export enum Mode {
 
 export type Log = Omit<NextResult, 'state'> & {
     props: Omit<Properties, 'age'>
+    /** 出生性别旗标，供 {A/B/C} 变量自动填词，不新增玩家决策点 */
+    gender?: HoneyGender
 }
 
 export const modeAtom = atom<Mode>(Mode.Classic)
@@ -129,7 +131,7 @@ export const useNext = () => {
         const { state: s, ...result } = next(state, profile, rng, chanceRng, timingRng, flavorRng)
         setState(s)
         const { age, ...props } = s.props.current
-        const log = { ...result, props }
+        const log = { ...result, props, gender: genderFromEvents(s.events) }
         setLogs(prev => [...prev, log])
         if (s.life <= 0) {
             endRef.current = true
