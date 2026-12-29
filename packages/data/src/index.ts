@@ -69,6 +69,13 @@ import {
     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
     type HoneyGender,
 } from './honeymoon'
+import {
+    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES, HEAVEN_TALENT_CONDITION,
+    HEAVEN_LOW_HIM, HEAVEN_LOW_HER, HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
+    heavenTalent, heavenRealmLadder, heavenCombatCatalog, heavenTribulationBypass,
+    heavenAddendumEvents, resolveHeavenRealm, resolveHeavenAddendum, validateHeavenCatalog,
+    type HeavenRealmTier, type HeavenCombatSpec,
+} from './heaven'
 
 for (const talent of extendedTalents) {
     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
@@ -148,6 +155,11 @@ export {
     inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
     type HoneyGender,
+    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES, HEAVEN_TALENT_CONDITION,
+    HEAVEN_LOW_HIM, HEAVEN_LOW_HER, HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
+    heavenTalent, heavenRealmLadder, heavenCombatCatalog, heavenTribulationBypass,
+    heavenAddendumEvents, resolveHeavenRealm, resolveHeavenAddendum, validateHeavenCatalog,
+    type HeavenRealmTier, type HeavenCombatSpec,
     careerLedger, careerKinds, careerName,
     careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents,
     careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,

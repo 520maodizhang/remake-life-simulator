@@ -2,6 +2,8 @@ import {
     type Event, events, suppressedEvents, eventAddenda,
     careerLedger, careerPromotionLedger, careerSetbackLedger,
     honeymoonLedger, honeymoonBypass, HONEY_BYPASS_CONDITION, F_HONEY,
+    heavenCombatCatalog, heavenTribulationBypass, HEAVEN_TALENT_CONDITION,
+    resolveHeavenAddendum, F_HEAVEN_BATTLES,
 } from '@remake/data'
 import type { Properties, GameState, ProfileState } from './state'
 import { propsEffect, createFlatState } from './state'
@@ -146,18 +148,38 @@ function triggerCore(
         }
     }
 
+    // 天道之子（9334）雷劫目录：相当于悟出全部大道，九重雷劫 / 元神劫 / 心魔劫 / 碎丹
+    // 一律走原版成功分支的下一节点；原版 STR 阈值与 1134 轮回分支照旧，原版词条零改动。
+    const heavenBypass = heavenTribulationBypass[eventId]
+    if (heavenBypass !== undefined && checkCondition(flatState, HEAVEN_TALENT_CONDITION)) {
+        const result = trigger(heavenBypass, newState, profile, chanceRng)
+        return {
+            state: result.state,
+            triggers: [eventId, ...result.triggers],
+            notes: result.notes,
+        }
+    }
+
+    // 天道之子战斗目录：战斗中不会被杀死——原版分支不动，只在本局持有 9334 时
+    // 忽略走向 10000 的分支，其余成功分支（如 10359→10360、20342→20343）照旧。
+    const isHeavenCombat = heavenCombatCatalog[eventId] !== undefined &&
+        checkCondition(flatState, HEAVEN_TALENT_CONDITION)
+    const activeBranch = isHeavenCombat
+        ? branch?.filter(b => b.event !== 10000)
+        : branch
+
     // 结果互斥组：同 group 的分支共掷一次骰，chance 当组内份额，只走命中的那一条。
     // 与事件层 chanceGroup 对称——一个管「一个事件的结果之间」，一个管「事件之间」。
     // 判定顺序：先按原顺序找出第一个条件命中的组，整组掷一次；组内全不中（份额不足 100）
     // 时继续看后续分支，不误判为无事发生。
     const handledGroups = new Set<string>()
-    if (branch) {
-        for (const { condition, event, chance = 100, chanceLabel, group } of branch) {
+    if (activeBranch) {
+        for (const { condition, event, chance = 100, chanceLabel, group } of activeBranch) {
             if (group) {
                 if (handledGroups.has(group)) continue
                 if (!checkCondition(flatState, condition)) continue
                 handledGroups.add(group)
-                const members = branch.filter(
+                const members = activeBranch.filter(
                     b => b.group === group && checkCondition(flatState, b.condition),
                 )
                 const total = members.reduce((sum, b) => sum + (b.chance ?? 100), 0)
@@ -251,12 +273,26 @@ export function trigger(
     }
 
     const addenda = eventAddenda[eventId]
-    if (!addenda || addenda.length === 0) return core
-    const flat = createFlatState(next, profile)
-    for (const a of addenda) {
-        if (next.events.has(a.event)) continue
-        if (!checkCondition(flat, a.condition)) continue
-        const extra = triggerCore(a.event, next, profile, chanceRng)
+    if (addenda && addenda.length > 0) {
+        const flat = createFlatState(next, profile)
+        for (const a of addenda) {
+            if (next.events.has(a.event)) continue
+            if (!checkCondition(flat, a.condition)) continue
+            const extra = triggerCore(a.event, next, profile, chanceRng)
+            next = extra.state
+            ids.push(...extra.triggers)
+            if (extra.notes) notes.push(...extra.notes)
+        }
+    }
+
+    // 天道之子战斗追加句：宿主结算后按境界高低追加一句纯文本（NoRandom），
+    // 魔法少女固定「她」，其余按 7:3 计数；不掷骰、不受属性影响。
+    const heavenAdd = resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
+    if (heavenAdd) {
+        next = produce(next, draft => {
+            draft.flags.set(F_HEAVEN_BATTLES, heavenAdd.battleCount)
+        })
+        const extra = triggerCore(heavenAdd.id, next, profile, chanceRng)
         next = extra.state
         ids.push(...extra.triggers)
         if (extra.notes) notes.push(...extra.notes)

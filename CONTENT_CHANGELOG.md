@@ -1,3 +1,616 @@
+## 2026-12-30 07:00 · 天道之子：橙色天赋 9334 + 战斗不死 + 雷劫全过 + 境界判定追加一句
+
+> 用户原话：「再来一个深度嵌入修仙仙的橙色天赋,天道之子,在任何战斗(注意是战斗中不会被杀死),比如恶堕魔法少女,修士等等,可以跟他打,但是检测到这个之后要追加一句天道垂怜,你稀里糊涂的打败了对手(这个时候是你比对方境界低),如果你比对方境界高就追加,杀他如砍瓜切菜或者杀她如砍瓜切菜(注意他和她出现的频率要为7:3)」。
+>
+> 拍板口径：①「任何战斗」= 会战死的战斗节点 + 避过所有雷劫（相当于悟出全部大道），非战斗死亡（车祸/寿元终/癌症/自杀）不受影响；②境界相等按「高」走砍瓜切菜；③魔法少女固定「她」，「天道垂怜」与「砍瓜切菜」两句都按他:她 7:3，其余战斗可随机；④9334 纯钥匙、无属性、无互斥。
+
+- 唯一真相源 `packages/data/src/heaven.ts` 一处登记：天赋 9334（grade 3 橙色）、境界阶梯 `heavenRealmLadder`（39 级，全部取自原版修仙事件 10323/10333/10345/10365/10377/40001~40058）、战斗目录 `heavenCombatCatalog`（33 节点，含恶堕魔法少女 20332、筑基修士 11466、渡劫期修士 11467、元婴大能 10359、金丹反杀 20369、夺舍反杀 40080/40081 等）、雷劫全过 `heavenTribulationBypass`（10392~10400 / 10402~10408 / 40054~40055）、4 条 NoRandom 追加文本与 `resolveHeavenAddendum`；`validateHeavenCatalog` 拦撞号 / 漏登记原版战斗死亡节点 / 雷劫路径漂移 / 7:3 失效 / 魔法少女性别锁失效。
+- 引擎接入 `packages/core/src/event.ts`：原版词条一字不动；持有 9334 时 `triggerCore` 忽略战斗目录节点中走向 `10000` 的分支（其余成功分支照旧），雷劫目录节点走原版成功分支下一节点（1134 轮回分支照旧）；`trigger()` 宿主结算后按境界追加一句纯文本并累加 `F_HEAVEN_BATTLES`（每局 10 次战斗严格 7 他 3 她，不掷骰、不受属性影响）。
+- 实测证据：100 局固定种子 `heaven-0..99`（锁定 9334+1048）战斗目录节点触发 28 次、战斗死亡 0 次、`10391→10409` 原版飞升 2/2 全员过劫；单局 100 次战斗引擎结算精确 70 他 / 30 她；`20332` 直接触发得 `[20332, 54202]`（「天道垂怜，你稀里糊涂的打败了她。」）。
+- 兼容底线（硬证据）：固定种子 20261203 起四流 200 局 SHA256，禁用天道保留合欢精确回到上一版 `6ce2ab7a651f83cb18835dabbdad38fa42d803981fc23aa8f684ee9b28dca31b`，两者全禁精确回到改造前 HEAD `fa53a7c28e7b53fdfbad07d72c5f3a0cd483ea7305d69b766322a0909f7cfaed`，全启用 `ba21897bb2591dc47435cf59715d24d8383aa7a27918f8b399e699c7ab1792ac`；原版 6 张快照零 diff；364 项核心/数据测试 + 12 项 Web 测试全过，typecheck / lint / build:web / build:single 全绿。
+- 交付同步：单文件 `人生重开模拟器.html` 重建；`人生模拟器词条总表.xlsx` 同步到 479 事件 / 36 天赋 / 187 成就 / 302 权重。
+
+- 改动前后原文（一字不改，按文件列出）:
+### packages/core/src/event.ts
+diff --git a/packages/core/src/event.ts b/packages/core/src/event.ts
+index f4f792b..e7ad778 100644
+--- a/packages/core/src/event.ts
++++ b/packages/core/src/event.ts
+@@ -2,6 +2,8 @@ import {
+     type Event, events, suppressedEvents, eventAddenda,
+     careerLedger, careerPromotionLedger, careerSetbackLedger,
+     honeymoonLedger, honeymoonBypass, HONEY_BYPASS_CONDITION, F_HONEY,
++    heavenCombatCatalog, heavenTribulationBypass, HEAVEN_TALENT_CONDITION,
++    resolveHeavenAddendum, F_HEAVEN_BATTLES,
+ } from '@remake/data'
+ import type { Properties, GameState, ProfileState } from './state'
+ import { propsEffect, createFlatState } from './state'
+@@ -146,18 +148,38 @@ function triggerCore(
+         }
+     }
+ 
++    // 天道之子（9334）雷劫目录：相当于悟出全部大道，九重雷劫 / 元神劫 / 心魔劫 / 碎丹
++    // 一律走原版成功分支的下一节点；原版 STR 阈值与 1134 轮回分支照旧，原版词条零改动。
++    const heavenBypass = heavenTribulationBypass[eventId]
++    if (heavenBypass !== undefined && checkCondition(flatState, HEAVEN_TALENT_CONDITION)) {
++        const result = trigger(heavenBypass, newState, profile, chanceRng)
++        return {
++            state: result.state,
++            triggers: [eventId, ...result.triggers],
++            notes: result.notes,
++        }
++    }
++
++    // 天道之子战斗目录：战斗中不会被杀死——原版分支不动，只在本局持有 9334 时
++    // 忽略走向 10000 的分支，其余成功分支（如 10359→10360、20342→20343）照旧。
++    const isHeavenCombat = heavenCombatCatalog[eventId] !== undefined &&
++        checkCondition(flatState, HEAVEN_TALENT_CONDITION)
++    const activeBranch = isHeavenCombat
++        ? branch?.filter(b => b.event !== 10000)
++        : branch
++
+     // 结果互斥组：同 group 的分支共掷一次骰，chance 当组内份额，只走命中的那一条。
+     // 与事件层 chanceGroup 对称——一个管「一个事件的结果之间」，一个管「事件之间」。
+     // 判定顺序：先按原顺序找出第一个条件命中的组，整组掷一次；组内全不中（份额不足 100）
+     // 时继续看后续分支，不误判为无事发生。
+     const handledGroups = new Set<string>()
+-    if (branch) {
+-        for (const { condition, event, chance = 100, chanceLabel, group } of branch) {
++    if (activeBranch) {
++        for (const { condition, event, chance = 100, chanceLabel, group } of activeBranch) {
+             if (group) {
+                 if (handledGroups.has(group)) continue
+                 if (!checkCondition(flatState, condition)) continue
+                 handledGroups.add(group)
+-                const members = branch.filter(
++                const members = activeBranch.filter(
+                     b => b.group === group && checkCondition(flatState, b.condition),
+                 )
+                 const total = members.reduce((sum, b) => sum + (b.chance ?? 100), 0)
+@@ -251,12 +273,26 @@ export function trigger(
+     }
+ 
+     const addenda = eventAddenda[eventId]
+-    if (!addenda || addenda.length === 0) return core
+-    const flat = createFlatState(next, profile)
+-    for (const a of addenda) {
+-        if (next.events.has(a.event)) continue
+-        if (!checkCondition(flat, a.condition)) continue
+-        const extra = triggerCore(a.event, next, profile, chanceRng)
++    if (addenda && addenda.length > 0) {
++        const flat = createFlatState(next, profile)
++        for (const a of addenda) {
++            if (next.events.has(a.event)) continue
++            if (!checkCondition(flat, a.condition)) continue
++            const extra = triggerCore(a.event, next, profile, chanceRng)
++            next = extra.state
++            ids.push(...extra.triggers)
++            if (extra.notes) notes.push(...extra.notes)
++        }
++    }
++
++    // 天道之子战斗追加句：宿主结算后按境界高低追加一句纯文本（NoRandom），
++    // 魔法少女固定「她」，其余按 7:3 计数；不掷骰、不受属性影响。
++    const heavenAdd = resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
++    if (heavenAdd) {
++        next = produce(next, draft => {
++            draft.flags.set(F_HEAVEN_BATTLES, heavenAdd.battleCount)
++        })
++        const extra = triggerCore(heavenAdd.id, next, profile, chanceRng)
+         next = extra.state
+         ids.push(...extra.triggers)
+         if (extra.notes) notes.push(...extra.notes)
+### packages/data/src/extensions.ts
+diff --git a/packages/data/src/extensions.ts b/packages/data/src/extensions.ts
+index 176f7cb..08041cb 100644
+--- a/packages/data/src/extensions.ts
++++ b/packages/data/src/extensions.ts
+@@ -30,6 +30,7 @@ import {
+ import {
+     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
+ } from './honeymoon'
++import { heavenTalent, heavenAddendumEvents } from './heaven'
+ 
+ /**
+  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
+@@ -98,6 +99,7 @@ export const extendedTalents: Talent[] = [
+     // 原版词条零改动。天龙人本身仍可单独出现，不影响原有北京户口线。
+     { id: 9332, name: '红的传承', description: '快乐+5。家里有些事，不必说得太明白', grade: 3, max: 1, effect: { SPR: 5 }, replacement: { talent: [[1010, 1]] }, exclude: [1012, 1013, 1014] },
+     honeymoonTalent, // 合欢传承：唯一目录派生，与 1048 双向互斥
++    heavenTalent, // 天道之子：唯一目录派生，纯钥匙，战斗不死 + 雷劫全过
+ ]
+ 
+ /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
+@@ -2807,7 +2809,7 @@ const addendumEvents: Event[] = [
+         NoRandom: true,
+     },
+ ]
+-extendedEvents.push(...addendumEvents, ...honeymoonEvents)
++extendedEvents.push(...addendumEvents, ...heavenAddendumEvents, ...honeymoonEvents)
+ 
+ export const eventAddenda: Partial<Record<Event['id'], readonly EventAddendum[]>> = {
+     // 已得癌的人抽到「癌症被攻克」：追加劫后余生。
+### packages/data/src/index.ts
+diff --git a/packages/data/src/index.ts b/packages/data/src/index.ts
+index b7682bf..e31cd4d 100644
+--- a/packages/data/src/index.ts
++++ b/packages/data/src/index.ts
+@@ -69,6 +69,13 @@ import {
+     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+     type HoneyGender,
+ } from './honeymoon'
++import {
++    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES, HEAVEN_TALENT_CONDITION,
++    HEAVEN_LOW_HIM, HEAVEN_LOW_HER, HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
++    heavenTalent, heavenRealmLadder, heavenCombatCatalog, heavenTribulationBypass,
++    heavenAddendumEvents, resolveHeavenRealm, resolveHeavenAddendum, validateHeavenCatalog,
++    type HeavenRealmTier, type HeavenCombatSpec,
++} from './heaven'
+ 
+ for (const talent of extendedTalents) {
+     if (!talentMap.has(talent.id)) talentMap.set(talent.id, talent)
+@@ -148,6 +155,11 @@ export {
+     inHoneymoonExclusive, isHoneymoonExclusiveBlocked,
+     validateHoneymoonCatalog, genderFromEvents, resolveHoneymoonText,
+     type HoneyGender,
++    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES, HEAVEN_TALENT_CONDITION,
++    HEAVEN_LOW_HIM, HEAVEN_LOW_HER, HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
++    heavenTalent, heavenRealmLadder, heavenCombatCatalog, heavenTribulationBypass,
++    heavenAddendumEvents, resolveHeavenRealm, resolveHeavenAddendum, validateHeavenCatalog,
++    type HeavenRealmTier, type HeavenCombatSpec,
+     careerLedger, careerKinds, careerName,
+     careerPromotionLedger, careerPromotionEvents, buildCareerPromotionLedger, buildCareerPromotionEvents,
+     careerSetbackLedger, careerSetbackEvents, careerSetbackWeights, careerSetbackSuppression,
+### packages/data/src/heaven.ts（新增，全文）
++/**
++ * 天道之子目录 —— 天赋 9334、境界阶梯、战斗目录、雷劫全过、追加文本的唯一真相源。
++ *
++ * 设计红线：
++ * - 原版词条一字不改（法则一）：战斗节点不动文本 / include / exclude / branch / effect，
++ *   只在引擎结算层按本目录封死「战斗中走向 10000」的分支，并按目录追加一句纯文本。
++ * - 雷劫全过按目录化「额外通过路径」挂在原版 10392~10400 / 10402~10408 / 40054~40055，
++ *   相当于悟出全部大道；原版 STR 阈值与 1134 轮回分支照旧生效。
++ * - 玩家不做选择：境界比较读原版修仙事件旗标，他/她 7:3 读局内计数，不掷骰、不受属性影响。
++ * - 新增战斗 / 境界 / 雷劫节点只改本文件一处，下游事件、自检全部派生。
++ */
++import type { Event } from './event.types'
++import type { Talent } from './talent.types'
++
++export const HEAVEN_TALENT_ID = 9334
++export const F_HEAVEN_BATTLES = 'F_HEAVEN_BATTLES'
++export const HEAVEN_TALENT_CONDITION = 'TLT?[9334]'
++export const HEAVEN_LOW_HIM = 54201
++export const HEAVEN_LOW_HER = 54202
++export const HEAVEN_HIGH_HIM = 54203
++export const HEAVEN_HIGH_HER = 54204
++
++/** 纯钥匙、无属性、不与其他橙天赋互斥 */
++export const heavenTalent: Talent = {
++    id: HEAVEN_TALENT_ID,
++    name: '天道之子',
++    description: '你生来便被天道记在册上。刀兵加身不损分毫，九重天劫也只当是风过耳。',
++    grade: 3,
++    max: 1,
++}
++
++/** 境界阶梯：全部取自原版修仙事件，level 0 为凡人；同级按高处理 */
++export interface HeavenRealmTier {
++    readonly level: number
++    readonly name: string
++    readonly events: readonly number[]
++}
++
++export const heavenRealmLadder: readonly HeavenRealmTier[] = [
++    { level: 1, name: '凝气一层', events: [10323] },
++    { level: 2, name: '凝气二层', events: [10325, 40003] },
++    { level: 3, name: '凝气三层', events: [10326] },
++    { level: 4, name: '凝气四层', events: [10327, 40004] },
++    { level: 5, name: '凝气五层', events: [10328] },
++    { level: 6, name: '凝气六层', events: [10329, 40005, 40084] },
++    { level: 7, name: '凝气七层', events: [10330] },
++    { level: 8, name: '凝气八层', events: [10331] },
++    { level: 9, name: '凝气九层', events: [10332] },
++    { level: 10, name: '筑基一层', events: [10333, 40010] },
++    { level: 11, name: '筑基二层', events: [10337] },
++    { level: 12, name: '筑基三层', events: [10338] },
++    { level: 13, name: '筑基四层', events: [10339] },
++    { level: 14, name: '筑基五层', events: [10340] },
++    { level: 15, name: '筑基六层', events: [10341, 40012] },
++    { level: 16, name: '筑基七层', events: [10342, 40013] },
++    { level: 17, name: '筑基八层', events: [10343] },
++    { level: 18, name: '筑基九层', events: [10344, 40014] },
++    { level: 19, name: '金丹一层', events: [10345, 10361, 40023] },
++    { level: 20, name: '金丹二层', events: [10348] },
++    { level: 21, name: '金丹三层', events: [10352] },
++    { level: 22, name: '金丹四层', events: [10353] },
++    { level: 23, name: '金丹五层', events: [10354, 40026] },
++    { level: 24, name: '金丹六层', events: [10355] },
++    { level: 25, name: '金丹七层', events: [10356, 40027] },
++    { level: 26, name: '金丹八层', events: [10357] },
++    { level: 27, name: '金丹九层 / 灵脉巅峰', events: [10358, 40028, 40083] },
++    { level: 28, name: '元婴一层', events: [10365, 54099] },
++    { level: 29, name: '元婴二层', events: [10369] },
++    { level: 30, name: '元婴三层', events: [10370] },
++    { level: 31, name: '元婴四层', events: [10371] },
++    { level: 32, name: '元婴五层', events: [10372] },
++    { level: 33, name: '元婴六层', events: [10373] },
++    { level: 34, name: '元婴七层', events: [10374] },
++    { level: 35, name: '元婴八层', events: [10375] },
++    { level: 36, name: '元婴九层', events: [10376, 40032] },
++    { level: 37, name: '渡劫期 / 化神', events: [10377, 40039, 54100] },
++    { level: 38, name: '飞升 / 羽化', events: [10409, 40040, 40050, 40056] },
++    { level: 39, name: '星尘境', events: [40058] },
++]
++
++/** 由已触发的原版修仙事件求主角境界，未入道为 0 */
++export function resolveHeavenRealm(triggered: ReadonlySet<number>): number {
++    let level = 0
++    for (const tier of heavenRealmLadder) {
++        if (level >= tier.level) continue
++        if (tier.events.some(id => triggered.has(id))) level = tier.level
++    }
++    return level
++}
++
++/** 战斗目录：对手境界取自原版文本中的境界称谓；female 标记魔法少女固定「她」 */
++export interface HeavenCombatSpec {
++    readonly foe: string
++    readonly realm: number
++    readonly female?: boolean
++}
++
++export const heavenCombatCatalog: Readonly<Record<number, HeavenCombatSpec>> = {
++    // 原版带 10000 死亡分支的战斗节点（天道之子封死死亡）
++    10041: { foe: '村里小孩', realm: 0 },
++    10359: { foe: '元婴大能', realm: 28 },
++    11323: { foe: '狱中打手', realm: 0 },
++    11455: { foe: '银河帝王', realm: 37 },
++    11465: { foe: '强大的魔法少女', realm: 14, female: true },
++    11466: { foe: '筑基期修士', realm: 10 },
++    11467: { foe: '渡劫期修士', realm: 37 },
++    20332: { foe: '恶堕的魔法少女', realm: 12, female: true },
++    20336: { foe: '宗门任务', realm: 10 },
++    20342: { foe: '杀害小师妹的筑基修士', realm: 10 },
++    20363: { foe: '拍卖行外截杀', realm: 19 },
++    20369: { foe: '金丹修士', realm: 19 },
++    20577: { foe: '持械围殴', realm: 0 },
++    21276: { foe: '持刀学生', realm: 0 },
++    40033: { foe: '神游境魂修大能', realm: 37 },
++    40070: { foe: '魔修', realm: 28 },
++    40071: { foe: '脱胎境魂修', realm: 28 },
++    40080: { foe: '无垢筑基修士', realm: 10 },
++    40081: { foe: '太古灵脉修士', realm: 23 },
++    // 原版已「斩杀 / 战胜 / 反杀」的战斗节点（只追加一句，不改胜利）
++    10360: { foe: '元婴大能', realm: 28 },
++    10364: { foe: '筑基修士', realm: 10 },
++    11452: { foe: '看不见的怪物', realm: 28 },
++    11456: { foe: '外星人', realm: 37 },
++    20343: { foe: '筑基修士', realm: 10 },
++    40008: { foe: '凝气修士', realm: 1 },
++    40009: { foe: '筑基修士', realm: 10 },
++    40029: { foe: '渡劫期修士', realm: 37 },
++    40030: { foe: '元婴修士', realm: 28 },
++    40031: { foe: '灾劫境魔修', realm: 37 },
++    40032: { foe: '伪仙境魂修', realm: 36 },
++    40083: { foe: '金丹九层修士', realm: 27 },
++    40084: { foe: '净息修士', realm: 6 },
++    52724: { foe: '筑基修士', realm: 10 },
++}
++
++/** 雷劫 / 元神劫 / 心魔劫 / 碎丹全过：原版劫节点 → 成功后的下一节点 */
++export const heavenTribulationBypass: Readonly<Record<number, number>> = {
++    10392: 10393, 10393: 10394, 10394: 10395, 10395: 10396,
++    10396: 10397, 10397: 10398, 10398: 10399, 10399: 10400, 10400: 10401,
++    10402: 10403, 10403: 10404, 10404: 10405, 10405: 10406,
++    10406: 10407, 10407: 10408, 10408: 10409,
++    40054: 40055, 40055: 40056,
++}
++
++/** 追加文本（NoRandom 纯文本，不进抽取池、不掷骰） */
++export const heavenAddendumEvents: Event[] = [
++    { id: HEAVEN_LOW_HIM, grade: 3, event: '天道垂怜，你稀里糊涂的打败了他。', NoRandom: true },
++    { id: HEAVEN_LOW_HER, grade: 3, event: '天道垂怜，你稀里糊涂的打败了她。', NoRandom: true },
++    { id: HEAVEN_HIGH_HIM, grade: 3, event: '杀他如砍瓜切菜。', NoRandom: true },
++    { id: HEAVEN_HIGH_HER, grade: 3, event: '杀她如砍瓜切菜。', NoRandom: true },
++]
++
++/**
++ * 追加句解析：境界低 → 「天道垂怜，你稀里糊涂的打败了他/她」；
++ * 境界相等或高 → 「杀他/她如砍瓜切菜」。魔法少女固定「她」，其余按局内计数严格 7:3（他:她）。
++ * 计数只在追加句实际发出时 +1，不消耗任何 RNG 流，属性无法影响频率。
++ */
++export function resolveHeavenAddendum(
++    eventId: number,
++    talents: ReadonlySet<number>,
++    triggered: ReadonlySet<number>,
++    flags: ReadonlyMap<string, number>,
++): { id: number; battleCount: number } | undefined {
++    const spec = heavenCombatCatalog[eventId]
++    if (!spec || !talents.has(HEAVEN_TALENT_ID)) return undefined
++    const lower = resolveHeavenRealm(triggered) < spec.realm
++    const battleCount = (flags.get(F_HEAVEN_BATTLES) ?? 0) + 1
++    const useHer = spec.female === true || (battleCount - 1) % 10 >= 7
++    const id = lower
++        ? (useHer ? HEAVEN_LOW_HER : HEAVEN_LOW_HIM)
++        : (useHer ? HEAVEN_HIGH_HER : HEAVEN_HIGH_HIM)
++    return { id, battleCount }
++}
++
++/** 原版战斗死亡分支的识别正则（自检用它兜底拦下漏登记的战斗节点） */
++const COMBAT_DEATH_PATTERN = /战斗|打架|截杀|反杀|出手|围殴|夺舍|捅了|被人打死|魔法少女|魂幡|魂修/
++
++/** 唯一目录自检：撞号 / 锚点漂移 / 漏登记战斗 / 雷劫路径错 / 7:3 频率失效一律报错 */
++export function validateHeavenCatalog(
++    knownEvents: ReadonlyMap<number, Event>,
++    knownTalents: ReadonlyMap<number, Talent>,
++): string[] {
++    const issues: string[] = []
++    const talent = knownTalents.get(HEAVEN_TALENT_ID)
++    if (!talent) issues.push(`天赋 ${HEAVEN_TALENT_ID} 天道之子未并入天赋表`)
++    else {
++        if (talent.name !== '天道之子') issues.push('9334 名称必须为「天道之子」')
++        if (talent.grade !== 3) issues.push('9334 必须是橙色（grade 3）天赋')
++        if (talent.effect && Object.keys(talent.effect).length > 0)
++            issues.push('9334 是纯钥匙天赋，不得带属性效果')
++        if (talent.exclude?.length) issues.push('9334 不得与其他天赋互斥')
++    }
++    for (const e of heavenAddendumEvents) {
++        const known = knownEvents.get(e.id)
++        if (!known) issues.push(`追加文本事件 ${e.id} 未并入事件表`)
++        else if (!known.NoRandom) issues.push(`追加文本事件 ${e.id} 必须 NoRandom`)
++    }
++    for (const tier of heavenRealmLadder) {
++        for (const id of tier.events) {
++            if (!knownEvents.has(id)) issues.push(`境界阶梯 ${tier.name} 引用不存在的事件 ${id}`)
++        }
++    }
++    for (const [rawId, spec] of Object.entries(heavenCombatCatalog)) {
++        const id = Number(rawId)
++        const known = knownEvents.get(id)
++        if (!known) issues.push(`战斗目录 ${id}（${spec.foe}）事件不存在`)
++        if (spec.female && !JSON.stringify(known?.event ?? '').includes('魔法少女'))
++            issues.push(`战斗目录 ${id} 标记 female 但原文不是魔法少女`)
++        if (spec.realm < 0 || spec.realm > 39) issues.push(`战斗目录 ${id} 境界越界`)
++    }
++    // 反向兜底：任何带 10000 死亡分支的原版战斗词条都必须登记
++    for (const e of knownEvents.values()) {
++        if (e.id >= 50000) continue
++        if (!e.branch?.some(b => b.event === 10000)) continue
++        if (COMBAT_DEATH_PATTERN.test(JSON.stringify(e.event ?? '')) && !heavenCombatCatalog[e.id])
++            issues.push(`漏登记战斗死亡节点 ${e.id}：${JSON.stringify(e.event)}`)
++    }
++    // 雷劫额外通过路径必须与各原版节点的第一条成功分支一致
++    for (const [rawId, target] of Object.entries(heavenTribulationBypass)) {
++        const id = Number(rawId)
++        const known = knownEvents.get(id)
++        if (!known) issues.push(`雷劫目录节点 ${id} 不存在`)
++        else if (known.branch?.[0]?.event !== target)
++            issues.push(`雷劫目录 ${id} 目标 ${target} 与原版成功分支 ${known.branch?.[0]?.event} 漂移`)
++    }
++    // 7:3 频率自检（无性别锁定的战斗循环 100 次）
++    const talents = new Set([HEAVEN_TALENT_ID])
++    const triggered = new Set<number>()
++    const flags = new Map<string, number>()
++    let him = 0
++    let her = 0
++    for (let i = 0; i < 100; i++) {
++        const r = resolveHeavenAddendum(11466, talents, triggered, flags)
++        if (!r) { issues.push('7:3 自检无法解析追加句'); break }
++        flags.set(F_HEAVEN_BATTLES, r.battleCount)
++        if (r.id === HEAVEN_LOW_HIM || r.id === HEAVEN_HIGH_HIM) him++
++        else if (r.id === HEAVEN_LOW_HER || r.id === HEAVEN_HIGH_HER) her++
++    }
++    if (him !== 70 || her !== 30) issues.push(`他/她 频率漂移：${him}:${her}，应为 70:30`)
++    const female = resolveHeavenAddendum(20332, talents, triggered, flags)
++    if (female?.id !== HEAVEN_LOW_HER && female?.id !== HEAVEN_HIGH_HER)
++        issues.push('魔法少女固定「她」失效')
++    return issues
++}
+### packages/data/src/heaven.spec.ts（新增，全文）
++import { expect, test, describe } from 'bun:test'
++import baseEvents from '../dist/event'
++import baseTalents from '../dist/talent'
++import { extendedEvents, extendedTalents } from './extensions'
++import {
++    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES, HEAVEN_LOW_HIM, HEAVEN_LOW_HER,
++    HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
++    heavenTalent, heavenRealmLadder, heavenCombatCatalog, heavenTribulationBypass,
++    heavenAddendumEvents, resolveHeavenRealm, resolveHeavenAddendum, validateHeavenCatalog,
++} from './heaven'
++
++describe('天道之子目录（唯一真相源，漏改报错）', () => {
++    test('目录合法：撞号 / 漏登记战斗 / 雷劫路径漂移 / 7:3 频率全部自检通过', () => {
++        const knownEvents = new Map([
++            ...baseEvents,
++            ...extendedEvents.map(e => [e.id, e] as const),
++        ])
++        const knownTalents = new Map([
++            ...baseTalents,
++            ...extendedTalents.map(t => [t.id, t] as const),
++        ])
++        expect(validateHeavenCatalog(knownEvents, knownTalents)).toEqual([])
++    })
++
++    test('9334 是橙色纯钥匙，无属性、无互斥，4 条追加文本均为 NoRandom', () => {
++        expect(heavenTalent.id).toBe(HEAVEN_TALENT_ID)
++        expect(heavenTalent.grade).toBe(3)
++        expect(heavenTalent.effect).toBeUndefined()
++        expect(heavenTalent.exclude).toBeUndefined()
++        expect(extendedTalents.some(t => t.id === HEAVEN_TALENT_ID)).toBe(true)
++        expect(heavenAddendumEvents.length).toBe(4)
++        expect(eventsText(HEAVEN_LOW_HIM)).toBe('天道垂怜，你稀里糊涂的打败了他。')
++        expect(eventsText(HEAVEN_LOW_HER)).toBe('天道垂怜，你稀里糊涂的打败了她。')
++        expect(eventsText(HEAVEN_HIGH_HIM)).toBe('杀他如砍瓜切菜。')
++        expect(eventsText(HEAVEN_HIGH_HER)).toBe('杀她如砍瓜切菜。')
++        for (const e of heavenAddendumEvents) {
++            expect(extendedEvents.some(x => x.id === e.id)).toBe(true)
++            expect(e.NoRandom).toBe(true)
++        }
++    })
++
++    test('境界阶梯严格递增，按原版修仙事件求最高境界', () => {
++        for (let i = 1; i < heavenRealmLadder.length; i++) {
++            expect(heavenRealmLadder[i]!.level).toBeGreaterThan(heavenRealmLadder[i - 1]!.level)
++        }
++        expect(resolveHeavenRealm(new Set())).toBe(0)
++        expect(resolveHeavenRealm(new Set([10323]))).toBe(1)
++        expect(resolveHeavenRealm(new Set([10001, 10323, 10333]))).toBe(10)
++        expect(resolveHeavenRealm(new Set([10323, 10345, 10365, 10377]))).toBe(37)
++        expect(resolveHeavenRealm(new Set([40001, 40010, 40023, 40039]))).toBe(37)
++    })
++
++    test('战斗目录覆盖恶堕魔法少女与修士，雷劫目录覆盖九重雷劫/元神劫/心魔劫/碎丹', () => {
++        expect(heavenCombatCatalog[20332].foe).toBe('恶堕的魔法少女')
++        expect(heavenCombatCatalog[20332].female).toBe(true)
++        expect(heavenCombatCatalog[11466].foe).toBe('筑基期修士')
++        expect(Object.keys(heavenCombatCatalog).length).toBeGreaterThanOrEqual(30)
++        for (let id = 10392; id <= 10400; id++) expect(heavenTribulationBypass[id]).toBe(id + 1)
++        for (let id = 10402; id <= 10408; id++) expect(heavenTribulationBypass[id]).toBe(id + 1)
++        expect(heavenTribulationBypass[40054]).toBe(40055)
++        expect(heavenTribulationBypass[40055]).toBe(40056)
++    })
++
++    test('境界低走天道垂怜，相等或高走砍瓜切菜；魔法少女固定她，其余他:她 严格 7:3', () => {
++        const talents = new Set([HEAVEN_TALENT_ID])
++        const flags = new Map<string, number>()
++        // 凡人对筑基修士（境界低）
++        const low = resolveHeavenAddendum(11466, talents, new Set(), flags)!
++        expect(low.id).toBe(HEAVEN_LOW_HIM)
++        expect(low.battleCount).toBe(1)
++        // 筑基一层对筑基修士（相等按高）
++        const equal = resolveHeavenAddendum(11466, talents, new Set([10333]), flags)!
++        expect(equal.id).toBe(HEAVEN_HIGH_HIM)
++        // 渡劫期对渡劫期修士（相等按高）
++        const high = resolveHeavenAddendum(11467, talents, new Set([10377]), flags)!
++        expect(high.id).toBe(HEAVEN_HIGH_HIM)
++        // 魔法少女固定「她」，不消耗 7:3 计数之外仍递增
++        const girl = resolveHeavenAddendum(20332, talents, new Set(), flags)!
++        expect(girl.id === HEAVEN_LOW_HER || girl.id === HEAVEN_HIGH_HER).toBe(true)
++        expect(flags.get(F_HEAVEN_BATTLES)).toBeUndefined() // 纯函数不改入参
++
++        let him = 0
++        let her = 0
++        const counter = new Map<string, number>()
++        for (let i = 0; i < 100; i++) {
++            const r = resolveHeavenAddendum(11466, talents, new Set(), counter)!
++            counter.set(F_HEAVEN_BATTLES, r.battleCount)
++            if (r.id === HEAVEN_LOW_HIM || r.id === HEAVEN_HIGH_HIM) him++
++            else her++
++        }
++        expect([him, her]).toEqual([70, 30])
++        expect(resolveHeavenAddendum(11466, new Set(), new Set(), flags)).toBeUndefined()
++    })
++})
++
++function eventsText(id: number): string | undefined {
++    return heavenAddendumEvents.find(e => e.id === id)?.event
++}
+### packages/core/src/heaven.spec.ts（新增，全文）
++import { expect, test, describe } from 'bun:test'
++import { enableMapSet, produce } from 'immer'
++import {
++    HEAVEN_TALENT_ID, F_HEAVEN_BATTLES,
++    HEAVEN_LOW_HIM, HEAVEN_LOW_HER, HEAVEN_HIGH_HIM, HEAVEN_HIGH_HER,
++} from '@remake/data'
++import { createState } from './state'
++import { trigger as etr } from './event'
++import { next } from './game'
++import { seedRandom } from '@remake/vitex'
++enableMapSet()
++
++const profile = {
++    times: 0,
++    talents: new Set<number>([]),
++    achievements: new Set<number>([]),
++    events: new Set<number>([]),
++}
++const allocation = { charm: 5, intelligence: 5, strength: 5, money: 5, spirit: 5 }
++
++describe('天道之子端到端（战斗不死 / 雷劫全过 / 追加一句 / 普通局零感知）', () => {
++    test('战斗中不会被杀死：恶堕魔法少女 / 筑基修士 / 渡劫修士 / 元婴截杀 / 金丹反杀 / 夺舍反杀', () => {
++        for (const id of [20332, 11465, 11466, 11467, 10359, 20342, 20369, 40080, 40081, 40033]) {
++            const r = etr(id, createState(allocation, [HEAVEN_TALENT_ID]), profile)
++            expect(r.triggers, `事件 ${id} 不应走向 10000`).not.toContain(10000)
++            expect(r.state.events.has(10000)).toBe(false)
++            expect(r.state.life).toBeGreaterThan(0)
++        }
++    })
++
++    test('无 9334 的同状态原版照旧死亡（不误伤普通局）', () => {
++        expect(etr(20332, createState(allocation), profile).triggers).toContain(10000)
++        expect(etr(11466, createState(allocation), profile).triggers).toContain(10000)
++        expect(etr(10392, createState(allocation), profile).triggers).toContain(10000)
++    })
++
++    test('境界低于对手追加「天道垂怜，你稀里糊涂的打败了他/她」', () => {
++        const r = etr(20332, createState(allocation, [HEAVEN_TALENT_ID]), profile)
++        expect(r.triggers).toContain(HEAVEN_LOW_HER) // 恶堕魔法少女固定「她」
++        expect(r.state.flags.get(F_HEAVEN_BATTLES)).toBe(1)
++
++        const r2 = etr(11466, createState(allocation, [HEAVEN_TALENT_ID]), profile)
++        expect(r2.triggers).toContain(HEAVEN_LOW_HIM) // 凡人对筑基修士，境界低
++        expect(r2.state.flags.get(F_HEAVEN_BATTLES)).toBe(1)
++    })
++
++    test('境界相等或高于对手追加「杀他/她如砍瓜切菜」', () => {
++        const base = createState(allocation, [HEAVEN_TALENT_ID])
++        const equal = produce(base, draft => { draft.events.add(10333) }) // 筑基一层 ≈ 筑基期修士
++        const r = etr(11466, equal, profile)
++        expect(r.triggers).toContain(HEAVEN_HIGH_HIM)
++        const higher = produce(base, draft => { draft.events.add(10377) }) // 渡劫期
++        const r2 = etr(11467, higher, profile)
++        expect(r2.triggers).toContain(HEAVEN_HIGH_HIM)
++        expect(r2.triggers).not.toContain(10000)
++    })
++
++    test('雷劫全过：10391 一路走到原版 10409 飞升，STR 不足与无大道也挡不住', () => {
++        const s = produce(createState(allocation, [HEAVEN_TALENT_ID]), draft => {
++            draft.events.add(10377)
++        })
++        const r = etr(10391, s, profile)
++        expect(r.triggers).toContain(10409)
++        expect(r.triggers).not.toContain(10000)
++        for (let id = 10391; id <= 10409; id++) expect(r.state.events.has(id)).toBe(true)
++        // 碎丹也过
++        const pill = produce(s, draft => { draft.events.add(40053) })
++        expect(etr(40054, pill, profile).triggers).toContain(40055)
++    })
++
++    test('7:3 频率在引擎结算中成立：100 次非魔法少女战斗 70 他 / 30 她', () => {
++        let state = createState(allocation, [HEAVEN_TALENT_ID])
++        let him = 0
++        let her = 0
++        for (let i = 0; i < 100; i++) {
++            const r = etr(11466, state, profile)
++            if (r.triggers.includes(HEAVEN_LOW_HIM) || r.triggers.includes(HEAVEN_HIGH_HIM)) him++
++            else if (r.triggers.includes(HEAVEN_LOW_HER) || r.triggers.includes(HEAVEN_HIGH_HER)) her++
++            state = r.state
++        }
++        expect([him, her]).toEqual([70, 30])
++        expect(state.flags.get(F_HEAVEN_BATTLES)).toBe(100)
++    })
++
++    test('普通局零感知：无 9334 时玩家日志不出现追加句与战斗计数', () => {
++        let diff = 0
++        for (let i = 0; i < 5; i++) {
++            const rng = seedRandom(`heaven-plain-${i}`)
++            const cr = seedRandom(`heaven-plain-${i}:chance`)
++            const tr = seedRandom(`heaven-plain-${i}:timing`)
++            const fr = seedRandom(`heaven-plain-${i}:flavor`)
++            let s = createState(allocation)
++            const p = { times: 0, talents: new Set<number>(), achievements: new Set<number>(), events: new Set<number>() }
++            for (let g = 0; g < 600; g++) {
++                const r = next(s, p, rng, cr, tr, fr)
++                if (r.events.some(e => e >= 54201 && e <= 54204)) diff++
++                if (s.flags.has(F_HEAVEN_BATTLES)) diff++
++                s = r.state
++                if (r.end) break
++            }
++        }
++        expect(diff).toBe(0)
++    })
++})
+
 ## 2026-12-27 07:35 · 合欢传承二修：上界两条核心双修最高权重 + 性别填词方向修正
 
 > 用户反馈：「上界最应该经常出现的合体双修和四处寻找上好的炉鼎和自己双修这两条根本没出现,这两个简单句子必须得是权重最高哦的2有的男人睡男人,女人睡女人,不是让你区分性别了吗」。

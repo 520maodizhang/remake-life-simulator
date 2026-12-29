@@ -30,6 +30,7 @@ import {
 import {
     honeymoonTalent, honeymoonEvents, honeymoonEventWeights, honeymoonAchievements,
 } from './honeymoon'
+import { heavenTalent, heavenAddendumEvents } from './heaven'
 
 /**
  * 原版事件搬入风味轨：2026-12-12 新红线后此表**永久留空**。
@@ -98,6 +99,7 @@ export const extendedTalents: Talent[] = [
     // 原版词条零改动。天龙人本身仍可单独出现，不影响原有北京户口线。
     { id: 9332, name: '红的传承', description: '快乐+5。家里有些事，不必说得太明白', grade: 3, max: 1, effect: { SPR: 5 }, replacement: { talent: [[1010, 1]] }, exclude: [1012, 1013, 1014] },
     honeymoonTalent, // 合欢传承：唯一目录派生，与 1048 双向互斥
+    heavenTalent, // 天道之子：唯一目录派生，纯钥匙，战斗不死 + 雷劫全过
 ]
 
 /** 扩展事件：ID 从 50000 开始，grade 0 为普通、1+ 为稀有 */
@@ -2807,7 +2809,7 @@ const addendumEvents: Event[] = [
         NoRandom: true,
     },
 ]
-extendedEvents.push(...addendumEvents, ...honeymoonEvents)
+extendedEvents.push(...addendumEvents, ...heavenAddendumEvents, ...honeymoonEvents)
 
 export const eventAddenda: Partial<Record<Event['id'], readonly EventAddendum[]>> = {
     // 已得癌的人抽到「癌症被攻克」：追加劫后余生。
