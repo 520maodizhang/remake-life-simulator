@@ -402,6 +402,13 @@
         "SPR": 2,
         "LIF": 2
       }
+    },
+    {
+      "id": 9334,
+      "name": "天道之子",
+      "description": "你生来便被天道记在册上。刀兵加身不损分毫，九重天劫也只当是风过耳。",
+      "grade": 3,
+      "max": 1
     }
   ],
   "events": [
@@ -3677,6 +3684,30 @@
       "id": 53875,
       "event": "恭喜你的好运气，癌症被攻克了，你能延续属于你自己的人生了。",
       "grade": 3,
+      "NoRandom": true
+    },
+    {
+      "id": 54201,
+      "grade": 3,
+      "event": "天道垂怜，你稀里糊涂的打败了他。",
+      "NoRandom": true
+    },
+    {
+      "id": 54202,
+      "grade": 3,
+      "event": "天道垂怜，你稀里糊涂的打败了她。",
+      "NoRandom": true
+    },
+    {
+      "id": 54203,
+      "grade": 3,
+      "event": "杀他如砍瓜切菜。",
+      "NoRandom": true
+    },
+    {
+      "id": 54204,
+      "grade": 3,
+      "event": "杀她如砍瓜切菜。",
       "NoRandom": true
     },
     {
