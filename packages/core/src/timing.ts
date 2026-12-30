@@ -7,6 +7,15 @@ import type { GameState } from './state'
 export type TimingLedger = Map<Event['id'], EventTimingMemory>
 
 /**
+ * 时间跳跃（倒流）事件：由 effect.AGE < 0 派生，新增倒流词条自动生效，不硬编码 ID。
+ * 追加文本共性护栏与年度风味轨都从这一处判定。
+ */
+export function isTimeJumpEvent(id: Event['id']): boolean {
+    const age = events.get(id)?.effect?.AGE
+    return age !== undefined && age < 0
+}
+
+/**
  * 取出这条事件实际要等的年数。
  * 固定数字直接返回，不碰随机流；[min,max] 才掷一次骰，结果由调用方存进账本。
  */

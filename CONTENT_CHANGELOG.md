@@ -1,3 +1,144 @@
+## 2026-12-30 08:50 · 追加文本共性护栏：死亡之后、时间跳跃当下不再追加任何文本
+
+> 用户原话：「两处,这里指的是全部共性,,一个是死了之后还会有追加文本,一个是时间跳跃的时候也会有,但都不该有」。
+>
+> 口径：不是只修天道或只修癌症，而是**全部追加机制**（`eventAddenda` 癌症双线、天道战斗追加句、职业阶段晋升，及未来新增追加）共用一个引擎护栏；原版词条一字不改。
+
+- 实测复现（改造前）：`10290 → 10000 → 53874`（「你查出了晚期癌症。」→「你死了。」→「好消息是，现在的癌症对人类来说只是一只听话的吞金兽……」），`11306 / 53852 / 53871` 同样；倒流年 `11468` 之后接癌症确诊链，`11468 → 10290 → 10000 → 53874`。改造后一律止于 `10000`，倒流当下零追加。
+- 唯一判定 `packages/core/src/event.ts` 的 `canAppendAddendum(state, chain, suspended)`：死亡 = `state.events.has(10000) || chain.includes(10000)`；时间跳跃 = `chain.some(isTimeJumpEvent)` 或年度挂起 `suspended`。`isTimeJumpEvent` 在 `packages/core/src/timing.ts` 由 `effect.AGE < 0` 派生，新增倒流词条自动生效。
+- 年度贯通：`game.ts` 把 `er.triggers.some(isTimeJumpEvent)` 传给 `advanceRelations`，使同年级风味轨的追加文本一并挂起；死亡年的风味轨由 `state.events.has(10000)` 自动拦住。`suspendAddenda` 沿 `triggerCore` 四条递归链透传，不新增状态字段、不碰 RNG 流、不新增玩家决策点。
+- 兼容底线（硬证据）：固定种子 20261203 起四流 200 局 SHA256，改造前后逐字节一致（均 `cccaf334e9512799a3ca59199fbc1d71b7d2743fae6c4fac91088d1d359bc3b4`）；新增 `packages/core/src/addendum.spec.ts` 7 项专项，全量 371 + 12 测试全过，typecheck / lint / build:data / build:web / build:single 全绿；单文件 `人生重开模拟器.html` 已重建。
+
+- 改动前后原文（一字不改，按文件列出）:
+### packages/core/src/event.ts
+```diff
+@@ -11,8 +11,30 @@ import { check as checkCondition } from '@remake/condition'
+ import { random, type RNG } from '@remake/vitex'
+ import type { TriggerResult } from './game'
+ import { chanceNote, rollChance } from './chance'
++import { isTimeJumpEvent } from './timing'
+ import { produce } from 'immer'
+ 
++/** 原版死亡标记：「你死了。」 */
++const DEATH_EVENT: Event['id'] = 10000
++
++/**
++ * 追加文本共性护栏：死亡之后、时间跳跃（倒流）当下，一律不追加任何文本。
++ *
++ * 全部追加机制（eventAddenda、天道战斗追加句、职业阶段晋升，及未来新增的追加）
++ * 共用此处一处判定，原版词条零改动：
++ * - 死亡：state.events 已含 10000，或本次结算链刚走到 10000；
++ * - 时间跳跃：本次结算链含负 AGE 事件，或本年主线发生倒流由 game.ts 传入 suspended。
++ */
++export function canAppendAddendum(
++    state: GameState,
++    chain: readonly Event['id'][],
++    suspended = false,
++): boolean {
++    if (suspended) return false
++    if (state.events.has(DEATH_EVENT) || chain.includes(DEATH_EVENT)) return false
++    return !chain.some(isTimeJumpEvent)
++}
++
+ export function check(
+     event: Event['id'],
+     state: GameState,
+@@ -35,6 +57,7 @@ function triggerCore(
+     state: GameState,
+     profile: ProfileState,
+     chanceRng?: RNG,
++    suspendAddenda = false,
+ ): TriggerResult<Event['id']> {
+@@ -140,7 +163,7 @@ function triggerCore(
+     const bypass = honeymoonBypass[eventId]
+     if (bypass !== undefined && checkCondition(flatState, HONEY_BYPASS_CONDITION)) {
+-        const result = trigger(bypass, newState, profile, chanceRng)
++        const result = trigger(bypass, newState, profile, chanceRng, suspendAddenda)
+@@ -152,7 +175,7 @@ function triggerCore(
+     const heavenBypass = heavenTribulationBypass[eventId]
+     if (heavenBypass !== undefined && checkCondition(flatState, HEAVEN_TALENT_CONDITION)) {
+-        const result = trigger(heavenBypass, newState, profile, chanceRng)
++        const result = trigger(heavenBypass, newState, profile, chanceRng, suspendAddenda)
+@@ -204,7 +227,7 @@ function triggerCore(
+-                const result = trigger(chosen.event, newState, profile, chanceRng)
++                const result = trigger(chosen.event, newState, profile, chanceRng, suspendAddenda)
+@@ -221,7 +244,7 @@ function triggerCore(
+-            const result = trigger(event, newState, profile, chanceRng)
++            const result = trigger(event, newState, profile, chanceRng, suspendAddenda)
+@@ -247,18 +270,20 @@ export function trigger(
+     state: GameState,
+     profile: ProfileState,
+     chanceRng?: RNG,
++    suspendAddenda = false,
+ ): TriggerResult<Event['id']> {
+-    let core = triggerCore(eventId, state, profile, chanceRng)
++    let core = triggerCore(eventId, state, profile, chanceRng, suspendAddenda)
+     let next = core.state
+     const ids: Event['id'][] = [...core.triggers]
+     const notes: string[] = [...(core.notes ?? [])]
++    const allowAddenda = canAppendAddendum(next, ids, suspendAddenda)
+@@ -273,7 +298,7 @@ export function trigger(
+     const promotions = careerPromotionLedger[eventId]
+-    if (promotions) {
++    if (allowAddenda && promotions) {
+@@ -287,7 +312,7 @@ export function trigger(
+     const addenda = eventAddenda[eventId]
+-    if (addenda && addenda.length > 0) {
++    if (allowAddenda && addenda && addenda.length > 0) {
+@@ -287,7 +312,9 @@ export function trigger(
+-    const heavenAdd = resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
++    const heavenAdd = allowAddenda
++        ? resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
++        : undefined
+```
+### packages/core/src/timing.ts
+```diff
+@@ -6,6 +6,15 @@ import type { GameState } from './state'
+ /** 时序机制：一局内的事件时序账本 */
+ export type TimingLedger = Map<Event['id'], EventTimingMemory>
+ 
++/**
++ * 时间跳跃（倒流）事件：由 effect.AGE < 0 派生，新增倒流词条自动生效，不硬编码 ID。
++ * 追加文本共性护栏与年度风味轨都从这一处判定。
++ */
++export function isTimeJumpEvent(id: Event['id']): boolean {
++    const age = events.get(id)?.effect?.AGE
++    return age !== undefined && age < 0
++}
++
+```
+### packages/core/src/game.ts
+```diff
+-import { gateEventTiming, type TimingLedger } from './timing'
++import { gateEventTiming, isTimeJumpEvent, type TimingLedger } from './timing'
+@@ -169,6 +169,7 @@ export function next(
+         er.state.chanceMemory,
+         timingRng,
+         timingLedger,
++        er.triggers.some(isTimeJumpEvent),
+     )
+```
+### packages/core/src/relations.ts
+```diff
+@@ -188,11 +188,15 @@ export function advanceRelations(
+         id: Event['id'],
+         s: GameState,
+         r: RNG | undefined,
++        chanceRng?: RNG,
++        suspendAddenda?: boolean,
+     ) => TriggerResult<Event['id']>,
+     chanceRng?: RNG,
+     chanceLedger: ChanceLedger = new Map(state.chanceMemory),
+     timingRng?: RNG,
+     timingLedger: TimingLedger = new Map(state.timeMemory),
++    /** 本年主线发生时间跳跃时挂起全部追加文本，由 game.ts 传入 */
++    suspendAddenda = false,
+ ): RelationResult {
+@@ -282,7 +286,7 @@ export function advanceRelations(
+-            const result = trigger(picked, next, rng)
++            const result = trigger(picked, next, rng, undefined, suspendAddenda)
+```
+
 ## 2026-12-30 07:00 · 天道之子：橙色天赋 9334 + 战斗不死 + 雷劫全过 + 境界判定追加一句
 
 > 用户原话：「再来一个深度嵌入修仙仙的橙色天赋,天道之子,在任何战斗(注意是战斗中不会被杀死),比如恶堕魔法少女,修士等等,可以跟他打,但是检测到这个之后要追加一句天道垂怜,你稀里糊涂的打败了对手(这个时候是你比对方境界低),如果你比对方境界高就追加,杀他如砍瓜切菜或者杀她如砍瓜切菜(注意他和她出现的频率要为7:3)」。

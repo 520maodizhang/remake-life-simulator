@@ -188,11 +188,15 @@ export function advanceRelations(
         id: Event['id'],
         s: GameState,
         r: RNG | undefined,
+        chanceRng?: RNG,
+        suspendAddenda?: boolean,
     ) => TriggerResult<Event['id']>,
     chanceRng?: RNG,
     chanceLedger: ChanceLedger = new Map(state.chanceMemory),
     timingRng?: RNG,
     timingLedger: TimingLedger = new Map(state.timeMemory),
+    /** 本年主线发生时间跳跃时挂起全部追加文本，由 game.ts 传入 */
+    suspendAddenda = false,
 ): RelationResult {
     const { age } = state.props.current
     // 从 1 岁起每年判定（条目按自己的间隔过滤）；出生年 age=-1、0 岁不会误触发。
@@ -282,7 +286,7 @@ export function advanceRelations(
         const picked = pickWeight(gated.candidates, rng)
         if (picked !== null) {
             const event = events.get(picked)!
-            const result = trigger(picked, next, rng)
+            const result = trigger(picked, next, rng, undefined, suspendAddenda)
             next = result.state
             triggered.push(...result.triggers)
             notes.push(...(result.notes ?? []))

@@ -11,7 +11,29 @@ import { check as checkCondition } from '@remake/condition'
 import { random, type RNG } from '@remake/vitex'
 import type { TriggerResult } from './game'
 import { chanceNote, rollChance } from './chance'
+import { isTimeJumpEvent } from './timing'
 import { produce } from 'immer'
+
+/** 原版死亡标记：「你死了。」 */
+const DEATH_EVENT: Event['id'] = 10000
+
+/**
+ * 追加文本共性护栏：死亡之后、时间跳跃（倒流）当下，一律不追加任何文本。
+ *
+ * 全部追加机制（eventAddenda、天道战斗追加句、职业阶段晋升，及未来新增的追加）
+ * 共用此处一处判定，原版词条零改动：
+ * - 死亡：state.events 已含 10000，或本次结算链刚走到 10000；
+ * - 时间跳跃：本次结算链含负 AGE 事件，或本年主线发生倒流由 game.ts 传入 suspended。
+ */
+export function canAppendAddendum(
+    state: GameState,
+    chain: readonly Event['id'][],
+    suspended = false,
+): boolean {
+    if (suspended) return false
+    if (state.events.has(DEATH_EVENT) || chain.includes(DEATH_EVENT)) return false
+    return !chain.some(isTimeJumpEvent)
+}
 
 export function check(
     event: Event['id'],
@@ -35,6 +57,7 @@ function triggerCore(
     state: GameState,
     profile: ProfileState,
     chanceRng?: RNG,
+    suspendAddenda = false,
 ): TriggerResult<Event['id']> {
     const event = events.get(eventId)!
     const { effect, branch } = event
@@ -140,7 +163,7 @@ function triggerCore(
     // 原版 branch 一个字不改；普通局不持有 9333，零影响。
     const bypass = honeymoonBypass[eventId]
     if (bypass !== undefined && checkCondition(flatState, HONEY_BYPASS_CONDITION)) {
-        const result = trigger(bypass, newState, profile, chanceRng)
+        const result = trigger(bypass, newState, profile, chanceRng, suspendAddenda)
         return {
             state: result.state,
             triggers: [eventId, ...result.triggers],
@@ -152,7 +175,7 @@ function triggerCore(
     // 一律走原版成功分支的下一节点；原版 STR 阈值与 1134 轮回分支照旧，原版词条零改动。
     const heavenBypass = heavenTribulationBypass[eventId]
     if (heavenBypass !== undefined && checkCondition(flatState, HEAVEN_TALENT_CONDITION)) {
-        const result = trigger(heavenBypass, newState, profile, chanceRng)
+        const result = trigger(heavenBypass, newState, profile, chanceRng, suspendAddenda)
         return {
             state: result.state,
             triggers: [eventId, ...result.triggers],
@@ -204,7 +227,7 @@ function triggerCore(
                     `结果分流「${group}」：${chosen.chanceLabel ?? chosen.condition} ` +
                     `（${chosen.chance ?? 100}% 份额）`,
                 )
-                const result = trigger(chosen.event, newState, profile, chanceRng)
+                const result = trigger(chosen.event, newState, profile, chanceRng, suspendAddenda)
                 return {
                     state: result.state,
                     triggers: [eventId, ...result.triggers],
@@ -221,7 +244,7 @@ function triggerCore(
                 }, passed))
             }
             if (!passed) continue
-            const result = trigger(event, newState, profile, chanceRng)
+            const result = trigger(event, newState, profile, chanceRng, suspendAddenda)
             return {
                 state: result.state,
                 triggers: [eventId, ...result.triggers],
@@ -247,18 +270,20 @@ export function trigger(
     state: GameState,
     profile: ProfileState,
     chanceRng?: RNG,
+    suspendAddenda = false,
 ): TriggerResult<Event['id']> {
-    let core = triggerCore(eventId, state, profile, chanceRng)
+    let core = triggerCore(eventId, state, profile, chanceRng, suspendAddenda)
     let next = core.state
     const ids: Event['id'][] = [...core.triggers]
     const notes: string[] = [...(core.notes ?? [])]
+    const allowAddenda = canAppendAddendum(next, ids, suspendAddenda)
 
     // 3.7 第 3 层：阶段晋升。宿主（本档职业事件）结算后查表，
     // 资历达标 + 能力达标 + 该级未触发过 → 自动触发晋升结果事件（NoRandom）。
     // 判定走 checkCondition 看数值，不掷骰、不读运气层（守世界法则二）。
     // 结果事件写 F_CASH / F_HEALTH / F_SENIORITY，本身不是宿主，杜绝递归。
     const promotions = careerPromotionLedger[eventId]
-    if (promotions) {
+    if (allowAddenda && promotions) {
         const flatPromo = createFlatState(next, profile)
         for (const p of promotions) {
             if (next.events.has(p.resultEvent)) continue
@@ -273,7 +298,7 @@ export function trigger(
     }
 
     const addenda = eventAddenda[eventId]
-    if (addenda && addenda.length > 0) {
+    if (allowAddenda && addenda && addenda.length > 0) {
         const flat = createFlatState(next, profile)
         for (const a of addenda) {
             if (next.events.has(a.event)) continue
@@ -287,7 +312,9 @@ export function trigger(
 
     // 天道之子战斗追加句：宿主结算后按境界高低追加一句纯文本（NoRandom），
     // 魔法少女固定「她」，其余按 7:3 计数；不掷骰、不受属性影响。
-    const heavenAdd = resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
+    const heavenAdd = allowAddenda
+        ? resolveHeavenAddendum(eventId, next.talents, next.events, next.flags)
+        : undefined
     if (heavenAdd) {
         next = produce(next, draft => {
             draft.flags.set(F_HEAVEN_BATTLES, heavenAdd.battleCount)
