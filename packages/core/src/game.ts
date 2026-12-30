@@ -12,7 +12,7 @@ import { trigger as ttr } from './talent'
 import { trigger as atr } from './achievement'
 import { trigger as etr, check as ec } from './event'
 import { gateEventChance, chanceNote } from './chance'
-import { gateEventTiming, type TimingLedger } from './timing'
+import { gateEventTiming, isTimeJumpEvent, type TimingLedger } from './timing'
 import {
     advanceRelations,
     scanMilestone,
@@ -169,6 +169,7 @@ export function next(
         er.state.chanceMemory,
         timingRng,
         timingLedger,
+        er.triggers.some(isTimeJumpEvent),
     )
     notes.push(...rel.notes)
     const withRelations = produce(rel.state, draft => {
